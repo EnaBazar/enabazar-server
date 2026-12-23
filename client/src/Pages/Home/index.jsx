@@ -1,15 +1,14 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import "./home-premium.css";
 import { LiaShippingFastSolid } from "react-icons/lia";
+import { FiArrowRight, FiPackage, FiShield, FiHeadphones } from "react-icons/fi";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { FreeMode, Navigation } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/navigation";
 import { Autoplay } from "swiper/modules";
+import "swiper/css";
 import { MyContext } from "../../App";
 import { fetchDataFromApi } from "../../utils/api";
-// Components
 import HomeCatSlider from "../../Components/HomeCatSlider";
 import AdsBannerSlider from "../../Components/AdsBanneraslider";
 import AdsBannerSliderV2 from "../../Components/AdsBannerasliderV2";
@@ -19,266 +18,181 @@ import HomeSliderV2 from "../../Components/HomeSliderV2";
 import BannerBoxV2 from "../../Components/BannarBoxV2";
 import ProductLoding from "../../Components/ProductLoding";
 import HomeSlider from "../../Components/HomeSlider";
-import { Pagination } from "@mui/material";
 
-
+const SectionHeading = ({ eyebrow, title, description, action }) => (
+  <div className="ib-section-heading">
+    <div>
+      {eyebrow && <span className="ib-eyebrow">{eyebrow}</span>}
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+    </div>
+    {action}
+  </div>
+);
 
 const Home = () => {
   const context = useContext(MyContext);
+  const categories = context?.catData || [];
   const [value, setValue] = useState(0);
   const [homeSlideData, setHomeSlideData] = useState([]);
-  const [propularProductsData, setPropularProductsData] = useState([]);
+  const [popularProductsData, setPopularProductsData] = useState([]);
   const [allProductsData, setAllProductsData] = useState([]);
   const [allFeaturedProductsData, setAllFeaturedProductsData] = useState([]);
   const [bannerV1Data, setBannerV1Data] = useState([]);
   const [bannerV2Data, setBannerV2Data] = useState([]);
   const [bannerV3Data, setBannerV3Data] = useState([]);
   const [blogData, setBlogData] = useState([]);
+  const [popularLoading, setPopularLoading] = useState(true);
 
-  // ✅ Initial Data Load
   useEffect(() => {
+    let active = true;
+    const load = async (url, setter, key) => {
+      try {
+        const res = await fetchDataFromApi(url);
+        if (!active) return;
+        setter(Array.isArray(res?.[key]) ? res[key] : []);
+      } catch (error) {
+        console.error(`Failed to load ${url}`, error);
+        if (active) setter([]);
+      }
+    };
 
+    load("/homeSlides", setHomeSlideData, "data");
+    load("/product/getAllProduct", setAllProductsData, "products");
+    load("/product/getAllProductFeatured", setAllFeaturedProductsData, "products");
+    load("/bannerV1", setBannerV1Data, "data");
+    load("/bannerV2", setBannerV2Data, "data");
+    load("/bannerV3", setBannerV3Data, "data");
+    load("/blog", setBlogData, "blog");
 
-    fetchDataFromApi("/homeSlides").then((res) =>
-      setHomeSlideData(res?.data || [])
-    );
-
-    fetchDataFromApi("/product/getAllProduct").then((res) =>
-      setAllProductsData(res?.products || [])
-    );
-
-    fetchDataFromApi("/product/getAllProductFeatured").then((res) =>
-      setAllFeaturedProductsData(res?.products || [])
-    );
-
-    fetchDataFromApi("/bannerV1").then((res) => 
-      setBannerV1Data(res?.data || [])
-    );
- fetchDataFromApi("/bannerV2").then((res) => 
-      setBannerV2Data(res?.data || [])
-    );
-
- fetchDataFromApi("/bannerV3").then((res) => 
-      setBannerV3Data(res?.data || [])
-    );
-
-
-    fetchDataFromApi("/blog").then((res) => setBlogData(res?.blog || []));
+    return () => { active = false; };
   }, []);
 
-  // ✅ Popular Products (by Category)
   useEffect(() => {
-    if (context?.catData?.length) {
-      fetchDataFromApi(
-        `/product/getAllProductByCatId/${String(context?.catData[0]?._id)}`
-      ).then((res) => {
-        if (res?.error === false) {
-          setPropularProductsData(res?.products || []);
-        }
-      });
+    if (!categories.length) {
+      setPopularProductsData([]);
+      setPopularLoading(false);
+      return;
     }
-  }, [context?.catData]);
+    let active = true;
+    setPopularLoading(true);
+    fetchDataFromApi(`/product/getAllProductByCatId/${String(categories[0]?._id)}`)
+      .then((res) => {
+        if (active) setPopularProductsData(res?.error === false ? (res?.products || []) : []);
+      })
+      .catch((error) => {
+        console.error("Failed to load popular products", error);
+        if (active) setPopularProductsData([]);
+      })
+      .finally(() => { if (active) setPopularLoading(false); });
+    return () => { active = false; };
+  }, [categories]);
 
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
+  const filterByCatId = async (id, index) => {
+    setValue(index);
+    setPopularLoading(true);
+    try {
+      const res = await fetchDataFromApi(`/product/getAllProductByCatId/${String(id)}`);
+      setPopularProductsData(res?.error === false ? (res?.products || []) : []);
+    } catch (error) {
+      console.error("Failed to filter products", error);
+      setPopularProductsData([]);
+    } finally {
+      setPopularLoading(false);
+    }
   };
 
-  const filterByCatId = (id) => {
-    setPropularProductsData([]);
-    fetchDataFromApi(`/product/getAllProductByCatId/${String(id)}`).then(
-      (res) => {
-        if (res?.error === false) {
-          setPropularProductsData(res?.products || []);
-        }
-      }
-    );
-  };
+  const sideBanners = useMemo(
+    () => (bannerV1Data || []).filter((item) => item && (item?.images?.[0] || item?.image)).slice(-2).reverse(),
+    [bannerV1Data]
+  );
+
+  const hasHomeSlides = homeSlideData.length > 0;
+  const hasCategories = categories.length > 0;
 
   return (
-  <>
-  {/* Home Slider */}
-  {homeSlideData?.length !== 0 && <HomeSlider data={homeSlideData} />}
+    <main className="ib-home">
+      {hasHomeSlides && <section className="ib-hero-wrap"><div className="container"><HomeSlider data={homeSlideData} /></div></section>}
 
-  {/* Categories */}
-  {context?.catData?.length !== 0 && (
-    <HomeCatSlider data={context?.catData} />
-  )}
-
-  {/* Popular Products */}
-  <section className="mt-10 bg-white py-8">
-    <div className="container">
-      <div className="flex items-center justify-between flex-col lg:flex-row">
-        <div className="leftsec w-full lg:w-[60%]">
-          <h2 className="text-[20px] font-[600]">Popular Products</h2>
-          <p className="text-[14px] font-[400] mt-0 mb-0">
-          অফারটি মিস করতে না চান তাহলে ওডার করুন,এখন উপভোগ করুন
-          </p>
-        </div>
-
-        <div className="rightsec w-full lg:w-[60%]">
-          <Tabs
-            value={value}
-            onChange={handleChange}
-            variant="scrollable"
-            scrollButtons="auto"
-            aria-label="category tabs"
-          >
-            {context?.catData?.length !== 0 &&
-              context?.catData?.map((cat, index) => (
-                <Tab
-                  key={cat?._id || index}
-                  label={cat?.name}
-                  onClick={() => filterByCatId(cat?._id)}
-                />
-              ))}
-          </Tabs>
-        </div>
-      </div>
-
-      {propularProductsData?.length === 0 && <ProductLoding />}
-      {propularProductsData?.length !== 0 && (
-        <ProductsSlider items={10} data={propularProductsData} />
+      {hasCategories && (
+        <section className="ib-category-wrap container">
+          <div className="ib-mini-heading">
+            <div><span className="ib-eyebrow">EXPLORE INA BAZAR</span><h2>Shop by Category</h2></div>
+          </div>
+          <HomeCatSlider data={categories} />
+        </section>
       )}
-    </div>
-  </section>
 
-  {/* Middle Slider + Banner */}
-  <section className="!mt-10">
-    <div className="container flex flex-col lg:flex-row gap-5 ">
-      {/* Slider */}
-      <div className="part1 w-full lg:w-[65%]">
-        {allProductsData?.length !== 0 && (
-          <HomeSliderV2 data={allProductsData} />
+      <section className="ib-section container ib-popular-section">
+        <SectionHeading
+          eyebrow="CUSTOMER FAVOURITES"
+          title="Popular Products"
+          description="ক্রেতাদের পছন্দের পণ্যগুলো এক জায়গায়"
+        />
+        {hasCategories && (
+          <div className="ib-tabs-wrap">
+            <Tabs value={value} onChange={(_, next) => filterByCatId(categories[next]?._id, next)} variant="scrollable" scrollButtons="auto" aria-label="Popular product categories">
+              {categories.map((cat, index) => <Tab key={cat?._id || index} label={cat?.name || "Category"} />)}
+            </Tabs>
+          </div>
         )}
-      </div>
+        {popularLoading ? <ProductLoding /> : popularProductsData.length > 0 ? (
+          <ProductsSlider items={10} data={popularProductsData} />
+        ) : <div className="ib-empty-state">এই ক্যাটাগরিতে এখনো কোনো পণ্য পাওয়া যায়নি।</div>}
+      </section>
 
-      {/*  frist Banners */}
-      <div className="part2 w-full  lg:w-[35%] flex flex-row lg:flex-col items-center justify-between gap-4">
-        <BannerBoxV2
-          info={bannerV1Data[bannerV1Data?.length - 1]?.alignInfo}
-          image={bannerV1Data[bannerV1Data?.length - 1]?.images[0]}
-          item={bannerV1Data[bannerV1Data?.length - 1]}
-        />
-        <BannerBoxV2
-          info={bannerV1Data[bannerV1Data?.length - 2]?.alignInfo}
-          image={bannerV1Data[bannerV1Data?.length - 2]?.images[0]}
-          item={bannerV1Data[bannerV1Data?.length - 2]}
-        />
-      </div>
-    </div>
-  </section>
-
-  {/* Free Shipping Banner */}
-  <section className="!mt-5 bg-white py-8">
-    <div className="container">
-      <div className="freeShipping w-full m-auto py-4 p-4 border-2 border-[#ff5252] flex items-center justify-between rounded-md mb-7">
-        <div className="col1 flex items-center gap-4">
-          <LiaShippingFastSolid className="text-[50px]" />
-          <span className="text-[15px] font-[600] uppercase">
-            Free Shipping
-          </span>
+      <section className="ib-middle-section container">
+        <div className="ib-middle-grid">
+          <div className="ib-middle-main">
+            {allProductsData.length > 0 && <HomeSliderV2 data={allProductsData} />}
+          </div>
+          {sideBanners.length > 0 && (
+            <div className="ib-middle-banners">
+              {sideBanners.map((item, index) => (
+                <BannerBoxV2 key={item?._id || index} item={item} image={item?.images?.[0] || item?.image} info={item?.alignInfo} />
+              ))}
+            </div>
+          )}
         </div>
+      </section>
 
-        <div className="col2">
-          <p className="mb-0 font-[700]">
-           ১৫০০ টাকার বেশী পন্য ক্রয় করলে ,সারা বাংলাদেশ ডেলিভারি সম্পূর্ন ফ্রী!
-          </p>
-        </div>
+      <section className="ib-benefits container" aria-label="Shopping benefits">
+        <div className="ib-benefit"><span className="ib-benefit-icon"><LiaShippingFastSolid /></span><div><strong>ফ্রি ডেলিভারি</strong><p>১৫০০ টাকার বেশি কেনাকাটায়</p></div></div>
+        <div className="ib-benefit"><span className="ib-benefit-icon"><FiShield /></span><div><strong>নিরাপদ কেনাকাটা</strong><p>বিশ্বস্ত ও সহজ অর্ডার প্রক্রিয়া</p></div></div>
+        <div className="ib-benefit"><span className="ib-benefit-icon"><FiPackage /></span><div><strong>যত্নসহকারে প্যাকিং</strong><p>পণ্য পৌঁছাতে বাড়তি যত্ন</p></div></div>
+        <div className="ib-benefit"><span className="ib-benefit-icon"><FiHeadphones /></span><div><strong>কাস্টমার সাপোর্ট</strong><p>প্রয়োজনে পাশে আছি</p></div></div>
+      </section>
 
+      <section className="ib-section container">
+        <SectionHeading eyebrow="JUST ARRIVED" title="Latest Products" description="নতুন সংযোজিত পণ্যগুলো দেখে নিন" />
+        {allProductsData.length > 0 ? <ProductsSlider items={6} data={allProductsData} /> : <ProductLoding />}
+        {bannerV2Data.length > 0 && <div className="ib-wide-banner"><AdsBannerSliderV2 data={bannerV2Data} /></div>}
+      </section>
 
-      </div>
+      <section className="ib-section container ib-featured-section">
+        <SectionHeading eyebrow="HANDPICKED FOR YOU" title="Featured Products" description="বাছাই করা জনপ্রিয় পণ্য" />
+        {allFeaturedProductsData.length > 0 ? <ProductsSlider items={6} data={allFeaturedProductsData} /> : <ProductLoding />}
+        {bannerV3Data.length > 0 && <div className="ib-wide-banner"><AdsBannerSlider data={bannerV3Data} /></div>}
+      </section>
 
-
-    </div>
-  </section>
-
-  {/* Latest Products */}
-  <section className="!mt-6 bg-white " >
-    <div className="container">
-      <h2 className="text-[20px] font-[600]">Latest Products</h2>
-      <p className="text-[14px] font-[400]">
-        Do not miss this current offers until the end of March..
-      </p>
-
-      {allProductsData?.length === 0 && <ProductLoding />}
-      {allProductsData?.length !== 0 && (
-        <ProductsSlider items={6} data={allProductsData} />
+      {blogData.length > 0 && (
+        <section className="ib-blog-section">
+          <div className="container">
+            <SectionHeading eyebrow="TIPS & STORIES" title="From The Blog" description="কেনাকাটা ও দৈনন্দিন জীবনের দরকারি লেখা" />
+            <Swiper
+              spaceBetween={18}
+              autoplay={{ delay: 3200, disableOnInteraction: false, pauseOnMouseEnter: true }}
+              breakpoints={{ 0: { slidesPerView: 1.35, spaceBetween: 12 }, 480: { slidesPerView: 2, spaceBetween: 14 }, 768: { slidesPerView: 3, spaceBetween: 18 }, 1100: { slidesPerView: 4, spaceBetween: 22 } }}
+              loop={blogData.length > 4}
+              modules={[Autoplay]}
+              className="ib-blog-slider"
+            >
+              {blogData.map((item, index) => <SwiperSlide key={item?._id || index}><BlogItem item={item} /></SwiperSlide>)}
+            </Swiper>
+          </div>
+        </section>
       )}
-   
-
-
-
-        {/*  Second Banners */}
-         <div className="w-full !mb-5 ">
-      {bannerV1Data?.length !== 0 && (
-        <AdsBannerSliderV2 data={bannerV2Data} />
-      )}
-</div>
-  
-    </div>
-  </section>
-
-  {/* Featured Products */}
-  <section className="!mt-3 bg-white ">
-    <div className="container">
-      <h2 className="text-[20px] font-[600]">Featured Products</h2>
-      <p className="text-[14px] font-[400]">
-        Do not miss this current offers until the end of March..
-      </p>
-
-      {allFeaturedProductsData?.length === 0 && <ProductLoding />}
-      {allFeaturedProductsData?.length !== 0 && (
-        <ProductsSlider items={6} data={allFeaturedProductsData} />
-      )}
-
-
-    </div>
-
-     {/*  3rd Banners */}
-<div className="w-full !mb-5 !p-3">
-   {bannerV1Data?.length !== 0 && (
-        <AdsBannerSlider data={bannerV3Data} />
-      )}
-</div>
-  </section>
-
-{/* Blog Section */}
-{blogData?.length > 0 && (
-  <section className="mt-3 bg-white py-8 blogSection">
-    <div className="container mx-auto px-4">
-      <h2 className="text-[20px] font-[600] !mb-6 sm:mb-8 lg:mb-10">From The Blog</h2>
-
-<Swiper
-  spaceBetween={20}
-  autoplay={{
-    delay: 2500,
-    disableOnInteraction: false,
-    pauseOnMouseEnter: true, // hover করলে থামবে (optional)
-  }}
-  breakpoints={{
-    0: { slidesPerView: 2, spaceBetween: 10 },
-    640: { slidesPerView: 2, spaceBetween: 15 },
-    768: { slidesPerView: 2, spaceBetween: 20 },
-    1024: { slidesPerView: 3, spaceBetween: 25 },
-    1280: { slidesPerView: 4, spaceBetween: 30 },
-  }}
-  navigation={false}
-  loop={true}              // autoplay smooth করার জন্য recommended
-  modules={[FreeMode, Navigation, Autoplay]}
-  className="BlogSlider"
->
-
-        {blogData?.map((item, index) => (
-          <SwiperSlide key={item?._id || index} className="flex justify-center">
-            <BlogItem item={item} />
-          </SwiperSlide>
-        ))}
-      </Swiper>
-    </div>
-  </section>
-)}
-
-</>
+    </main>
   );
 };
 

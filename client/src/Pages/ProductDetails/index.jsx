@@ -1,12 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
-import { Link, useParams } from 'react-router-dom';
-import ProductZoom from '../../Components/ProductZoom';
-import ProductsSlider from '../../Components/ProductsSlider';
-import ProductDetailsComponant from '../../Components/ProductDetailsComponant';
-import { fetchDataFromApi } from '../../utils/api'; 
-import CircularProgress from '@mui/material/CircularProgress';
-import { Reviews } from './addReviews';
+
+import React, { useEffect, useState, useRef } from "react";
+import Breadcrumbs from "@mui/material/Breadcrumbs";
+import { Link, useParams } from "react-router-dom";
+import ProductZoom from "../../Components/ProductZoom";
+import ProductsSlider from "../../Components/ProductsSlider";
+import ProductDetailsComponant from "../../Components/ProductDetailsComponant";
+import { fetchDataFromApi } from "../../utils/api";
+import CircularProgress from "@mui/material/CircularProgress";
+import { Reviews } from "./addReviews";
 
 const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState(0);
@@ -18,156 +19,228 @@ const ProductDetails = () => {
   const { id } = useParams();
   const reviewSec = useRef();
 
-  // ✅ Reviews fetch (dependency শুধু id)
+  // Reviews Fetch
   useEffect(() => {
-    fetchDataFromApi(`/auth/getReviews?productId=${id}`).then((res) => {
-      if (res?.error === false) {
-        setReviewsCount(res?.reviews.length);
-      }
-    });
-  }, [id]);
-
-  // ✅ Product fetch
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    setIsLoading(true);
-    fetchDataFromApi(`/product/${id}`).then((res) => {
-      if (res?.error === false) {
-      setProductData(res?.products);
-      // Related products fetch
-      fetchDataFromApi(`/product/getAllProductBySubCatId/${res?.products?.subCatId}`).then((res2) => {
-      if (res2?.error === false) {
-      const filteredData = res2?.products?.filter((item) => item._id !== id);
-      setRelatedproductData(filteredData);
-      }
+    fetchDataFromApi(`/auth/getReviews?productId=${id}`)
+      .then((res) => {
+        if (res?.error === false) {
+          setReviewsCount(res?.reviews?.length || 0);
+        } else {
+          setReviewsCount(0);
+        }
+      })
+      .catch((error) => {
+        console.log("Reviews Error:", error);
       });
-
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 800);
-      } else {
-        setIsLoading(false);
-      }
-    });
   }, [id]);
 
-  // ✅ Scroll to reviews
+  // Product and Related Products Fetch
+  useEffect(() => {
+    let isMounted = true;
+
+    const getProductDetails = async () => {
+      window.scrollTo(0, 0);
+
+      setIsLoading(true);
+      setProductData(null);
+      setRelatedproductData([]);
+      setActiveTab(0);
+
+      try {
+        const res = await fetchDataFromApi(`/product/${id}`);
+
+        if (!isMounted) return;
+
+        if (res?.error === false && res?.products) {
+          const product = res.products;
+
+          setProductData(product);
+
+          // Related Products Fetch
+          if (product?.subCatId) {
+            const res2 = await fetchDataFromApi(
+              `/product/getAllProductBySubCatId/${product.subCatId}`
+            );
+
+            if (!isMounted) return;
+
+            if (res2?.error === false) {
+              const filteredData = (res2?.products || []).filter(
+                (item) => String(item?._id) !== String(product?._id)
+              );
+
+              setRelatedproductData(filteredData);
+            }
+          }
+        }
+      } catch (error) {
+        console.log("Product Details Error:", error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    getProductDetails();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  // Scroll to Reviews
   const gotoreviews = () => {
+    if (!reviewSec.current) return;
+
     window.scrollTo({
-      top: reviewSec?.current?.offsetTop - 170,
-      behavior: 'smooth',
+      top: reviewSec.current.offsetTop - 170,
+      behavior: "smooth",
     });
+
     setActiveTab(1);
   };
 
   return (
     <>
       {/* Breadcrumb */}
-      <div className="py-5">
+      <div className="py-4 sm:py-5 bg-gray-50">
         <div className="container">
           <Breadcrumbs aria-label="breadcrumb">
-            <Link to="/" className="link transition !text-[14px]">
+            <Link to="/" className="text-[13px] text-gray-500 hover:text-[#FC8934]">
               Home
             </Link>
-            <Link to="/" className="link transition !text-[14px]">
-              Fashion
-            </Link>
-            <span className="link transition !text-[14px]">Best shirts</span>
+
+            <span className="text-[13px] text-gray-800 font-medium">
+              {productData?.name || "Product Details"}
+            </span>
           </Breadcrumbs>
         </div>
       </div>
 
       {/* Product Section */}
-<section className="bg-white py-5">
-  {isLoading ? (
-    <div className="flex items-center justify-center min-h-[300px]">
-      <CircularProgress />
-    </div>
-  ) : (
-    <>
-      {/* Product Details */}
-      <div className="container flex flex-col lg:flex-row gap-6 lg:gap-8 items-start lg:items-center !mb-8">
-        {/* Product Images */}
-        <div className="productZoomContainer w-full lg:w-[40%] rounded-md !mt-4 !mb-0 lg:!mt-8">
-          <ProductZoom images={productData?.images} />
-        </div>
-
-        {/* Product Content */}
-        <div className="productContent w-full lg:w-[60%] lg:pr-10 mt-6 lg:mt-0">
-          <ProductDetailsComponant
-            item={productData}
-            reviewsCount={reviewsCount}
-            gotoreviews={gotoreviews}
-          />
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="container pt-8 lg:pt-10 !mt-0">
-        <div className="flex flex-wrap items-center gap-5 sm:gap-8 !mb-5">
-          <span
-            className={`link text-[15px] sm:text-[17px] cursor-pointer font-[500] ${
-              activeTab === 0 ? 'text-[#ff5252]' : ''
-            }`}
-            onClick={() => setActiveTab(0)}
-          >
-            Description
-          </span>
-
-          <span
-            className={`link text-[15px] sm:text-[17px] cursor-pointer font-[500] ${
-              activeTab === 1 ? 'text-[#ff5252]' : ''
-            }`}
-            onClick={() => setActiveTab(1)}
-            ref={reviewSec}
-          >
-            Reviews ({reviewsCount})
-          </span>
-        </div>
-
-        {/* Description Tab */}
-        {activeTab === 0 && (
-          <div className="shadow-md py-4 sm:py-5 px-4 sm:px-8 w-full 
-          rounded-md border border-[rgba(0,0,0,0.2)] text-[14px] sm:text-[15px]">
-        <div
-        
-  dangerouslySetInnerHTML={{
-    __html: productData?.description
-  }}
-/>
+      <section className="bg-white py-5 sm:py-8">
+        {isLoading ? (
+          <div className="flex items-center justify-center min-h-[350px]">
+            <CircularProgress sx={{ color: "#FC8934" }} />
           </div>
-        )}
+        ) : !productData ? (
+          <div className="container py-16 text-center">
+            <h2 className="text-xl font-bold text-gray-700">
+              Product Not Found
+            </h2>
+            <Link to="/" className="text-[#FC8934] mt-3 inline-block">
+              Back to Home
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Product Details */}
+            <div className="container flex flex-col lg:flex-row gap-6 lg:gap-10 items-start !mb-10">
 
-        {/* Reviews Tab */}
-        {activeTab === 1 && (
-          <div className="shadow-md py-4 sm:py-5 px-4 sm:px-8 w-full lg:w-[80%] 
-          rounded-md border border-[rgba(0,0,0,0.2)]">
-            {productData && (
-              <Reviews
-                productId={productData?._id}
-                setReviewsCount={setReviewsCount}
-              />
+              {/* Product Images */}
+              <div className="w-full lg:w-[42%] lg:sticky lg:top-24">
+                <div className="bg-white border border-gray-100 rounded-2xl p-3 sm:p-5 shadow-sm">
+                  <ProductZoom images={productData?.images} />
+                </div>
+              </div>
+
+              {/* Product Information */}
+              <div className="w-full lg:w-[58%] lg:pl-3">
+                <ProductDetailsComponant
+                  item={productData}
+                  reviewsCount={reviewsCount}
+                  gotoreviews={gotoreviews}
+                />
+              </div>
+            </div>
+
+            {/* Description and Reviews */}
+            <div className="container !mt-8">
+
+              {/* Tabs */}
+              <div className="flex items-center gap-7 border-b border-gray-200 !mb-5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(0)}
+                  className={`pb-3 text-[14px] sm:text-[16px] font-bold transition ${
+                    activeTab === 0
+                      ? "text-[#FC8934] border-b-2 border-[#FC8934]"
+                      : "text-gray-500"
+                  }`}
+                >
+                  Description
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(1)}
+                  ref={reviewSec}
+                  className={`pb-3 text-[14px] sm:text-[16px] font-bold transition ${
+                    activeTab === 1
+                      ? "text-[#FC8934] border-b-2 border-[#FC8934]"
+                      : "text-gray-500"
+                  }`}
+                >
+                  Reviews ({reviewsCount})
+                </button>
+              </div>
+
+              {/* Description */}
+              {activeTab === 0 && (
+                <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 sm:p-7">
+                  <div
+                    className="product-description text-[14px] sm:text-[15px] leading-7 text-gray-600"
+                    dangerouslySetInnerHTML={{
+                      __html: productData?.description || "",
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* Reviews */}
+              {activeTab === 1 && (
+                <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 sm:p-7 w-full lg:w-[85%]">
+                  <Reviews
+                    productId={productData?._id}
+                    setReviewsCount={setReviewsCount}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Related Products */}
+            {relatedproductData?.length > 0 && (
+              <div className="container !mt-12 sm:!mt-16">
+
+                <div className="flex items-end justify-between gap-3 !mb-5">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-[#FC8934]">
+                      Recommended For You
+                    </span>
+
+                    <h2 className="text-[21px] sm:text-[25px] font-extrabold text-gray-900 !mt-1">
+                      Related Products
+                    </h2>
+
+                    <p className="text-[12px] sm:text-[13px] text-gray-500 !mt-1">
+                      একই ক্যাটাগরির আরও পছন্দের পণ্য দেখুন।
+                    </p>
+                  </div>
+
+                  <span className="hidden sm:block text-[12px] text-gray-400">
+                    {relatedproductData.length} Products
+                  </span>
+                </div>
+
+                <div className="bg-gray-50 rounded-2xl p-2 sm:p-4">
+                  <ProductsSlider data={relatedproductData} />
+                </div>
+              </div>
             )}
-          </div>
+          </>
         )}
-      </div>
-
-      {/* Related Products */}
-      {relatedproductData?.length > 0 && (
-        <div className="container !pt-6">
-          <h2 className="text-[18px] sm:text-[20px] font-[600]">
-            Related Products
-          </h2>
-          <p className="text-[13px] sm:text-[14px] font-[400] mb-3">
-            Do not miss these current offers until the end of March..
-          </p>
-          <ProductsSlider data={relatedproductData} />
-        </div>
-      )}
-    </>
-  )}
-</section>
-
+      </section>
     </>
   );
 };

@@ -1,45 +1,66 @@
+
 import React from "react";
 import { motion } from "framer-motion";
-import { Breadcrumbs, Link, Typography } from "@mui/material";
+import {
+  Breadcrumbs,
+  Link,
+  Typography,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+} from "@mui/material";
+import {
+  MdOutlineInventory2,
+  MdOutlineLocalShipping,
+  MdOutlinePayments,
+  MdOutlineHome,
+  MdOutlineSupportAgent,
+  MdExpandMore,
+  MdCheckCircle,
+  MdAccessTime,
+  MdLocationOn,
+} from "react-icons/md";
 import { useLocation, Link as RouterLink } from "react-router-dom";
 
-// ✅ Dynamic Breadcrumbs Component
 const DynamicBreadcrumbs = () => {
   const location = useLocation();
-  const pathnames = location.pathname.split("/").filter((x) => x);
-window.scrollTo(0,0)
+  const pathnames = location.pathname.split("/").filter(Boolean);
+
   return (
-    <div className="bg-[#fff3eb] py-3 px-6">
-      <Breadcrumbs aria-label="breadcrumb">
-        <Link
-          underline="hover"
-          color="inherit"
-          component={RouterLink}
-          to="/"
-          className="!text-[#FC8934] font-medium"
-        >
-          Home
-        </Link>
-        {pathnames.map((value, index) => {
-          const to = `/${pathnames.slice(0, index + 1).join("/")}`;
-          const isLast = index === pathnames.length - 1;
-          return isLast ? (
-            <Typography key={to} color="text.primary" className="!text-gray-700">
-              {value.charAt(0).toUpperCase() + value.slice(1)}
-            </Typography>
-          ) : (
-            <Link
-              underline="hover"
-              component={RouterLink}
-              to={to}
-              key={to}
-              className="!text-[#FC8934]"
-            >
-              {value.charAt(0).toUpperCase() + value.slice(1)}
-            </Link>
-          );
-        })}
-      </Breadcrumbs>
+    <div className="bg-white border-b border-gray-100 py-3 px-4 md:px-8">
+      <div className="container mx-auto">
+        <Breadcrumbs aria-label="breadcrumb">
+          <Link
+            underline="hover"
+            component={RouterLink}
+            to="/"
+            className="!text-[#FC8934] !font-medium !text-sm"
+          >
+            Home
+          </Link>
+
+          {pathnames.map((value, index) => {
+            const to = `/${pathnames.slice(0, index + 1).join("/")}`;
+            const isLast = index === pathnames.length - 1;
+
+            return isLast ? (
+              <Typography key={to} className="!text-gray-700 !text-sm !font-semibold">
+                {value.charAt(0).toUpperCase() + value.slice(1)}
+              </Typography>
+            ) : (
+              <Link
+                key={to}
+                underline="hover"
+                component={RouterLink}
+                to={to}
+                className="!text-[#FC8934] !text-sm"
+              >
+                {value.charAt(0).toUpperCase() + value.slice(1)}
+              </Link>
+            );
+          })}
+        </Breadcrumbs>
+      </div>
     </div>
   );
 };
@@ -47,31 +68,32 @@ window.scrollTo(0,0)
 const Delivery = () => {
   const deliverySteps = [
     {
-        
+      number: "01",
       title: "Order Processing",
-      
       description:
-        "Once you place your order, our team verifies the details and prepares your items for shipment.",
+        "Once you place your order, our team verifies your order details and prepares your items for shipment.",
+      icon: <MdOutlineInventory2 />,
     },
     {
-      title: "Packaging",
+      number: "02",
+      title: "Careful Packaging",
       description:
-        "We ensure your products are carefully packed to avoid any damage during transit.",
+        "Your products are carefully packed to help ensure they reach you safely and in excellent condition.",
+      icon: <MdOutlinePayments />,
     },
     {
-      title: "Shipping",
+      number: "03",
+      title: "Order Dispatch",
       description:
-        "Your order is handed over to our trusted courier partners for fast and secure delivery.",
+        "Your order is handed over to our courier partners for delivery to your selected address.",
+      icon: <MdOutlineLocalShipping />,
     },
     {
-      title: "Delivery",
+      number: "04",
+      title: "At Your Doorstep",
       description:
-        "Track your package in real-time until it reaches your doorstep safely.",
-    },
-    {
-      title: "Feedback & Support",
-      description:
-        "We value your feedback. Contact us for any queries or assistance regarding your delivery.",
+        "Your package is delivered to your doorstep. Please check your package when receiving it.",
+      icon: <MdOutlineHome />,
     },
   ];
 
@@ -84,86 +106,192 @@ const Delivery = () => {
     {
       question: "Can I track my order?",
       answer:
-        "Yes! Once your order is shipped, we provide a tracking number so you can monitor its progress.",
+        "Yes. Once your order is shipped, we provide a tracking number so you can monitor its progress.",
     },
     {
       question: "What if my package is delayed?",
       answer:
-        "If your delivery is delayed, please contact our support team and we will resolve the issue promptly.",
+        "If your delivery is delayed, please contact our support team for assistance.",
     },
     {
       question: "Can I change my delivery address after placing an order?",
       answer:
-        "Yes, but only if the order hasn’t been shipped yet. Contact support immediately to update your address.",
+        "Address changes may be possible if your order has not been shipped. Please contact support as soon as possible.",
     },
     {
       question: "What is the return policy?",
       answer:
-        "You can return products within 14 days of delivery. Items must be unused and in original packaging.",
+        "Please refer to our Return Policy page for the applicable return conditions and time limits.",
     },
   ];
 
   return (
-    <div className="bg-[#fffaf7]">
-      {/* ✅ Breadcrumbs */}
+    <div className="bg-[#fffaf7] min-h-screen">
       <DynamicBreadcrumbs />
 
-      {/* ✅ Hero Section */}
-      <section className="relative bg-[#FC8934] text-white py-16">
-        <div className="container mx-auto px-6 text-center">
-          <motion.h1
-            className="text-4xl md:text-5xl font-bold mb-4"
-            initial={{ y: -30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8 }}
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#FC8934] via-[#fa7d26] to-[#e96816] text-white">
+        <div className="absolute -top-24 -right-20 w-80 h-80 rounded-full bg-white/10" />
+        <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/10" />
+
+        <div className="container mx-auto px-5 py-16 md:py-24 relative z-10 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 25 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
           >
-            Delivery Information
-          </motion.h1>
-          <motion.p
-            className="max-w-3xl mx-auto text-lg md:text-xl text-orange-100"
-            initial={{ y: 30, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 1 }}
-          >
-            Learn about our shipping process, delivery times, and policies to ensure a smooth shopping experience.
-          </motion.p>
+            <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-white/20 flex items-center justify-center">
+              <MdOutlineLocalShipping className="text-4xl" />
+            </div>
+
+            <span className="inline-block bg-white/15 px-4 py-2 rounded-full text-sm mb-5">
+              INA BAZAR DELIVERY SERVICE
+            </span>
+
+            <h1 className="text-3xl md:text-5xl font-extrabold mb-5">
+              Delivery Information
+            </h1>
+
+            <p className="max-w-2xl mx-auto text-orange-50 text-base md:text-lg leading-relaxed">
+              We work to make your shopping experience easy and convenient.
+              Learn more about how your order reaches your doorstep.
+            </p>
+          </motion.div>
         </div>
       </section>
 
-      {/* ✅ Delivery Steps */}
-      <section className="container mx-auto px-6 py-16 space-y-12">
-        {deliverySteps.map((step, idx) => (
-          <motion.div
-            key={idx}
-            className="bg-white shadow-md rounded-xl p-8 border border-[#FC8934]/20 !mb-3"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: idx * 0.2 }}
-          >
-            <h2 className="text-2xl font-bold text-[#FC8934] mb-4">{step.title}</h2>
-            <p className="text-gray-600 leading-relaxed">{step.description}</p>
-          </motion.div>
-        ))}
-      </section>
-
-      {/* ✅ FAQ Section */}
-      <section className="container mx-auto px-6 py-16">
-        <h2 className="text-3xl font-bold text-[#FC8934] mb-12 text-center">
-          Frequently Asked Questions
-        </h2>
-        <div className="space-y-6">
-          {faqItems.map((item, idx) => (
+      {/* Quick Information */}
+      <section className="container mx-auto px-5 -mt-8 relative z-20">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            {
+              icon: <MdAccessTime />,
+              title: "Delivery Time",
+              value: "3-7 Business Days",
+            },
+            {
+              icon: <MdLocationOn />,
+              title: "Delivery Location",
+              value: "Based on Your Address",
+            },
+            {
+              icon: <MdOutlineSupportAgent />,
+              title: "Customer Support",
+              value: "Here to Help You",
+            },
+          ].map((item, index) => (
             <motion.div
-              key={idx}
-              className="bg-white shadow-md rounded-xl p-6 border !mb-3 border-[#FC8934]/20"
-              initial={{ opacity: 0, y: 30 }}
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: idx * 0.15 }}
+              transition={{ delay: index * 0.15 }}
+              className="bg-white rounded-2xl p-5 shadow-lg border border-orange-100 flex items-center gap-4"
             >
-              <h3 className="text-xl font-semibold text-[#FC8934] mb-2">{item.question}</h3>
-              <p className="text-gray-600">{item.answer}</p>
+              <div className="w-12 h-12 rounded-xl bg-orange-50 text-[#FC8934] flex items-center justify-center text-2xl flex-shrink-0">
+                {item.icon}
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">{item.title}</p>
+                <h3 className="font-bold text-gray-800 text-sm mt-1">
+                  {item.value}
+                </h3>
+              </div>
             </motion.div>
           ))}
+        </div>
+      </section>
+
+      {/* Delivery Process */}
+      <section className="container mx-auto px-5 py-16 md:py-20">
+        <div className="text-center mb-12">
+          <span className="text-[#FC8934] font-bold text-sm uppercase tracking-widest">
+            HOW IT WORKS
+          </span>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
+            Our Delivery Process
+          </h2>
+          <p className="text-gray-500 mt-3 max-w-xl mx-auto">
+            From placing your order to receiving your package, every step matters.
+          </p>
+        </div>
+
+        <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {deliverySteps.map((step, index) => (
+            <motion.div
+              key={step.number}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              className="group bg-white rounded-2xl border border-orange-100 p-7 hover:shadow-xl hover:border-[#FC8934]/40 transition-all"
+            >
+              <div className="flex justify-between items-start mb-5">
+                <div className="w-14 h-14 bg-orange-50 text-[#FC8934] rounded-2xl flex items-center justify-center text-3xl group-hover:bg-[#FC8934] group-hover:text-white transition-all">
+                  {step.icon}
+                </div>
+                <span className="text-3xl font-black text-orange-100">
+                  {step.number}
+                </span>
+              </div>
+
+              <h3 className="text-xl font-bold text-gray-800 mb-3">
+                {step.title}
+              </h3>
+
+              <p className="text-gray-500 leading-relaxed text-sm">
+                {step.description}
+              </p>
+
+              <div className="mt-5 flex items-center gap-2 text-[#FC8934] text-sm font-semibold">
+                <MdCheckCircle />
+                <span>Delivery Step</span>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="bg-white py-16 md:py-20">
+        <div className="container mx-auto px-5">
+          <div className="text-center mb-12">
+            <span className="text-[#FC8934] font-bold text-sm uppercase tracking-widest">
+              NEED HELP?
+            </span>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-gray-500 mt-3">
+              Find answers to common delivery questions.
+            </p>
+          </div>
+
+          <div className="max-w-3xl mx-auto">
+            {faqItems.map((item, index) => (
+              <Accordion
+                key={index}
+                elevation={0}
+                disableGutters
+                className="!mb-3 !rounded-xl !border !border-gray-100 before:!hidden hover:!border-orange-200"
+                sx={{ "&:before": { display: "none" } }}
+              >
+                <AccordionSummary
+                  expandIcon={<MdExpandMore className="text-[#FC8934] text-2xl" />}
+                  className="!px-5 !py-2"
+                >
+                  <h3 className="font-semibold text-gray-800 text-sm md:text-base">
+                    {item.question}
+                  </h3>
+                </AccordionSummary>
+
+                <AccordionDetails className="!px-5 !pb-5 !pt-0">
+                  <p className="text-gray-500 leading-relaxed text-sm">
+                    {item.answer}
+                  </p>
+                </AccordionDetails>
+              </Accordion>
+            ))}
+          </div>
         </div>
       </section>
     </div>

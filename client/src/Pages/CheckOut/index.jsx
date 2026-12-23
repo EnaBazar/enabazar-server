@@ -1,90 +1,147 @@
-import React, { useContext, useEffect, useState } from 'react';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import { BsFillBagCheckFill } from 'react-icons/bs';
-import { MyContext } from '../../App';
-import { FaPlus } from 'react-icons/fa6';
-import Radio from '@mui/material/Radio';
-import { deleteData, fetchDataFromApi, postData } from '../../utils/api';
-import { useNavigate } from 'react-router-dom';
-import sendSMS from '../../../../server/utils/sendSMS'; // ✅ SMS utility
-import sendSMSorder from '../../../../server/utils/sendSMSorder';
+
+import React, { useContext, useEffect, useState } from "react";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import Radio from "@mui/material/Radio";
+
+import { BsFillBagCheckFill } from "react-icons/bs";
+import { FaPlus } from "react-icons/fa6";
+import {
+  MdLocationOn,
+  MdDeleteOutline,
+  MdEdit,
+  MdLocalShipping,
+  MdLock,
+} from "react-icons/md";
+
+import { MyContext } from "../../App";
+import {
+  deleteData,
+  fetchDataFromApi,
+  postData,
+} from "../../utils/api";
+
+import { useNavigate } from "react-router-dom";
 
 const CheckOut = () => {
-  window.scrollTo(0, 0);
   const context = useContext(MyContext);
   const navigate = useNavigate();
 
-  const [isChecked, setIsChecked] = useState(0);
   const [selectedAddress, setSelectedAddress] = useState("");
-  const [selecteddelivery, setSelecteddelivery] = useState("");
-  const [subTotalAmount, setsSubTotalAmount] = useState(0);
+  const [selecteddelivery, setSelecteddelivery] = useState(0);
+  const [subTotalAmount, setSubTotalAmount] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  const totalAmount = Number(subTotalAmount || 0) + Number(selecteddelivery || 0);
+  const addresses = context?.userData?.address_details || [];
+  const cartItems = context?.cartData || [];
 
-  const editeAddress = (id) => {
-    context.setAddressMode("edit");
-    context?.setOpenAddressPanel(true);
-    context?.setAddressId(id);
-  };
-
-  const removeAddress = (id) => {
-    deleteData(`/address/${id}`).then(() => {
-      fetchDataFromApi(`/address/get?userId=${context?.userData?._id}`).then(() => {
-        context?.openAlertBox("success", "Remove This Address");
-        window.location.reload();
-      });
-    });
-  };
-
-  const handleChange = (e, index) => {
-    if (e.target.checked) {
-      const selectedId = e.target.value;
-      const deliveryCharge = e.target.getAttribute('data-delivery');
-
-      setIsChecked(index);
-      setSelectedAddress(selectedId);
-      setSelecteddelivery(deliveryCharge);
-
-      fetchDataFromApi(`/address/selectAddress/${selectedId}`).then((res) => {
-        setSelecteddelivery(res?.address?.deliverylocation);
-      });
-    }
-  };
+  const totalAmount =
+    Number(subTotalAmount || 0) + Number(selecteddelivery || 0);
 
   useEffect(() => {
-    const defaultAddress = context?.userData?.address_details?.[0];
-    if (defaultAddress) {
-      setSelectedAddress(defaultAddress._id);
-      setSelecteddelivery(defaultAddress.deliverylocation);
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Calculate subtotal
+  useEffect(() => {
+    const total = cartItems.reduce(
+      (sum, item) =>
+        sum + Number(item?.price || 0) * Number(item?.quantity || 0),
+      0
+    );
+
+    setSubTotalAmount(total);
+  }, [context?.cartData]);
+
+  // Default delivery address
+  useEffect(() => {
+    if (addresses.length > 0 && !selectedAddress) {
+      const address = addresses[0];
+
+      setSelectedAddress(address?._id || "");
+      setSelecteddelivery(Number(address?.deliverylocation || 0));
     }
+  }, [context?.userData, selectedAddress]);
 
-    const total = context?.cartData?.length
-      ? context.cartData
-          .map(item => parseInt(item.price) * item.quantity)
-          .reduce((total, value) => total + value, 0)
-      : 0;
+  const formatPrice = (amount) =>
+    Number(amount || 0).toLocaleString("en-BD");
 
-    setsSubTotalAmount(total);
-  }, [context.cartData, context.userData]);
+  // Edit address
+  const editAddress = (id) => {
+    context?.setAddressMode("edit");
+    context?.setAddressId(id);
+    context?.setOpenAddressPanel(true);
+  };
 
-  // ✅ Cash on Delivery function with SMS
+  // Add address
+  const addAddress = () => {
+    context?.setAddressMode("add");
+    context?.setOpenAddressPanel(true);
+  };
+
+  // Remove address
+  const removeAddress = async (id) => {
+    try {
+      await deleteData(`/address/${id}`);
+
+      context?.openAlertBox("success", "Address removed successfully");
+
+      window.location.reload();
+    } catch (error) {
+      context?.openAlertBox("error", "Unable to remove address");
+    }
+  };
+
+  // Select address
+  const handleChange = async (address, index) => {
+    setSelectedAddress(address?._id);
+    setSelecteddelivery(Number(address?.deliverylocation || 0));
+
+    try {
+      const res = await fetchDataFromApi(
+        `/address/selectAddress/${address?._id}`
+      );
+
+      if (res?.address) {
+        setSelecteddelivery(
+          Number(res.address.deliverylocation || 0)
+        );
+      }
+    } catch (error) {
+      console.error("Address selection error:", error);
+    }
+  };
+
+  // Cash on Delivery
   const cashOnDelivery = async () => {
     const user = context?.userData;
 
-    if (user?.address_details?.length === 0) {
-      context?.openAlertBox("error", "Please Add Address First!");
+    if (!user?._id) {
+      context?.openAlertBox("error", "Please login first!");
+      navigate("/login");
+      return;
+    }
+
+    if (!addresses.length || !selectedAddress) {
+      context?.openAlertBox("error", "Please select a delivery address!");
+      return;
+    }
+
+    if (!cartItems.length) {
+      context?.openAlertBox("error", "Your cart is empty!");
       return;
     }
 
     setLoading(true);
-    context?.getCartItems();
+
+    const selectedAddressData = addresses.find(
+      (address) => address?._id === selectedAddress
+    );
 
     const payLoad = {
       userId: user?._id,
-      products: context?.cartData,
-      paymentId: '',
+      products: cartItems,
+      paymentId: "",
       payment_status: "Cash On Delivery",
       delivery_address: selectedAddress,
       subTotalAmt: subTotalAmount,
@@ -93,243 +150,426 @@ const CheckOut = () => {
       date: new Date().toLocaleString("en-US", {
         month: "short",
         day: "2-digit",
-        year: "numeric"
-      })
+        year: "numeric",
+      }),
     };
 
     try {
-      const res = await postData(`/order/create`, payLoad);
-      setLoading(false);
+      const res = await postData("/order/create", payLoad);
 
-      if (!res.error) {
-        // Empty cart
-        await deleteData(`/cart/emptycart/${user?._id}`);
-        context?.setCartData([]);
-
-        context?.openAlertBox("success", res?.message);
-
-await postData(`/sms/order-confirm`, {
-
-  mobile: user?.mobile,
-  name: user?.name,
-  orderId: res?.order?.orderId,
-  total: totalAmount,
-
-  products: context?.cartData,
-
-  address: context?.userData?.address_details
-  ?.find(a => a._id === selectedAddress)?.address_line
-
-});
-
-
-
-
-        // Navigate to success page
-        navigate("/order/success", { state: { order: res.order } });
-      } else {
-        context?.openAlertBox("error", res?.message);
+      if (res?.error) {
+        context?.openAlertBox(
+          "error",
+          res?.message || "Order creation failed"
+        );
         navigate("/order/failed");
+        return;
       }
+
+      // Empty cart after successful order
+      try {
+        await deleteData(`/cart/emptycart/${user?._id}`);
+      } catch (cartError) {
+        console.error("Cart clearing error:", cartError);
+      }
+
+      context?.setCartData([]);
+      context?.openAlertBox(
+        "success",
+        res?.message || "Order placed successfully!"
+      );
+
+      // Send SMS through existing backend API
+      // SMS failure should not cancel a successfully created order
+      try {
+        await postData("/sms/order-confirm", {
+          mobile: user?.mobile,
+          name: user?.name,
+          orderId: res?.order?.orderId,
+          total: totalAmount,
+          products: cartItems,
+          address: selectedAddressData?.address_line,
+        });
+      } catch (smsError) {
+        console.error("SMS sending failed:", smsError);
+      }
+
+      navigate("/order/success", {
+        state: { order: res?.order },
+      });
     } catch (error) {
+      console.error("Order error:", error);
+
+      context?.openAlertBox(
+        "error",
+        "Something went wrong while placing your order!"
+      );
+
+      navigate("/order/failed");
+    } finally {
       setLoading(false);
-      context?.openAlertBox("error", "Something went wrong!");
-      console.error(error);
     }
   };
 
   return (
-    <section className="min-h-screen py-10">
-      <form>
-        <div className="container mx-auto flex flex-col lg:flex-row gap-5 w-[90%] lg:w-[80%]">
-          {/* -------- Address Column -------- */}
-          <div className="w-full lg:w-2/3">
-            <div className="card bg-white shadow-md p-5 rounded-md w-full">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <h1 className="text-base font-semibold">Choose Delivery Address</h1>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  onClick={() => {
-                    context?.setOpenAddressPanel(true);
-                    context?.setAddressMode("add");
-                  }}
-                >
-                  <FaPlus /> ADD NEW ADDRESS
-                </Button>
-              </div>
+    <section className="min-h-screen bg-[#f8f8f8] py-8 md:py-12">
 
-              <div className="flex flex-col gap-3 !mt-5">
-                {context?.userData?.address_details?.length !== 0 ? (
-                  context?.userData?.address_details.map((address, index) => (
-                    <label
-                      className={`flex gap-3 p-4 border border-[rgba(0,0,0,0.2)] rounded-md relative cursor-pointer ${
-                        isChecked === index && "!bg-[rgba(255,0,0,0.1)]"
-                      }`}
-                      key={index}
-                    >
-                      <Radio
-                        size="small"
-                        onChange={(e) => handleChange(e, index)}
-                        checked={isChecked === index}
-                        value={address?._id}
-                        data-delivery={address?.deliverylocation}
-                      />
-                      <div className="info flex-1">
-                        <span className="inline-block pl-2 pr-2 bg-sky-600 text-[13px]
-                         text-white font-[500] rounded-sm">
-                          {address?.addressType}
-                        </span>
-                        <h4 className="pt-2 text-[14px] flex flex-wrap items-center gap-3">
-                          <span>{context?.userData?.name}</span>
-                          <span>{context?.userData?.mobile}</span>
-                        </h4>
-                        <span className="pt-1 text-[14px] block">
-                          {`${address?.address_line}, ${address?.city}, ${address?.state}`}
-                        </span>
-                      </div>
-                      <div className="flex flex-col gap-3 !mt-5">
-                        <Button
-                          variant="text"
-                          size="small"
-                          className="!absolute top-[18px] right-[60px] !font-[700]"
-                          onClick={() => editeAddress(address?._id)}
-                        >
-                          EDIT
-                        </Button>
+      <div className="container mx-auto w-[94%] max-w-[1250px]">
 
-                        <Button
-                          variant="text"
-                          size="small"
-                          className="!absolute top-[18px] right-[10px] !font-[700] !text-red-500"
-                          onClick={() => removeAddress(address?._id)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    </label>
-                  ))
-                ) : (
-                  <div className="flex items-center justify-center flex-col py-10 gap-5">
-                    <img src="/emptyaddress.png" className="w-[120px]" />
-                    <h4>Your Address is currently empty</h4>
-                    <Button
-                      className="btn-org btn-sm"
-                      onClick={() => {
-                        context?.setOpenAddressPanel(true);
-                        context?.setAddressMode("add");
-                      }}
-                    >
-                      Add Address
-                    </Button>
-                  </div>
-                )}
-              </div>
+        {/* Page Heading */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+              <BsFillBagCheckFill className="text-[#FC8934] text-2xl" />
+            </div>
+
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
+                Checkout
+              </h1>
+
+              <p className="text-sm text-gray-500 mt-1">
+                Complete your order securely
+              </p>
             </div>
           </div>
 
-          {/* -------- Order Summary -------- */}
-          <div className="w-full lg:w-1/3">
-            <div className="card shadow-md bg-white p-5 rounded-md flex flex-col h-full">
-              <h2 className="mb-4 text-lg font-semibold border-b border-gray-300 pb-2">
+          {/* Checkout Steps */}
+          <div className="flex items-center gap-3 mt-6 text-sm !mb-4">
+            <span className="text-[#FC8934] font-semibold">
+              01. Delivery Address
+            </span>
+
+            <span className="w-8 h-[1px] bg-gray-300"></span>
+
+            <span className="text-[#FC8934] font-semibold">
+              02. Order Summary
+            </span>
+
+            <span className="w-8 h-[1px] bg-gray-300"></span>
+
+            <span className="text-gray-400">
+              03. Confirmation
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          {/* LEFT: ADDRESS SECTION */}
+          <div className="lg:col-span-2">
+
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-7">
+
+              <div className="flex items-center justify-between gap-3 flex-wrap !mb-4">
+
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
+                    <MdLocationOn className="text-[#FC8934] text-2xl" />
+                  </div>
+
+                  <div>
+                    <h2 className="text-lg font-bold text-gray-800">
+                      Delivery Address
+                    </h2>
+
+                    <p className="text-xs text-gray-500">
+                      Select where you want your order delivered
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={addAddress}
+                  variant="outlined"
+                  startIcon={<FaPlus />}
+                  className="!normal-case !border-[#FC8934] !text-[#FC8934] !rounded-xl !font-semibold"
+                >
+                  Add New Address
+                </Button>
+              </div>
+
+              {/* Address List */}
+              {addresses.length > 0 ? (
+                <div className="flex flex-col gap-4">
+
+                  {addresses.map((address, index) => {
+                    const isSelected =
+                      selectedAddress === address?._id;
+
+                    return (
+                      <div
+                        key={address?._id || index}
+                        onClick={() => handleChange(address, index)}
+                        className={`relative flex gap-3 p-4 md:p-5 rounded-xl border-2 cursor-pointer transition-all ${
+                          isSelected
+                            ? "border-[#FC8934] bg-orange-50/50"
+                            : "border-gray-100 hover:border-orange-200"
+                        }`}
+                      >
+
+                        <Radio
+                          checked={isSelected}
+                          onChange={() => handleChange(address, index)}
+                          sx={{
+                            color: "#FC8934",
+                            "&.Mui-checked": {
+                              color: "#FC8934",
+                            },
+                            padding: "2px",
+                          }}
+                        />
+
+                        <div className="flex-1 min-w-0">
+
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-3 py-1 rounded-md bg-orange-100 text-[#E87520] text-xs font-bold uppercase">
+                              {address?.addressType || "Address"}
+                            </span>
+
+                            {isSelected && (
+                              <span className="text-xs text-green-600 font-semibold">
+                                Selected
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="text-sm font-bold text-gray-800 mt-3">
+                            {context?.userData?.name}
+                          </h3>
+
+                          <p className="text-sm text-gray-600 mt-1">
+                            {context?.userData?.mobile}
+                          </p>
+
+                          <p className="text-sm text-gray-600 mt-2 leading-6">
+                            {address?.address_line}, {address?.city},{" "}
+                            {address?.state}
+                          </p>
+
+                          <div className="flex items-center gap-2 mt-3 text-xs text-gray-500">
+                            <MdLocalShipping className="text-[#FC8934] text-base" />
+
+                            Delivery Charge: ৳
+                            {formatPrice(address?.deliverylocation)}
+                          </div>
+
+                        </div>
+
+                        {/* Address Actions */}
+                        <div className="flex flex-col gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              editAddress(address?._id);
+                            }}
+                            className="w-9 h-9 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition"
+                            title="Edit address"
+                          >
+                            <MdEdit className="text-lg" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeAddress(address?._id);
+                            }}
+                            className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition"
+                            title="Delete address"
+                          >
+                            <MdDeleteOutline className="text-xl" />
+                          </button>
+                        </div>
+
+                      </div>
+                    );
+                  })}
+
+                </div>
+              ) : (
+
+                <div className="py-12 flex flex-col items-center justify-center text-center bg-gray-50 rounded-xl">
+
+                  <img
+                    src="/emptyaddress.png"
+                    alt="No address"
+                    className="w-28 mb-4"
+                  />
+
+                  <h3 className="text-lg font-bold text-gray-700">
+                    No Delivery Address
+                  </h3>
+
+                  <p className="text-sm text-gray-500 mt-2">
+                    Please add your delivery address to continue.
+                  </p>
+
+                  <Button
+                    onClick={addAddress}
+                    startIcon={<FaPlus />}
+                    className="!mt-5 !bg-[#FC8934] !text-white !normal-case !rounded-xl"
+                  >
+                    Add Address
+                  </Button>
+
+                </div>
+              )}
+
+            </div>
+
+            {/* Contact Section */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6 mt-6">
+
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
+                  <MdLock className="text-green-600 text-2xl" />
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-gray-800">
+                    Secure Checkout
+                  </h3>
+
+                  <p className="text-xs text-gray-500">
+                    Your order information is processed securely.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* RIGHT: ORDER SUMMARY */}
+          <div className="lg:col-span-1">
+
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6 lg:sticky lg:top-24">
+
+              <h2 className="text-xl font-bold text-gray-800 pb-4 border-b border-gray-100">
                 Your Order
               </h2>
 
-              {/* Cart Items List */}
-              <div className="flex-1 overflow-y-auto pr-2 mb-4 max-h-[300px]">
-                {context?.cartData?.map((item, index) => (
-                  <div
-                    className="flex items-center justify-between py-2 border-b border-dashed border-gray-300"
-                    key={index}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-[60px] h-[50px] overflow-hidden rounded-md">
+              {/* Cart Items */}
+              <div className="max-h-[330px] overflow-y-auto pr-1">
+
+                {cartItems.length > 0 ? (
+                  cartItems.map((item, index) => (
+                    <div
+                      key={item?._id || index}
+                      className="flex items-center gap-3 py-4 border-b border-dashed border-gray-200"
+                    >
+
+                      <div className="w-[65px] h-[65px] rounded-xl bg-gray-50 overflow-hidden flex-shrink-0">
                         <img
                           src={item?.image}
-                          className="w-full h-full object-cover"
-                          alt={item?.productTitle}
+                          alt={item?.productTitle || "Product"}
+                          className="w-full h-full object-contain"
                         />
                       </div>
-                      <div>
-                        <h4
-                          className="text-sm font-medium"
-                          title={item?.productTitle}
-                        >
-                          {item?.productTitle?.length > 30
-                            ? item?.productTitle.substr(0, 20) + "..."
-                            : item?.productTitle}
+
+                      <div className="flex-1 min-w-0">
+
+                        <h4 className="text-sm font-semibold text-gray-800 line-clamp-2">
+                          {item?.productTitle}
                         </h4>
-                        <span className="text-xs text-gray-500">
+
+                        <p className="text-xs text-gray-500 mt-2">
                           Qty: {item?.quantity}
-                        </span>
+                        </p>
+
                       </div>
+
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-sm font-bold text-gray-800">
+                          ৳{formatPrice(
+                            Number(item?.price || 0) *
+                            Number(item?.quantity || 0)
+                          )}
+                        </p>
+                      </div>
+
                     </div>
-                    <span className="text-sm font-semibold text-gray-700">
-                      &#2547; {(item?.quantity * item?.price).toLocaleString("en-BD")}
-                    </span>
+                  ))
+                ) : (
+                  <div className="py-8 text-center">
+                    <p className="text-sm text-gray-500">
+                      Your cart is empty.
+                    </p>
                   </div>
-                ))}
+                )}
+
               </div>
 
-              {/* Pricing summary */}
-              <div className="space-y-3 text-sm !mt-4 font-medium text-gray-700">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span>&#2547; {Number(subTotalAmount || 0).toLocaleString("en-BD")}</span>
-                </div>
-                <div className="flex justify-between !mt-1 !mb-1">
-                  <span>Delivery Charge</span>
-                  <span>&#2547; {Number(selecteddelivery || 0).toLocaleString("en-BD")}</span>
-                </div>
-                <div className="flex justify-between border-t border-gray-300 pt-2 text-base font-bold text-black !mb-8">
-                  <span>Total</span>
-                  <span>
-                    &#2547;{(Number(subTotalAmount || 0) + Number(selecteddelivery || 0)).toLocaleString("en-BD")}
+              {/* Price Summary */}
+              <div className="space-y-4 mt-5">
+
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">
+                    Subtotal ({cartItems.length} items)
+                  </span>
+
+                  <span className="font-semibold text-gray-800">
+                    ৳{formatPrice(subTotalAmount)}
                   </span>
                 </div>
+
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">
+                    Delivery Charge
+                  </span>
+
+                  <span className="font-semibold text-gray-800">
+                    ৳{formatPrice(selecteddelivery)}
+                  </span>
+                </div>
+
+                <div className="border-t border-dashed border-gray-200 pt-4 flex items-center justify-between">
+
+                  <span className="text-base font-bold text-gray-800">
+                    Total Amount
+                  </span>
+
+                  <span className="text-2xl font-bold text-[#FC8934]">
+                    ৳{formatPrice(totalAmount)}
+                  </span>
+
+                </div>
+
               </div>
 
-              {/* Bottom Section (with loading button) */}
-              <div className="mt-5">
-                <Button
-                  type="button"
-                  className="btn-org btn-lg w-full gap-3 justify-center !mb-3"
-                  onClick={cashOnDelivery}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <CircularProgress size={20} color="inherit" />
+              {/* COD Button */}
+              <Button
+                fullWidth
+                type="button"
+                onClick={cashOnDelivery}
+                disabled={loading || cartItems.length === 0}
+                startIcon={
+                  loading ? (
+                    <CircularProgress size={19} color="inherit" />
                   ) : (
-                    <>
-                      <BsFillBagCheckFill className="text-lg" /> Cash on Delivery
-                    </>
-                  )}
-                </Button>
-              </div>
+                    <BsFillBagCheckFill />
+                  )
+                }
+                className="!mt-6 !py-3.5 !rounded-xl !bg-[#FC8934] hover:!bg-[#ed7620] !text-white !font-bold !text-sm !normal-case disabled:!bg-gray-300"
+              >
+                {loading ? "Processing Order..." : "Confirm Cash on Delivery"}
+              </Button>
 
-              {/* WhatsApp & IMO */}
-              <div className="mt-2 flex flex-col gap-2">
-                <a
-                  href="https://wa.me/8801674847446"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-white bg-green-700 hover:bg-green-600 font-medium py-2 rounded-md text-center"
-                >
-                  📞 Message on WhatsApp
-                </a>
-                <a
-                  href="https://imo.im/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-white bg-blue-500 hover:bg-blue-600 font-medium py-2 rounded-md text-center"
-                >
-                  📱 Chat via IMO
-                </a>
-              </div>
+             
+
+              <p className="text-center text-xs text-gray-400 !mt-3">
+                Thank you for shopping with InaBazar ❤️
+              </p>
+
             </div>
-          </div>
+
+          </div>S
+
         </div>
-      </form> 
+      </div>
+
     </section>
   );
 };

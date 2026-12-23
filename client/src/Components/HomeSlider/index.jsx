@@ -1,50 +1,87 @@
-import React, { useContext } from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-import { Autoplay, Pagination } from 'swiper/modules';
-import { MyContext } from '../../App';
+
+import React, { useContext } from "react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Autoplay, Pagination, Navigation } from "swiper/modules";
+
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+
+import { MyContext } from "../../App";
 
 const HomeSlider = ({ data = [] }) => {
+  const context = useContext(MyContext);
 
-    const context = useContext(MyContext);
+  if (!data || data.length === 0) return null;
+
   return (
-    <div className="homeslider pb-2 pt-5 lg:pb-5 relative z-[99]">
-      <div className="container">
+    <section className="homeslider relative z-10 py-2 lg:py-4">
+      <div className="container mx-auto">
         <Swiper
-          spaceBetween={40}
-          loop={true}
-          centeredSlides={true}
+          spaceBetween={0}
+          slidesPerView={1}
+          loop={data.length > 1}
+          speed={800}
           autoplay={{
-            delay: 2500,
+            delay: 3000,
             disableOnInteraction: false,
+            pauseOnMouseEnter: true,
           }}
           pagination={{ clickable: true }}
-          navigation={context?.windowWidth < 992 ? false : true}
-          modules={[Autoplay, Pagination]}
-          className="sliderHome"
+          navigation={context?.windowWidth >= 992}
+          modules={[Autoplay, Pagination, Navigation]}
+          className="sliderHome premium-home-slider"
         >
-          {data?.length > 0 &&
-            data.map((item, index) => (
-              <SwiperSlide key={index}>
-                <div
-                  className=" relative
-                    item rounded-[10px] overflow-hidden
-                    min-h-[18vh] lg:min-h-[55vh]
-                  "
-                >
-                  <img
-                    src={item?.images?.[0]}
-                    alt={`Slide ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </SwiperSlide>
-            ))}
+          {data.map((item, index) => (
+            <SwiperSlide key={item?._id || index}>
+              <div className="w-full overflow-hidden rounded-xl lg:rounded-2xl shadow-md bg-transparent">
+                <img
+                  src={item?.images?.[0]}
+                  alt={`InaBazar Banner ${index + 1}`}
+                  className="block w-full h-auto object-contain"
+                  loading={index === 0 ? "eager" : "lazy"}
+                />
+              </div>
+            </SwiperSlide>
+          ))}
         </Swiper>
       </div>
-    </div>
+
+      <style>{`
+        .premium-home-slider .swiper-pagination {
+          bottom: 12px !important;
+        }
+
+        .premium-home-slider .swiper-pagination-bullet {
+          background: #ffffff;
+          opacity: 0.8;
+          box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+        }
+
+        .premium-home-slider .swiper-pagination-bullet-active {
+          width: 24px;
+          border-radius: 10px;
+          background: #FC8934;
+          opacity: 1;
+        }
+
+        .premium-home-slider .swiper-button-prev,
+        .premium-home-slider .swiper-button-next {
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          background: rgba(255,255,255,0.95);
+          color: #FC8934;
+          box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+        }
+
+        .premium-home-slider .swiper-button-prev:after,
+        .premium-home-slider .swiper-button-next:after {
+          font-size: 15px;
+          font-weight: 800;
+        }
+      `}</style>
+    </section>
   );
 };
 

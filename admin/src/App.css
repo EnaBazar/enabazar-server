@@ -61,59 +61,84 @@ button .MuiCircularProgress-root{width:20px !important; height:20px !important;}
                                                          #000}
 
 
-/* Container */
+/* Main Layout */
 .main {
   display: flex;
+  min-height: calc(100vh - 60px);
   transition: all 0.3s ease-in-out;
 }
 
 /* Sidebar Wrapper */
 .main .sidebarWrapper {
-  width: 20%;
-  flex: 0 0 20%;
+  width: 250px;
+  flex: 0 0 250px;
   transition: all 0.3s ease-in-out;
-  overflow: hidden;
 }
 
-/* Sidebar Wrapper Toggle (hidden) */
+/* Sidebar Closed */
 .main .sidebarWrapper.toggle {
   width: 0;
   flex: 0 0 0;
 }
 
-/* Sidebar itself */
+/* Sidebar */
 .main .sidebarWrapper .sidebar {
-  width: 250px; /* sidebar fixed width */
-  height: 100vh;
-
+  width: 250px;
+  height: calc(100vh - 60px);
   position: fixed;
-  top: 40px; /* header height */
+  top: 60px;
   left: 0;
-  transition: left 0.3s ease-in-out;
+  z-index: 50;
   overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff;
+  transition: left 0.3s ease-in-out;
 }
 
-/* Sidebar hidden */
+/* Hide Sidebar */
 .main .sidebarWrapper.toggle .sidebar {
-  left: -250px; /* slide out */
+  left: -260px;
 }
 
 /* Content */
 .main .content {
-    width: 80%;
-    flex: 0 0 80%;
-
+  width: calc(100% - 250px);
+  flex: 1;
+  min-width: 0;
   transition: all 0.3s ease-in-out;
-  margin-left: 0; /* initial margin */
 }
 
-/* Content full width when sidebar hidden */
+/* Full Content */
 .main .content.toggle {
   width: 100%;
-  flex: 0 0 100%;
-  padding-left: 3%;
-   padding-right: 3%;
+  flex: 1;
 }
+
+/* Mobile Responsive */
+@media (max-width: 991px) {
+  .main .sidebarWrapper {
+    width: 0;
+    flex: 0 0 0;
+  }
+
+  .main .sidebarWrapper .sidebar {
+    left: -260px;
+    width: 250px;
+    z-index: 1001;
+  }
+
+  .main .sidebarWrapper.toggle .sidebar {
+    left: 0;
+  }
+
+  .main .content,
+  .main .content.toggle {
+    width: 100%;
+    flex: 0 0 100%;
+  }
+}
+
+
 
 
 .rsw-editor{min-height: 300px !important; background:#fff !important;}

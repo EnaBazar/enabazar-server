@@ -1,29 +1,45 @@
-// Components/Layout.js
-import React, { useContext, useState } from "react";
+
+import React, { useContext } from "react";
 import Header from "../../Components/Header";
 import Sidebar from "../../Components/Sidebar";
 import { MyContext } from "../../App";
 
 const Layout = ({ children }) => {
-  const { isToggleSidebar } = useContext(MyContext);
   const context = useContext(MyContext);
-  
+  const { isToggleSidebar, setIsToggleSidebar } = context;
 
   return (
-    <section >
+    <section>
       <Header />
-      <div className="main d-flex">
+
+      <div className="main d-flex relative">
+
+        {/* Mobile Sidebar Overlay */}
+        {isToggleSidebar && (
+          <div
+            className="fixed inset-0 bg-black/50 z-[40] lg:hidden"
+            onClick={() => setIsToggleSidebar(false)}
+          />
+        )}
+
+        {/* Sidebar */}
         <div
-          className={`sidebarWrapper ${isToggleSidebar === true ? 'toggle' : '' } transition-all`}
+          className={`sidebarWrapper ${
+            isToggleSidebar ? "toggle" : ""
+          } transition-all relative z-[50]`}
         >
-          <Sidebar/>
+          <Sidebar />
         </div>
 
+        {/* Main Content */}
         <div
-          className={`content p-3 pt-20 ${isToggleSidebar === true ? 'toggle' : '' } transition-all`}
+          className={`content p-3 pt-20 ${
+            isToggleSidebar ? "toggle" : ""
+          } transition-all`}
         >
           {children}
         </div>
+
       </div>
     </section>
   );

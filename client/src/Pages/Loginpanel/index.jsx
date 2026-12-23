@@ -5,6 +5,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { FcGoogle } from "react-icons/fc";
 import { MyContext } from "../../App";
 import { postData } from "../../utils/api";
+import { IoClose } from "react-icons/io5";
+
 
 const LoginPanel = () => {
   const context = useContext(MyContext);
@@ -122,6 +124,8 @@ const LoginPanel = () => {
 
   return (
     <section className="w-full bg-white shadow-2xl rounded-2xl p-8 border border-gray-100 ">
+     
+     
       <div className="">
         <div className="text-center mb-8">
           <h2 className="text-2xl font-bold text-gray-800">

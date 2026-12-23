@@ -1,185 +1,333 @@
-
-import React, { useContext } from 'react';
-import { LiaShippingFastSolid } from 'react-icons/lia';
+import React, { useContext } from "react";
+import { Link } from "react-router-dom";
+import { LiaShippingFastSolid, LiaGiftSolid } from "react-icons/lia";
 import { TbTruckReturn } from "react-icons/tb";
 import { RiCustomerService2Line } from "react-icons/ri";
-import { LiaGiftSolid } from "react-icons/lia";
 import { BsWallet2 } from "react-icons/bs";
-import { Link } from 'react-router-dom';
-import { IoChatboxOutline } from "react-icons/io5";
-import Button from '@mui/material/Button';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
+import { IoChatboxOutline, IoCloseSharp } from "react-icons/io5";
 import { FaFacebookF, FaPinterestP, FaInstagram } from "react-icons/fa";
 import { AiOutlineYoutube } from "react-icons/ai";
-import Drawer from '@mui/material/Drawer';
-import CartPanel from '../CartPanel';
-import { MyContext } from '../../App';
-import { IoCloseSharp } from 'react-icons/io5';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import ProductZoom from '../ProductZoom';
-import ProductDetailsComponant from '../ProductDetailsComponant';
-import Addaddress from '../../Pages/MyAccount/addAddress';
-import { MdQuestionAnswer } from 'react-icons/md';
-import Login from '../../Pages/Login';
-import LoginPanel from '../../Pages/Loginpanel';
-import RegisterPanel from '../../Pages/RegisterPanel';
-import Register from '../../Pages/Register';
-import VerifyOtpPanel from '../../Pages/Register/VerifyOtpPanel';
-import UpdateVerifyOtp from '../../Pages/Register/UpdateVerifyOtp';
+import {
+  MdOutlineLocationOn,
+  MdOutlineMail,
+  MdOutlinePhone,
+  MdArrowForward,
+} from "react-icons/md";
+import Button from "@mui/material/Button";
+import Drawer from "@mui/material/Drawer";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+
+import CartPanel from "../CartPanel";
+import { MyContext } from "../../App";
+import ProductZoom from "../ProductZoom";
+import ProductDetailsComponant from "../ProductDetailsComponant";
+import Addaddress from "../../Pages/MyAccount/addAddress";
+import LoginPanel from "../../Pages/Loginpanel";
+import RegisterPanel from "../../Pages/RegisterPanel";
+import VerifyOtpPanel from "../../Pages/Register/VerifyOtpPanel";
+import UpdateVerifyOtp from "../../Pages/Register/UpdateVerifyOtp";
+
+const features = [
+  { icon: LiaShippingFastSolid, title: "ফ্রী ডেলিভারি", desc: "১,৫০০ টাকার বেশি কেনাকাটায়" },
+  { icon: TbTruckReturn, title: "৭ দিনের রিটার্ন", desc: "প্রযোজ্য শর্ত অনুযায়ী" },
+  { icon: BsWallet2, title: "ক্যাশ অন ডেলিভারি", desc: "পণ্য হাতে পেয়ে পেমেন্ট" },
+  { icon: LiaGiftSolid, title: "বিশেষ অফার", desc: "নিয়মিত কুপন ও ডিসকাউন্ট" },
+  { icon: RiCustomerService2Line, title: "কাস্টমার সাপোর্ট", desc: "আপনার প্রয়োজনে পাশে আছি" },
+];
+
+const links = [
+  { label: "ডেলিভারি তথ্য", to: "/delivery" },
+  { label: "লগইন", to: "/login" },
+  { label: "লিগ্যাল নোটিশ", to: "/ligalNotice" },
+  { label: "নিরাপদ পেমেন্ট", to: "/securePayment" },
+  { label: "শর্তাবলি", to: "/Terms_Conditions" },
+  { label: "আমাদের সম্পর্কে", to: "/aboutUs" },
+];
+
+const socials = [
+  { label: "Facebook", icon: FaFacebookF, href: "https://www.facebook.com/" },
+  { label: "YouTube", icon: AiOutlineYoutube, href: "https://www.youtube.com/" },
+  { label: "Pinterest", icon: FaPinterestP, href: "https://www.pinterest.com/" },
+  { label: "Instagram", icon: FaInstagram, href: "https://www.instagram.com/" },
+];
+
+const dialogProps = {
+  PaperProps: {
+    sx: {
+      width: "90%",
+      maxWidth: 410,
+      borderRadius: "18px",
+      overflow: "hidden",
+      boxShadow: "0 20px 60px rgba(0,0,0,.18)",
+    },
+  },
+};
+
+const CloseButton = ({ onClick }) => (
+  <button
+    type="button"
+    aria-label="Close"
+    onClick={onClick}
+    className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-50 text-xl text-[#F47B2A] transition hover:bg-[#F47B2A] hover:text-white"
+  >
+    <IoCloseSharp />
+  </button>
+);
 
 const Footer = () => {
   const context = useContext(MyContext);
-  MdQuestionAnswer
+  const cartItems = context?.cartData || [];
+  const productModal = context?.openProductDetailsModel;
+
   return (
     <>
-      <footer className='relative z-10'>
-        {/* Features Section */}
-<div className="bg-white border-t border-b py-8">
-  <div className="container mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-    {[
-      { icon: LiaShippingFastSolid, title: "ফ্রী ডেলিভারি", desc: "১৫০০ টাকার বেশী পন্য় ক্রয় করলে ডেলিভারি ফ্রী!" },
-      { icon: TbTruckReturn, title: "৭ দিনের মধ্য়ে রিটান", desc: "পন্য ৭ দিনের মধ্যে পরির্বতন করার সুবিধা!" },
-      { icon: BsWallet2, title: "কেশ অন ডেলিভেরি", desc: "পন্য হাতে পাওয়ার পর দাম পরিশোধের সুবিধা!" },
-      { icon: LiaGiftSolid, title: "বিশেষ কুপন সুবিধা", desc: "পন্য ক্রয়ের উপর কেশ কুপন সুবিধা! " },
-      { icon: RiCustomerService2Line, title: "২৪/৭ অন লাইন সার্বিস", desc: "২৪/৭ আমাদের অন লাইন সার্বিস চালু থাকে!" },
-    ].map((item, idx) => {
-      const Icon = item.icon;
-      return (
-        <div
-          key={idx}
-          className="flex flex-col items-center text-center gap-3 p-5 rounded-xl 
-          bg-white shadow-sm border hover:shadow-lg hover:-translate-y-2 
-          transition-all duration-300"
-        >
-          <Icon className="text-4xl text-[#FC8934] transition-transform
-           duration-300 group-hover:scale-110" />
-          <div>
-            <h3 className="font-semibold text-[16px] text-gray-800">{item.title}</h3>
-            <p className="text-sm text-gray-500">{item.desc}</p>
+    
+<footer className="relative z-10 mt-14 bg-white">
+
+  {/* Service Benefits */}
+  <section className="relative overflow-hidden border-y border-orange-100 bg-gradient-to-b from-[#fffaf6] to-white">
+    <div className="container mx-auto px-4 py-7 lg:py-9">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-0">
+        {features.map(({ icon: Icon, title, desc }, index) => (
+          <div
+            key={title}
+            className={`group flex items-center gap-4 rounded-xl p-4 transition-all duration-300 hover:bg-white hover:shadow-[0_8px_30px_rgba(244,123,42,0.09)] lg:rounded-none lg:px-5 ${
+              index !== 0 ? "lg:border-l lg:border-orange-100" : ""
+            }`}
+          >
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[28px] text-[#F47B2A] shadow-sm ring-1 ring-orange-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-[#F47B2A] group-hover:text-white group-hover:shadow-lg">
+              <Icon />
+            </span>
+
+            <span className="min-w-0">
+              <span className="block text-sm font-extrabold text-gray-800 transition-colors group-hover:text-[#F47B2A]">
+                {title}
+              </span>
+              <span className="mt-1.5 block text-xs leading-5 text-gray-500">
+                {desc}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* Main Footer */}
+  <section className="relative overflow-hidden bg-white py-14 md:py-16">
+    <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-orange-50/70 blur-3xl" />
+    <div className="pointer-events-none absolute -bottom-32 -left-32 h-72 w-72 rounded-full bg-orange-50/50 blur-3xl" />
+
+    <div className="container relative mx-auto px-4">
+      <div className="grid grid-cols-1 gap-11 sm:grid-cols-2 lg:grid-cols-12 lg:gap-9">
+
+        {/* Brand */}
+        <div className="lg:col-span-4">
+          <Link to="/" className="inline-flex items-center">
+            <img
+              src="/logo.png"
+              alt="InaBazar"
+              className="h-12 w-auto object-contain"
+            />
+          </Link>
+
+          <p className="mt-5 max-w-sm text-sm leading-8 text-gray-500">
+            InaBazar আপনার প্রতিদিনের কেনাকাটাকে সহজ ও স্বাচ্ছন্দ্যময় করতে
+            প্রতিশ্রুতিবদ্ধ। প্রয়োজনীয় পণ্য কিনুন নিশ্চিন্তে, ঘরে বসেই।
+          </p>
+
+          <div className="mt-6">
+            <h4 className="mb-3 text-xs font-extrabold uppercase tracking-[2px] text-gray-800">
+              Follow Us
+            </h4>
+
+            <div className="flex flex-wrap gap-2.5">
+              {socials.map(({ label, icon: Icon, href }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#F47B2A] hover:bg-[#F47B2A] hover:text-white hover:shadow-md"
+                >
+                  <Icon className="text-base" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
-      );
-    })}
-  </div>
-</div>
 
+        {/* Quick Links */}
+        <div className="lg:col-span-2">
+          <div className="mb-6">
+            <h3 className="text-base font-extrabold text-gray-900">
+              কুইক লিংক
+            </h3>
+            <div className="mt-3 h-1 w-10 rounded-full bg-[#F47B2A]" />
+          </div>
 
+          <ul className="space-y-4">
+            {links.map((item) => (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  className="group flex items-center gap-2 text-sm text-gray-500 transition-all duration-200 hover:translate-x-1 hover:text-[#F47B2A]"
+                >
+                  <span className="text-[#F47B2A] opacity-60 transition group-hover:opacity-100">
+                    ›
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        {/* Footer Links */}
-       <div className="bg-orange-50 py-10 text-gray-800">
-  <div className="container mx-auto px-4 lg:px-0 flex flex-col lg:flex-row gap-8">
-    
-    {/* Contact */}
-    <div className="lg:w-1/4 flex flex-col gap-4">
-      <h2 className="font-semibold text-lg mb-2 text-[#FC8934]">Contact Us</h2>
-      <p>
-        InaBazar.com<br />
-        Islampur Road-3900 <br />
-        Bangladesh
+        {/* Contact */}
+        <div className="lg:col-span-3">
+          <div className="mb-6">
+            <h3 className="text-base font-extrabold text-gray-900">
+              যোগাযোগের তথ্য
+            </h3>
+            <div className="mt-3 h-1 w-10 rounded-full bg-[#F47B2A]" />
+          </div>
+
+          <div className="space-y-5">
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A]">
+                <MdOutlineLocationOn />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-gray-800">আমাদের ঠিকানা</p>
+                <p className="mt-1 text-sm leading-6 text-gray-500">
+                  Islampur Road, Feni-3900, Bangladesh
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="mailto:ikhalil7446@gmail.com"
+              className="group flex items-center gap-3"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition group-hover:bg-[#F47B2A] group-hover:text-white">
+                <MdOutlineMail />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-gray-800">ইমেইল</p>
+                <p className="mt-1 break-all text-sm text-gray-500 transition group-hover:text-[#F47B2A]">
+                  ikhalil7446@gmail.com
+                </p>
+              </div>
+            </a>
+
+            <a
+              href="tel:+8801674847446"
+              className="group flex items-center gap-3"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition group-hover:bg-[#F47B2A] group-hover:text-white">
+                <MdOutlinePhone />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-gray-800">ফোন</p>
+                <p className="mt-1 text-sm text-gray-500 transition group-hover:text-[#F47B2A]">
+                  +880 167-4847446
+                </p>
+              </div>
+            </a>
+
+          </div>
+        </div>
+
+        {/* Customer Support Card */}
+        <div className="lg:col-span-3">
+          <div className="relative h-full overflow-hidden rounded-2xl border border-orange-100 bg-gradient-to-br from-[#fff8f1] via-[#fff3e9] to-[#ffeadb] p-6">
+            <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/50" />
+            <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-orange-100/50" />
+
+            <div className="relative">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-[#F47B2A] shadow-sm">
+                <IoChatboxOutline />
+              </span>
+
+              <span className="mt-5 inline-block rounded-full bg-white/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#E96F20]">
+                Customer Support
+              </span>
+
+              <h3 className="mt-3 text-xl font-extrabold leading-8 text-gray-900">
+                আমরা সাহায্য করতে প্রস্তুত
+              </h3>
+
+              <p className="mt-2 text-sm leading-7 text-gray-600">
+                অর্ডার, ডেলিভারি বা পণ্য সম্পর্কে জানতে আমাদের সাথে কথা বলুন।
+              </p>
+
+              <a
+                href="tel:+8801674847446"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F47B2A] px-5 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition-all duration-300 hover:-translate-y-1 hover:bg-[#e96d1d] hover:shadow-lg"
+              >
+                এখনই যোগাযোগ করুন
+                <MdArrowForward />
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Payment & Trust Section */}
+      <div className="mt-14 flex flex-col items-center justify-between gap-5 rounded-2xl border border-gray-100 bg-[#fdfcfb] px-5 py-5 md:flex-row md:px-7">
+
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-xl text-green-600">
+            ✓
+          </span>
+          <div>
+            <p className="text-sm font-extrabold text-gray-800">
+              নিরাপদ কেনাকাটা
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              আপনার আস্থা আমাদের অগ্রাধিকার
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold text-gray-500">
+            পেমেন্ট পদ্ধতি
+          </span>
+          <div className="flex h-12 items-center rounded-xl border border-gray-100 bg-white px-4 shadow-sm">
+            <img
+              src="/src/assets/Images/FooterCardPic/Bikash.png"
+              alt="bKash payment"
+              className="h-7 w-auto object-contain"
+            />
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  {/* Copyright */}
+  <section className="border-t border-gray-100 bg-[#faf9f7] py-5">
+    <div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 text-center sm:flex-row sm:text-left">
+      <p className="m-0 text-xs leading-6 text-gray-500">
+        © {new Date().getFullYear()} InaBazar.com. সর্বস্বত্ব সংরক্ষিত।
       </p>
-      <Link className="text-[#FC8934] hover:underline" to="mailto:ikhalil7446@gmail.com">
-        ikhalil7446@gmail.com
-      </Link>
-      <span className="text-[#FC8934] font-semibold block  mb-2">+880167-4847446</span>
-     
+
+      <p className="m-0 text-xs text-gray-500">
+        আপনার প্রতিদিনের কেনাকাটার সঙ্গী ❤️
+      </p>
     </div>
+  </section>
 
-    {/* Products & Company */}
-    <div className="lg:w-2/5 flex flex-row justify-between gap-4">
-     
-      <div>
-        <h2 className="font-semibold text-lg mb-3 text-[#FC8934]">Our Company</h2>
-        <ul className="flex flex-col gap-1">
+</footer>
 
 
- 
-
-           {["Delivery",].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/delivery">{item}</Link>
-            </li>
-          ))}
-          {["Login",].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/login">{item}</Link>
-            </li>
-          ))}
-           {["Legal Notice",].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/ligalNotice">{item}</Link>
-            </li>
-          ))}
-           {["Secure Payment"].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/securePayment">{item}</Link>
-            </li>
-          ))}
-  
-           {["Terms & Conditions",].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/Terms_Conditions">{item}</Link>
-            </li>
-          ))}
-            {["About Us",].map((item, idx) => (
-            <li key={idx}>
-              <Link className="text-sm hover:text-[#FC8934]" to="/aboutUs">{item}</Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
- <div className="flex items-center gap-2">
-        <IoChatboxOutline className="text-3xl text-[#FC8934]" />
-        <span className="text-bg">Online Chat <br />Get Expert Help</span>
-      </div>
-
-
-  </div>
-</div>
-
-
-        {/* Bottom Strip */}
-      <div className="!bg-[#FC8934] text-white py-4">
-  <div className="container mx-auto px-4 flex flex-col lg:flex-row justify-between items-center gap-4">
-    
-    {/* Social Links */}
-    <ul className="flex gap-2">
-      {[FaFacebookF, AiOutlineYoutube, FaPinterestP, FaInstagram].map((Icon, idx) => (
-        <li key={idx}>
-          <Link
-            to="/"
-            target="_blank"
-            className="w-9 h-9 rounded-full border border-white flex items-center justify-center 
-                       hover:bg-white hover:text-[#FC8934] transition-colors duration-300"
-          >
-            <Icon className="text-sm" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-
-    {/* Copy Text */}
-    <p className="text-center text-sm mb-0">© 2025 - InaBazar.com By Ibrahim Khalil</p>
-
-    {/* Payment Image */}
-    <div className="flex items-center justify-center">
-      <img
-        src="/src/assets/Images/FooterCardPic/Bikash.png"
-        className="h-10 object-contain bg-white rounded px-2 py-1"
-      />
-    </div>
-  </div>
-</div>
-
-      </footer>
-
-     
-
-
-
-  {/*Cart panel*/}
+       {/*Cart panel*/}
         
  <Drawer 
               open={context.openCartPanel} 
@@ -407,14 +555,8 @@ const Footer = () => {
       
 </Dialog>
 
-
-
-
     </>
   );
 };
 
 export default Footer;
-
-
-

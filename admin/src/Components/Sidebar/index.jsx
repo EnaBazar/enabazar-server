@@ -1,522 +1,481 @@
-import Button from '@mui/material/Button';
-import React, {useContext, useState} from 'react'
-import { Link, useNavigate } from 'react-router-dom';
-import { RxDashboard } from 'react-icons/rx';
-import { FaRegImage } from 'react-icons/fa';
-import { FiUsers } from 'react-icons/fi';
-import { RiProductHuntLine } from 'react-icons/ri';
-import { TbCategory } from 'react-icons/tb';
-import { IoBagCheckOutline } from 'react-icons/io5';
-import { IoMdLogOut } from 'react-icons/io';
-import { FaAngleDown } from 'react-icons/fa6';
-import { Collapse } from 'react-collapse';
-import { MyContext } from '../../App';
-import { fetchDataFromApi } from '../../utils/api';
-import { useEffect } from 'react';
 
+import React, { useContext, useEffect, useRef, useState } from "react";
+import Button from "@mui/material/Button";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Collapse } from "react-collapse";
 
+import { RxDashboard } from "react-icons/rx";
+import { FaRegImage } from "react-icons/fa";
+import { FiUsers } from "react-icons/fi";
+import { RiProductHuntLine } from "react-icons/ri";
+import { TbCategory } from "react-icons/tb";
+import { IoMdLogOut } from "react-icons/io";
+import { IoBagCheckOutline } from "react-icons/io5";
+import { FaAngleDown } from "react-icons/fa6";
+import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
 
- const Sidebar = (props) => {
-   
-  const[submenuIndex,setSubmenuIndex] = useState(null)
-  const context = useContext(MyContext);
-  const [anchorMyAcc, setAnchorMyAcc] = useState(null);
+import { MyContext } from "../../App";
+import { fetchDataFromApi } from "../../utils/api";
 
-  const history = useNavigate();
-
-
-
-
-   const isOpenSubMenu=(index=>{
-     
-     if(submenuIndex===index){
-       
-      setSubmenuIndex(null);
-     }else{
-       
-    setSubmenuIndex(index)
-     }
-  
-   })
-
-
-
-      const logout=()=>{
-
-      fetchDataFromApi(`/auth/logout?token=${localStorage.getItem('accesstoken')}`,{withCredentials:true}).then((res)=>{ 
-           if(res?.error === false){
-             context.setIsLogin(false);
-             localStorage.removeItem("accesstoken")     
-              localStorage.removeItem("refreshtoken")
-            window.location.reload();
-              history("/");
-           }    
-         })
-       }
-
-
+// Reusable menu group
+const MenuGroup = ({
+  title,
+  icon,
+  index,
+  activeIndex,
+  onToggle,
+  children,
+}) => {
+  const isOpen = activeIndex === index;
 
   return (
-    <>
-    <div className='sidebar  top-0 left-0 bg-[#f1f1f1]
-    h-full border-r border-[rgba(0,0,0,0.2)] py-2 px-2 z-50'  >
-    
-     <div className="col1 w-[40%] lg:w-[50%] flex items-center 
-     justify-end lg:justify-start">
-  <Link to={"/dashboard"}> 
-    <img src="/logo.png"/>
-  </Link>
-</div>
-    
-    <ul className='mt-4'>
-    <li>
-    <Link to="/" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center
-     !py-2 hover:!bg-[#dddddd]' >
-    <RxDashboard className='text-[16px]'
-    /><span>DashBoard</span>
-    </Button>
-    </Link>
-    </li> 
-    
-    <li>
-   
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center
-    !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(1)}
-    >
-    <FaRegImage className='text-[16px]'
-    /><span>Home Slides</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(1)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 1 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===1 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-    <li className='w-full'>
-    <Link to="/homeSliderlist" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Home Banners List</Button>
-    </Link>
+    <li className="mb-1">
+      <Button
+        fullWidth
+        onClick={() => onToggle(index)}
+        className={`!flex !justify-start !gap-3 !px-3 !py-2.5
+        !rounded-xl !normal-case !text-[13px] !font-semibold
+        !transition-all duration-200
+        ${
+          isOpen
+            ? "!bg-orange-50 !text-[#f47b20]"
+            : "!text-slate-600 hover:!bg-slate-100"
+        }`}
+      >
+        <span className="text-[18px]">{icon}</span>
+        <span>{title}</span>
+
+        <FaAngleDown
+          className={`ml-auto text-[12px] transition-transform duration-300 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </Button>
+
+      <Collapse isOpened={isOpen}>
+        <ul className="mt-1 ml-5 pl-3 border-l-2 border-orange-100">
+          {children}
+        </ul>
+      </Collapse>
     </li>
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize 
-     !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-     open:true,
-     model:"AddHomeSlide"
-    })}
-    >
-    <span className='block w-[5px] h-[5px] rounded-full 
-    bg-[rgba(0,0,0,0.3)]'>
-    </span>{""}
-    Add Home Banner Slide</Button>
-    </li>
-    </ul>
-    </Collapse>
-    <Link/>
-    </li> 
-    <li>
-    <Link to="/users" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center 
-    !py-2 hover:!bg-[#dddddd]'>
-    <FiUsers className='text-[16px]'
-    /><span>Users</span>
-    </Button>
-    </Link>
-    </li> 
-    
-  <li>
-    <Link to="/usersdetails" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center 
-    !py-2 hover:!bg-[#dddddd]'>
-    <FiUsers className='text-[16px]'
-    /><span>UsersDeatils</span>
-    </Button>
-    </Link>
-    </li> 
+  );
+};
 
+// Reusable submenu link
+const SubMenuLink = ({ to, children, onNavigate }) => {
+  const location = useLocation();
+  const active = location.pathname.toLowerCase() === to.toLowerCase();
 
-
-<li>
-  <Link to="/chat"onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className="w-full !capitalize !justify-start gap-3 relative">
-      <FiUsers className="text-[16px]" />
-      <span>Chats</span>
-
-      {context.chatUnreadCount > 0 && (
+  return (
+    <li className="mb-1">
+      <Link
+        to={to}
+        onClick={onNavigate}
+        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-[12px]
+        font-medium transition-all duration-200
+        ${
+          active
+            ? "bg-orange-50 text-[#f47b20]"
+            : "text-slate-500 hover:bg-slate-50 hover:text-[#f47b20]"
+        }`}
+      >
         <span
-          className="absolute right-3 top-2 min-w-[18px] h-[18px]
-          bg-red-600 text-white text-[10px] rounded-full
-          flex items-center justify-center px-1"
+          className={`w-1.5 h-1.5 rounded-full ${
+            active ? "bg-[#f47b20]" : "bg-slate-300"
+          }`}
+        />
+        {children}
+      </Link>
+    </li>
+  );
+};
+
+// Reusable submenu action
+const SubMenuAction = ({ children, onClick }) => (
+  <li className="mb-1">
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg
+      text-[12px] font-medium text-slate-500
+      hover:bg-slate-50 hover:text-[#f47b20] transition-all"
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+      {children}
+    </button>
+  </li>
+);
+
+// Reusable main link
+const MainLink = ({ to, icon, children, onNavigate }) => {
+  const location = useLocation();
+  const active = location.pathname.toLowerCase() === to.toLowerCase();
+
+  return (
+    <li className="mb-1">
+      <Link to={to} onClick={onNavigate}>
+        <Button
+          fullWidth
+          className={`!flex !justify-start !gap-3 !px-3 !py-2.5
+          !rounded-xl !normal-case !text-[13px] !font-semibold
+          !transition-all duration-200
+          ${
+            active
+              ? "!bg-[#f47b20] !text-white !shadow-md !shadow-orange-200"
+              : "!text-slate-600 hover:!bg-slate-100"
+          }`}
         >
-          {context.chatUnreadCount}
-        </span>
-      )}
-    </Button>
-  </Link>
-</li>
+          <span className="text-[18px]">{icon}</span>
+          <span>{children}</span>
+        </Button>
+      </Link>
+    </li>
+  );
+};
 
-  
-    <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(2)}
-    >
-    <RiProductHuntLine className='text-[16px]'
-    /><span>Products</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(2)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 2 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===2 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-   
-    <li className='w-full'>
-    <Link to="/products" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   Product List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-     open:true,
-     model:"Add Product"
-      
-    })}
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Product Upload</Button>
- 
-    </li>
-    
-    <li className='w-full'>
-    <Link to="/product/addRams" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-   
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Product Ram</Button>
- </Link>
-    </li>
-    
-        <li className='w-full'>
-    <Link to="/product/addSize" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-   
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Product Size</Button>
- </Link>
-    </li>
-    
-        <li className='w-full'>
-    <Link to="/product/addWieght" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-   
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Product Wieght</Button>
- </Link>
-    </li>
-    </ul>
-    </Collapse>
-  
-    
-    </li> 
-    
-    <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(3)}>
-    
-    <TbCategory className='text-[16px]'
-    /><span>Categorys</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(3)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 3 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===3 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-    
-    <li className='w-full'>
-    <Link to="/Categorylist" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   Category List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
- 
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] 
-    !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-     open:true,
-     model:"AddNewCategory"
-      
-    })}
-    
-    >
-  
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Add Category</Button>
+const Sidebar = () => {
+  const context = useContext(MyContext);
+  const navigate = useNavigate();
 
-    </li>
-    
-    <li className='w-full'>
-    <Link to="/SubCategorylist" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   Sub Category List</Button>
-   </Link>
-    </li>
-    
- <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
- <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] 
- !font-[500] !pl-9 flex gap-3'
- onClick={()=>context.setIsOpenFullScreenPanel({
- open:true,
- model:"AddNewSubCategory"
- })}
- 
- >
+  const sidebarRef = useRef(null);
 
- <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
- Add SubCategory</Button>
+  const [submenuIndex, setSubmenuIndex] = useState(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
- </li>
-    
-    </ul>
-    </Collapse>
-  
-    
-    </li> 
-    
-    <li>
-    <Link to="/orders" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'>
-    <IoBagCheckOutline className='text-[16px]'
-    /><span>Orders</span>
-    </Button>
-    </Link>
-    </li> 
-    
-    
-      <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(5)}
-    >
-    <RiProductHuntLine className='text-[16px]'
-    /><span>Banners</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(2)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 5 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===5 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-   
-    <li className='w-full'>
-    <Link to="/bannerV1/list" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   BannerV1 List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px]
-    !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-    open:true,
-    model:"Add BannerV1"
-    })}
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Add BannerV1</Button>
-    </li>
-    </ul>
-    </Collapse>
-    </li> 
-    
-    <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(7)}
-    >
-    <RiProductHuntLine className='text-[16px]'
-    /><span>BannersV2</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(2)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 7 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===7 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-   
-    <li className='w-full'>
-    <Link to="/bannerV2/list" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   BannerV2 List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px]
-    !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-    open:true,
-    model:"Add BannerV2"
-    })}
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Add BannerV2</Button>
-    </li>
-    </ul>
-    </Collapse>
-    </li> 
+  const isOpenSubMenu = (index) => {
+    setSubmenuIndex((prev) => (prev === index ? null : index));
+  };
 
-    <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(8)}
-    >
-    <RiProductHuntLine className='text-[16px]'
-    /><span>BannersV3</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(2)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 8 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===8 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-   
-    <li className='w-full'>
-    <Link to="/bannerV3/list" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   BannerV3 List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px]
-    !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-    open:true,
-    model:"Add BannerV3"
-    })}
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Add BannerV3</Button>
-    </li>
-    </ul>
-    </Collapse>
-    </li> 
+  // Close sidebar after navigation on mobile
+  const handleNavigation = () => {
+    if (context.windowWidth < 992) {
+      context.setIsToggleSidebar(false);
+    }
+  };
 
-    <li><Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-    onClick={()=>isOpenSubMenu(6)}
-    >
-    <RiProductHuntLine className='text-[16px]'
-    /><span>Blogs</span>
-    <span className='ml-auto  w-[30px] h-[30px] flex items-center justify-center'
-    onClick={()=>isOpenSubMenu(6)}
-    ><FaAngleDown  className={`transition-all ${submenuIndex === 6 ? 'rotate-180' : ''}`}/></span>
-    </Button>
-    <Collapse isOpened={submenuIndex===6 ? true : false}>
-    <ul className='w-full bg-[#fff] shadow-md border-t border-[rgba(0,0,0,0.2)] rounded-sm'>
-   
-    <li className='w-full'>
-    <Link to="/blog/list" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full 
-    !text-[12px] !font-[500] !pl-9 flex gap-3'>
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-    Blog List</Button>
-   </Link>
-    </li>
-    
-    <li className='w-full' onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    
-    <Button className='!text-[rgba(0,0,0,0.8)] !capitalize !justify-start !w-full !text-[12px] !font-[500] !pl-9 flex gap-3'
-    onClick={()=>context.setIsOpenFullScreenPanel({
-     open:true,
-     model:"add Blog"
-      
-    })}
-    
-    >
-    <span className='block w-[5px] h-[5px] rounded-full bg-[rgba(0,0,0,0.3)]'></span>{""}
-   Add Blog</Button>
- 
-    </li>
-    
+  // Outside click auto close on mobile
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        context.windowWidth < 992 &&
+        context.isToggleSidebar &&
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target)
+      ) {
+        context.setIsToggleSidebar(false);
+      }
+    };
 
-    </ul>
-    </Collapse>
-  
-    
-    </li> 
-        <li>
-    <Link to="/report" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'>
-    <IoBagCheckOutline className='text-[16px]'
-    /><span>Reports</span>
-    </Button>
-    </Link>
-    </li> 
-  <li>
-    <Link to="/salles" onClick={() => context.setIsToggleSidebar(!context.isToggleSidebar)}>
-    <Button className='w-full !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(0,0,0,0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'>
-    <IoBagCheckOutline className='text-[16px]'
-    /><span>Salles</span>
-    </Button>
-    </Link>
-    </li> 
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
 
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+    };
+  }, [context.windowWidth, context.isToggleSidebar, context.setIsToggleSidebar]);
 
-    <li><Button className='w-full  !capitalize !justify-start gap-3 
-    text-[14px] !text-[rgba(236, 13, 13, 0.8)] !font-[500] items-center !py-2 hover:!bg-[#dddddd]'
-   onClick={() => {context.setIsToggleSidebar(!context.isToggleSidebar); logout()}}
+  // Open fullscreen panel
+  const openPanel = (model) => {
+    context.setIsOpenFullScreenPanel({
+      open: true,
+      model,
+    });
+
+    handleNavigation();
+  };
+
+  // Logout
+  const logout = async () => {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+
+    try {
+      await fetchDataFromApi(
+        `/auth/logout?token=${localStorage.getItem("accesstoken")}`,
+        { withCredentials: true }
+      );
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      localStorage.removeItem("accesstoken");
+      localStorage.removeItem("refreshtoken");
+
+      context.setUserData(null);
+      context.setIsLogin(false);
+
+      setIsLoggingOut(false);
+      navigate("/login", { replace: true });
+    }
+  };
+
+  return (
+    <aside
+      ref={sidebarRef}
+      className="sidebar top-0 left-0 z-50 h-full
+      bg-white border-r border-slate-200
+      py-4 px-3 shadow-sm"
     >
-    <IoMdLogOut className='text-[16px]'
-    /><span >LogOut</span>
-    </Button></li> 
-    
-  
-    </ul>
-    
-    </div>
-    
-  
-  </>
- 
-  )
-  
- 
-}
+      {/* Logo Header */}
+      <div className="px-3 pb-5 mb-4 border-b border-slate-100">
+        <Link
+          to="/dashboard"
+          onClick={handleNavigation}
+          className="flex items-center justify-center"
+        >
+          <img
+            src="/logo.png"
+            alt="Admin Logo"
+            className="max-w-[155px] max-h-[55px] object-contain"
+          />
+        </Link>
+
+        <div className="mt-4">
+          <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
+            Main Menu
+          </p>
+          <p className="text-[12px] text-slate-500 mt-1">
+            Manage your store
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-1">
+
+        {/* Dashboard */}
+        <MainLink
+          to="/dashboard"
+          icon={<RxDashboard />}
+          onNavigate={handleNavigation}
+        >
+          Dashboard
+        </MainLink>
+
+        {/* Home Slides */}
+        <MenuGroup
+          title="Home Slides"
+          icon={<FaRegImage />}
+          index={1}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/homeSliderlist" onNavigate={handleNavigation}>
+            Home Banners List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("AddHomeSlide")}>
+            Add Home Banner Slide
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Users */}
+        <MainLink
+          to="/users"
+          icon={<FiUsers />}
+          onNavigate={handleNavigation}
+        >
+          Users
+        </MainLink>
+
+        {/* User Details */}
+        <MainLink
+          to="/usersdetails"
+          icon={<FiUsers />}
+          onNavigate={handleNavigation}
+        >
+          Users Details
+        </MainLink>
+
+        {/* Chats */}
+        <li className="mb-1">
+          <Link to="/chat" onClick={handleNavigation}>
+            <Button
+              fullWidth
+              className="!flex !justify-start !gap-3 !px-3 !py-2.5
+              !rounded-xl !normal-case !text-[13px] !font-semibold
+              !text-slate-600 hover:!bg-slate-100"
+            >
+              <IoChatbubbleEllipsesOutline className="text-[18px]" />
+              <span>Chats</span>
+
+              {context.chatUnreadCount > 0 && (
+                <span className="ml-auto min-w-[21px] h-[21px]
+                px-1 bg-red-500 text-white rounded-full
+                flex items-center justify-center text-[10px] font-bold">
+                  {context.chatUnreadCount}
+                </span>
+              )}
+            </Button>
+          </Link>
+        </li>
+
+        {/* Products */}
+        <MenuGroup
+          title="Products"
+          icon={<RiProductHuntLine />}
+          index={2}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/products" onNavigate={handleNavigation}>
+            Product List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("Add Product")}>
+            Product Upload
+          </SubMenuAction>
+
+          <SubMenuLink to="/product/addRams" onNavigate={handleNavigation}>
+            Product Ram
+          </SubMenuLink>
+
+          <SubMenuLink to="/product/addSize" onNavigate={handleNavigation}>
+            Product Size
+          </SubMenuLink>
+
+          <SubMenuLink to="/product/addWieght" onNavigate={handleNavigation}>
+            Product Weight
+          </SubMenuLink>
+        </MenuGroup>
+
+        {/* Categories */}
+        <MenuGroup
+          title="Categories"
+          icon={<TbCategory />}
+          index={3}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/Categorylist" onNavigate={handleNavigation}>
+            Category List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("AddNewCategory")}>
+            Add Category
+          </SubMenuAction>
+
+          <SubMenuLink to="/SubCategorylist" onNavigate={handleNavigation}>
+            Sub Category List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("AddNewSubCategory")}>
+            Add SubCategory
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Orders */}
+        <MainLink
+          to="/orders"
+          icon={<IoBagCheckOutline />}
+          onNavigate={handleNavigation}
+        >
+          Orders
+        </MainLink>
+
+        {/* Banner V1 */}
+        <MenuGroup
+          title="Banners V1"
+          icon={<FaRegImage />}
+          index={5}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/bannerV1/list" onNavigate={handleNavigation}>
+            Banner V1 List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("Add BannerV1")}>
+            Add Banner V1
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Banner V2 */}
+        <MenuGroup
+          title="Banners V2"
+          icon={<FaRegImage />}
+          index={7}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/bannerV2/list" onNavigate={handleNavigation}>
+            Banner V2 List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("Add BannerV2")}>
+            Add Banner V2
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Banner V3 */}
+        <MenuGroup
+          title="Banners V3"
+          icon={<FaRegImage />}
+          index={8}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/bannerV3/list" onNavigate={handleNavigation}>
+            Banner V3 List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("Add BannerV3")}>
+            Add Banner V3
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Blogs */}
+        <MenuGroup
+          title="Blogs"
+          icon={<RiProductHuntLine />}
+          index={6}
+          activeIndex={submenuIndex}
+          onToggle={isOpenSubMenu}
+        >
+          <SubMenuLink to="/blog/list" onNavigate={handleNavigation}>
+            Blog List
+          </SubMenuLink>
+
+          <SubMenuAction onClick={() => openPanel("add Blog")}>
+            Add Blog
+          </SubMenuAction>
+        </MenuGroup>
+
+        {/* Reports */}
+        <MainLink
+          to="/report"
+          icon={<IoBagCheckOutline />}
+          onNavigate={handleNavigation}
+        >
+          Reports
+        </MainLink>
+
+        {/* Sales */}
+        <MainLink
+          to="/salles"
+          icon={<IoBagCheckOutline />}
+          onNavigate={handleNavigation}
+        >
+          Sales
+        </MainLink>
+
+      </ul>
+
+      {/* Logout */}
+      <div className="mt-6 pt-4 border-t border-slate-100">
+        <Button
+          fullWidth
+          disabled={isLoggingOut}
+          onClick={logout}
+          className="!flex !justify-start !gap-3 !px-3 !py-2.5
+          !rounded-xl !normal-case !text-[13px] !font-semibold
+          !text-red-500 hover:!bg-red-50"
+        >
+          <IoMdLogOut className="text-[19px]" />
+          {isLoggingOut ? "Logging out..." : "Logout"}
+        </Button>
+      </div>
+    </aside>
+  );
+};
+
 export default Sidebar;

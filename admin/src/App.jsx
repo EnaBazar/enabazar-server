@@ -34,6 +34,8 @@ import VerifyOtpPanel from './Pages/SignUp/VerifyOtpPanel';
 import Layout from './Components/Layout';
 import ProtectedRoute from "./Components/ProtectedRoute";
 import { fetchDataFromApi } from './utils/api';
+import BannerV2List from './Pages/Banners2/BannerV2List';
+import BannerV3List from './Pages/Banners3/BannerV3List';
 
 export const MyContext = createContext();
 
@@ -283,6 +285,26 @@ function App() {
         </ProtectedRoute>
       )
     },
+    {
+  path: '/bannerV2/list',
+  element: (
+    <ProtectedRoute>
+      <Layout>
+        <BannerV2List />
+      </Layout>
+    </ProtectedRoute>
+  ),
+},
+    {
+  path: '/bannerV3/list',
+  element: (
+    <ProtectedRoute>
+      <Layout>
+        <BannerV3List />
+      </Layout>
+    </ProtectedRoute>
+  ),
+},
     {
       path: "/blog/list",
       element: (
