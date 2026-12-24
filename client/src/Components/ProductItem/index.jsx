@@ -66,10 +66,7 @@ const ProductItem = (props) => {
 
     if (variationRequired && !selectedTabName) {
       setIsShowTab(true);
-      context?.openAlertBox(
-        "info",
-        "অনুগ্রহ করে একটি অপশন নির্বাচন করুন"
-      );
+      context?.openAlertBox("info", "অনুগ্রহ করে একটি অপশন নির্বাচন করুন");
       return;
     }
 
@@ -118,15 +115,13 @@ const ProductItem = (props) => {
     if (!cartItem[0]?._id) return;
 
     if (quantity <= 1) {
-      deleteData(`/cart/delete-cart-item/${cartItem[0]?._id}`).then(
-        (res) => {
-          setIsAdded(false);
-          context?.openAlertBox("success", "Removed from Cart");
-          context?.getCartItems();
-          setActiveTab(null);
-          setIsShowTab(false);
-        }
-      );
+      deleteData(`/cart/delete-cart-item/${cartItem[0]?._id}`).then(() => {
+        setIsAdded(false);
+        context?.openAlertBox("success", "Removed from Cart");
+        context?.getCartItems();
+        setActiveTab(null);
+        setIsShowTab(false);
+      });
     } else {
       const newQty = quantity - 1;
       setQuantity(newQty);
@@ -204,16 +199,16 @@ const ProductItem = (props) => {
 
   if (!item) return null;
 
+  const actionButtonClass =
+    "w-6 h-6 rounded-full bg-white/95 backdrop-blur-sm border border-gray-100 shadow-sm flex items-center justify-center text-gray-600 hover:bg-[#FC8934] hover:text-white hover:border-[#FC8934] hover:scale-110 active:scale-95 transition-all duration-200";
+
   return (
     <div className="group relative flex flex-col w-full h-full bg-white rounded-2xl border border-gray-100 overflow-hidden transition-all duration-300 hover:border-orange-200 hover:shadow-xl hover:shadow-orange-100/50">
 
       {/* PRODUCT IMAGE */}
       <div className="relative w-full aspect-square overflow-hidden bg-[#fafafa]">
 
-        <Link
-          to={`/product/${item?._id}`}
-          className="block w-full h-full"
-        >
+        <Link to={`/product/${item?._id}`} className="block w-full h-full">
           <img
             src={images[0] || "/placeholder.png"}
             alt={item?.name || "Product"}
@@ -231,63 +226,70 @@ const ProductItem = (props) => {
           )}
         </Link>
 
-        {/* DISCOUNT */}
+        {/* DISCOUNT BADGE */}
         {discount > 0 && (
-          <span className="absolute top-2.5 left-2.5 z-10 bg-[#FC8934] text-white text-[10px] sm:text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">
+          <span className="absolute top-2 left-2 z-10 bg-[#FC8934] text-white text-[9px] font-bold px-2 py-1 rounded-full shadow-sm">
             {discount}% OFF
           </span>
         )}
 
-        {/* STOCK OUT */}
+        {/* STOCK OUT BADGE */}
         {isOutOfStock && (
-          <span className="absolute top-2.5 right-2.5 z-10 bg-gray-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+          <span className="absolute top-2 right-2 z-30 bg-red-500/90 text-white text-[8px] font-semibold tracking-wide px-2 py-1 rounded-full shadow-sm">
             STOCK OUT
           </span>
         )}
 
         {/* QUICK ACTIONS */}
-        <div className="absolute top-3 right-3 z-20 flex flex-col gap-2 opacity-100 sm:opacity-0 sm:translate-x-3 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-300">
-
+        <div
+          className={`absolute right-3 z-20 flex flex-col gap-1.5 opacity-100 sm:opacity-0 sm:translate-x-2 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-300 ${
+            isOutOfStock ? "top-10" : "top-3"
+          }`}
+        >
+          {/* QUICK VIEW */}
           <button
             type="button"
             title="Quick View"
+            aria-label="Quick View"
             onClick={() =>
               context?.handleOpenProductDetailsModel(true, item)
             }
-            className="w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-gray-700 hover:bg-[#FC8934] hover:text-white transition-all"
+            className={actionButtonClass}
           >
-            <MdZoomOutMap size={19} />
+            <MdZoomOutMap size={13} />
           </button>
 
+          {/* WISHLIST */}
           <button
             type="button"
             title="Add to Wishlist"
+            aria-label="Add to Wishlist"
             onClick={() => handleAddToMyList(item)}
-            className={`w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center transition-all ${
-              isAddedInMyList
-                ? "text-red-500"
-                : "text-gray-700 hover:bg-[#FC8934] hover:text-white"
+            className={`${actionButtonClass} ${
+              isAddedInMyList ? "!text-red-500" : ""
             }`}
           >
             {isAddedInMyList ? (
-              <IoMdHeart size={19} />
+              <IoMdHeart size={13} />
             ) : (
-              <FaRegHeart size={17} />
+              <FaRegHeart size={12} />
             )}
           </button>
 
+          {/* COMPARE */}
           <button
             type="button"
             title="Compare"
+            aria-label="Compare"
             onClick={() =>
               context?.openAlertBox(
                 "info",
                 "Compare feature is not connected yet"
               )
             }
-            className="w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-gray-700 hover:bg-[#FC8934] hover:text-white transition-all"
+            className={actionButtonClass}
           >
-            <IoGitCompareOutline size={19} />
+            <IoGitCompareOutline size={13} />
           </button>
         </div>
 
@@ -430,10 +432,7 @@ const ProductItem = (props) => {
               OUT OF STOCK
             </Button>
           ) : (
-            <Link
-              to={`/product/${item?._id}`}
-              className="block"
-            >
+            <Link to={`/product/${item?._id}`} className="block">
               <Button
                 fullWidth
                 className="!h-[38px] !rounded-lg !bg-gray-900 hover:!bg-[#FC8934] !text-white !font-bold !text-[11px] !tracking-wide !transition-all !duration-300"
