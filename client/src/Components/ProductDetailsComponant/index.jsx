@@ -1,7 +1,7 @@
 
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import Rating from "@mui/material/Rating";
-import { Button } from "@mui/material";
+import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import {
   MdOutlineShoppingCart,
@@ -11,6 +11,7 @@ import {
   MdFavoriteBorder,
   MdCompareArrows,
   MdPlayCircleOutline,
+  MdCheckCircle,
 } from "react-icons/md";
 
 import { QtcBox } from "../QtyBox";
@@ -49,6 +50,7 @@ const ProductDetailsComponant = (props) => {
   const navigate = useNavigate();
 
   const product = props?.item;
+console.log("YOUTUBE VIDEO VALUE:", product?.youtubeVideo);
 
   const [selectedOptions, setSelectedOptions] = useState({});
   const [quantity, setQuantity] = useState(1);
@@ -61,9 +63,7 @@ const ProductDetailsComponant = (props) => {
     setTabError(false);
   }, [product?._id]);
 
-  // ----------------------------------
   // ENABLED VARIANTS
-  // ----------------------------------
 
   const enabledVariants = useMemo(() => {
     if (!product) return [];
@@ -114,22 +114,16 @@ const ProductDetailsComponant = (props) => {
     return [];
   };
 
-  // ----------------------------------
-  // ALL OPTIONS SELECTED
-  // ----------------------------------
+  // OPTION SELECTION
 
   const allOptionsSelected = enabledVariants.every(
     (name) => Boolean(selectedOptions[name])
   );
 
-  // ----------------------------------
   // MATCH SELECTED VARIANT
-  // ----------------------------------
 
   const selectedVariant = useMemo(() => {
     if (!product?.variants?.length) return null;
-
-    // Do not match a variant until every option is selected
     if (!allOptionsSelected) return null;
 
     return (
@@ -152,7 +146,6 @@ const ProductDetailsComponant = (props) => {
           });
         }
 
-        // Old variant data compatibility
         const legacyAttributes = {};
 
         if (variant.colorName) {
@@ -173,9 +166,7 @@ const ProductDetailsComponant = (props) => {
     );
   }, [product, selectedOptions, allOptionsSelected, enabledVariants]);
 
-  // ----------------------------------
   // LEGACY VARIANT PRICE
-  // ----------------------------------
 
   const matchedVariantPrice = useMemo(() => {
     if (!allOptionsSelected || enabledVariants.length !== 1) {
@@ -193,9 +184,7 @@ const ProductDetailsComponant = (props) => {
     );
   }, [product, selectedOptions, enabledVariants, allOptionsSelected]);
 
-  // ----------------------------------
   // PRICE
-  // ----------------------------------
 
   const currentPrice =
     allOptionsSelected && selectedVariant?.price !== undefined
@@ -222,9 +211,7 @@ const ProductDetailsComponant = (props) => {
             )
           : Number(product?.discount || 0);
 
-  // ----------------------------------
   // STOCK
-  // ----------------------------------
 
   const currentStock =
     enabledVariants.length > 0 && !allOptionsSelected
@@ -243,9 +230,7 @@ const ProductDetailsComponant = (props) => {
     product?.variants?.length > 0 &&
     !selectedVariant;
 
-  // ----------------------------------
   // VARIANT IMAGE
-  // ----------------------------------
 
   const getVariantImage = () => {
     const variantImages = selectedVariant?.images;
@@ -283,9 +268,7 @@ const ProductDetailsComponant = (props) => {
     props?.onVariantImageChange?.(selectedVariantImage);
   }, [selectedVariantImage, props?.onVariantImageChange]);
 
-  // ----------------------------------
-  // OPTION SELECTION
-  // ----------------------------------
+  // OPTION HANDLER
 
   const handleOptionSelect = (name, value) => {
     setSelectedOptions((previous) => ({
@@ -306,9 +289,7 @@ const ProductDetailsComponant = (props) => {
     setQuantity(nextQty);
   };
 
-  // ----------------------------------
   // LOGIN
-  // ----------------------------------
 
   const checkLogin = () => {
     const token = localStorage.getItem("accesstoken");
@@ -340,9 +321,7 @@ const ProductDetailsComponant = (props) => {
     return null;
   };
 
-  // ----------------------------------
   // ADD TO CART / BUY NOW
-  // ----------------------------------
 
   const addToCart = async (buyNow = false) => {
     if (!product || isLoading) return;
@@ -398,32 +377,23 @@ const ProductDetailsComponant = (props) => {
     const payload = {
       productId: product._id,
       productTitle: product.name,
-
       image: getVariantImage(),
-
       rating: Number(product.rating || 0),
-
       price: currentPrice,
       oldprice: currentOldPrice,
       discount: currentDiscount,
-
       brand: product.brand || "",
-
       quantity,
       subTotal: currentPrice * quantity,
       countInStock: currentStock,
-
       color: selectedOptions.color || "",
       weight: selectedOptions.weight || "",
       size: selectedOptions.size || "",
       Ram: selectedOptions.ram || "",
-
       selectedOptions: { ...selectedOptions },
-
       variantId: selectedVariant?._id
         ? String(selectedVariant._id)
         : null,
-
       userId,
     };
 
@@ -476,9 +446,7 @@ const ProductDetailsComponant = (props) => {
     }
   };
 
-  // ----------------------------------
   // YOUTUBE
-  // ----------------------------------
 
   const getYoutubeId = (url) => {
     if (!url) return null;
@@ -508,9 +476,7 @@ const ProductDetailsComponant = (props) => {
     return null;
   };
 
-  // ----------------------------------
   // VARIANT RENDER
-  // ----------------------------------
 
   const renderVariation = (name) => {
     const items = getOptions(name);
@@ -518,25 +484,25 @@ const ProductDetailsComponant = (props) => {
     if (!items.length) return null;
 
     const title = {
-      color: "COLOR",
+      color: "Color",
       ram: "RAM",
-      size: "SIZE",
-      weight: "WEIGHT",
+      size: "Size",
+      weight: "Weight",
     }[name];
 
     return (
-      <div className="!mt-5" key={name}>
-        <div className="flex items-center gap-2 !mb-3">
-          <span className="text-[13px] font-bold text-gray-800">
+      <div className="!mt-3" key={name}>
+        <div className="flex items-center justify-between gap-2 !mb-2">
+          <span className="text-[12px] font-bold text-gray-800">
             Select {title}
           </span>
 
-          <span className="text-[12px] text-gray-400">
-            ({items.length} options)
+          <span className="text-[10px] text-gray-400">
+            {items.length} options
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {items.map((item, index) => {
             const value = getOptionValue(item);
             const hex = getOptionHex(item);
@@ -554,23 +520,23 @@ const ProductDetailsComponant = (props) => {
                   type="button"
                   onClick={() => handleOptionSelect(name, value)}
                   title={value}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all ${
                     active
-                      ? "border-[#FC8934] bg-orange-50"
-                      : "border-gray-200 bg-white hover:border-[#FC8934]"
+                      ? "border-[#FC8934] bg-orange-50 ring-1 ring-orange-200"
+                      : "border-gray-200 bg-white hover:border-orange-300"
                   }`}
                 >
                   <span
-                    className="w-5 h-5 rounded-full border border-gray-300"
+                    className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
                     style={{ backgroundColor: hex || value }}
                   />
 
-                  <span className="text-[12px] font-semibold text-gray-700">
+                  <span className="text-[11px] font-semibold text-gray-700">
                     {value}
                   </span>
 
                   {active && (
-                    <MdVerified className="text-[#FC8934]" />
+                    <MdVerified className="text-[#FC8934] text-[14px]" />
                   )}
                 </button>
               );
@@ -581,10 +547,10 @@ const ProductDetailsComponant = (props) => {
                 key={`${name}-${index}`}
                 type="button"
                 onClick={() => handleOptionSelect(name, value)}
-                className={`min-w-[55px] px-4 py-2 rounded-lg border text-[13px] font-semibold transition ${
+                className={`min-w-[48px] px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${
                   active
-                    ? "bg-[#FC8934] border-[#FC8934] text-white shadow-md"
-                    : "bg-white border-gray-200 text-gray-700 hover:border-[#FC8934] hover:text-[#FC8934]"
+                    ? "bg-[#FC8934] border-[#FC8934] text-white shadow-sm"
+                    : "bg-white border-gray-200 text-gray-700 hover:border-[#FC8934]"
                 }`}
               >
                 {value}
@@ -594,7 +560,7 @@ const ProductDetailsComponant = (props) => {
         </div>
 
         {tabError && !selectedOptions[name] && (
-          <p className="text-red-500 text-[11px] !mt-2">
+          <p className="text-red-500 text-[10px] !mt-1.5">
             অনুগ্রহ করে {title} নির্বাচন করুন।
           </p>
         )}
@@ -612,31 +578,31 @@ const ProductDetailsComponant = (props) => {
     (enabledVariants.length > 0 && !allOptionsSelected);
 
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0 text-gray-800">
 
       {/* PRODUCT HEADING */}
 
-      <div className="border-b border-gray-100 !pb-5">
-        <div className="flex flex-wrap items-center gap-2 !mb-3">
+      <div className="border-b border-gray-100 !pb-3">
+        <div className="flex flex-wrap items-center gap-1.5 !mb-2">
           {product?.brand && (
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#FC8934] bg-orange-50 px-3 py-1.5 rounded-full">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-[#FC8934] bg-orange-50 px-2.5 py-1 rounded-full">
               {product.brand}
             </span>
           )}
 
           {product?.countInStock > 0 && (
-            <span className="text-[11px] font-semibold text-green-600 bg-green-50 px-3 py-1.5 rounded-full">
-              <MdVerified className="inline mr-1" />
+            <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">
+              <MdVerified size={12} />
               Verified Product
             </span>
           )}
         </div>
 
-        <h1 className="text-[22px] md:text-[27px] leading-[1.35] font-bold text-gray-900">
+        <h1 className="text-[19px] sm:text-[22px] md:text-[26px] leading-[1.4] font-bold text-gray-900">
           {product?.name}
         </h1>
 
-        <div className="flex flex-wrap items-center gap-3 !mt-3">
+        <div className="flex flex-wrap items-center gap-2 !mt-2">
           <div className="flex items-center gap-1">
             <Rating
               value={Number(product?.rating) || 0}
@@ -645,7 +611,7 @@ const ProductDetailsComponant = (props) => {
               precision={0.5}
             />
 
-            <span className="text-[12px] font-semibold text-gray-600">
+            <span className="text-[11px] font-semibold text-gray-600">
               {product?.rating || 0}
             </span>
           </div>
@@ -655,176 +621,194 @@ const ProductDetailsComponant = (props) => {
           <button
             type="button"
             onClick={props?.gotoreviews}
-            className="text-[12px] text-gray-500 hover:text-[#FC8934]"
+            className="text-[11px] text-gray-500 hover:text-[#FC8934]"
           >
             {props?.reviewsCount || 0} Reviews
           </button>
 
           <span className="w-1 h-1 bg-gray-300 rounded-full" />
 
-          <span className="text-[12px] text-green-600 font-semibold">
+          <span className="text-[11px] text-green-600 font-semibold">
             Genuine Product
           </span>
         </div>
       </div>
 
-      {/* PRICE */}
 
-      <div className="!mt-5 bg-gradient-to-r from-orange-50 to-white border border-orange-100 rounded-xl p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[29px] font-extrabold text-[#FC8934]">
-            ৳ {currentPrice.toLocaleString("en-BD")}
+
+{/* PRICE + VARIANTS + STOCK CARD */}
+<div className="!mt-3 rounded-xl border border-orange-100 bg-white overflow-hidden">
+
+  {/* PRICE */}
+  <div className="bg-orange-50/70 px-3 py-3">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[25px] font-extrabold text-[#FC8934]">
+        ৳ {currentPrice.toLocaleString("en-BD")}
+      </span>
+
+      {currentOldPrice > currentPrice && (
+        <>
+          <span className="text-[13px] text-gray-400 line-through">
+            ৳ {currentOldPrice.toLocaleString("en-BD")}
           </span>
 
-          {currentOldPrice > currentPrice && (
-            <>
-              <span className="text-[16px] text-gray-400 line-through">
-                ৳ {currentOldPrice.toLocaleString("en-BD")}
-              </span>
+          <span className="rounded-md bg-red-500 px-2 py-1 text-[10px] font-bold text-white">
+            {currentDiscount}% OFF
+          </span>
+        </>
+      )}
+    </div>
 
-              <span className="bg-red-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-md">
-                {currentDiscount}% OFF
-              </span>
-            </>
+
+
+    {invalidVariant && (
+      <p className="text-[10px] text-red-500 mt-1">
+        এই Variant পাওয়া যাচ্ছে না।
+      </p>
+    )}
+  </div>
+
+  {/* VARIANTS */}
+  <div className="px-3 py-3 space-y-3">
+    {enabledVariants.map((name) => {
+      const items = getOptions(name);
+
+      if (!items.length) return null;
+
+      const title = {
+        color: "Color",
+        ram: "RAM",
+        size: "Size",
+        weight: "Weight",
+      }[name];
+
+      return (
+        <div key={name}>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[12px] font-bold text-gray-800">
+              Select {title}
+            </span>
+
+            <span className="text-[10px] text-gray-400">
+              {items.length} options
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {items.map((item, index) => {
+              const value = getOptionValue(item);
+              const hex = getOptionHex(item);
+
+              const active =
+                normalizeName(selectedOptions[name]) ===
+                normalizeName(value);
+
+              if (!value) return null;
+
+              return (
+                <button
+                  key={`${name}-${index}`}
+                  type="button"
+                  onClick={() => handleOptionSelect(name, value)}
+                  className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${
+                    active
+                      ? "border-[#FC8934] bg-orange-50 text-[#e97822] ring-1 ring-orange-200"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-orange-300"
+                  }`}
+                >
+                  {name === "color" && (
+                    <span
+                      className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
+                      style={{ backgroundColor: hex || value }}
+                    />
+                  )}
+
+                  {value}
+
+                  {active && (
+                    <MdCheckCircle className="text-[#FC8934] text-[14px]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {tabError && !selectedOptions[name] && (
+            <p className="text-red-500 text-[10px] mt-1">
+              অনুগ্রহ করে {title} নির্বাচন করুন।
+            </p>
           )}
         </div>
+      );
+    })}
+  </div>
 
-        <p className="text-[11px] text-gray-500 !mt-1">
-          আপনার কেনাকাটায় সাশ্রয় করুন।
-        </p>
+  {/* STOCK AND DELIVERY */}
+  <div className="border-t border-gray-100 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <MdOutlineInventory2 className="text-[#FC8934] text-[17px]" />
 
-        {enabledVariants.length > 0 && !allOptionsSelected && (
-          <p className="text-[11px] text-orange-600 !mt-2">
-            সঠিক Variant Price দেখতে সব Option নির্বাচন করুন।
-          </p>
-        )}
+      <span className={`text-[11px] font-semibold ${
+        currentStock > 0 ? "text-green-600" : "text-red-500"
+      }`}>
+        {currentStock > 0 ? "In Stock" : "Out of Stock"}
+      </span>
+    </div>
 
-        {invalidVariant && (
-          <p className="text-[11px] text-red-500 !mt-2">
-            এই Option Combination বর্তমানে পাওয়া যাচ্ছে না।
-          </p>
-        )}
-      </div>
+    <div className="flex items-center gap-1.5">
+      <MdLocalShipping className="text-[#FC8934] text-[17px]" />
 
-      {/* STOCK */}
+      <span className="text-[11px] font-medium text-gray-600">
+        Delivery: 2-3 Days
+      </span>
+    </div>
+  </div>
 
-      <div className="flex items-center justify-between gap-3 !mt-5 border border-gray-100 rounded-xl p-3">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-[#FC8934]">
-            <MdOutlineInventory2 size={21} />
-          </div>
+</div>
 
-          <div>
-            <p className="text-[11px] text-gray-400">
-              Availability
-            </p>
 
-            <p className="text-[13px] font-bold text-gray-800">
-              {currentStock > 0 ? "In Stock" : "Out Of Stock"}
-            </p>
-          </div>
-        </div>
+{/* QUANTITY & CART */}
+<div className="!mt-3">
+  <div className="flex items-center gap-2">
+    <div className="w-[100px] flex-shrink-0">
+      <QtcBox
+        handleSelecteQty={handleSelecteQty}
+        item={product}
+        stock={currentStock}
+      />
+    </div>
 
-        <span
-          className={`text-[12px] font-bold ${
-            currentStock > 0 ? "text-green-600" : "text-red-500"
-          }`}
-        >
-          {currentStock > 0
-            ? `${currentStock} Available`
-            : "Currently Unavailable"}
-        </span>
-      </div>
-
-      {/* VARIANTS */}
-
-      {enabledVariants.map((name) => renderVariation(name))}
-
-      {/* SELECTED VARIANT */}
-
-      {allOptionsSelected && enabledVariants.length > 0 && (
-        <div className="!mt-4 bg-orange-50 border border-orange-100 rounded-lg p-3">
-          <p className="text-[12px] font-bold text-gray-700">
-            Selected Options
-          </p>
-
-          <div className="flex flex-wrap gap-2 !mt-2">
-            {enabledVariants.map((name) => (
-              <span
-                key={name}
-                className="text-[11px] bg-white border border-orange-100 rounded-md px-2 py-1 text-gray-700"
-              >
-                {name.toUpperCase()}: {selectedOptions[name]}
-              </span>
-            ))}
-          </div>
-        </div>
+    <Button
+      disabled={outOfStock || isLoading}
+      onClick={() => addToCart(false)}
+      fullWidth
+      className="!flex-1 !min-w-0 !h-[42px] !rounded-lg !normal-case !font-bold !text-[12px] !bg-[#FC8934] hover:!bg-[#e97822] !text-white !shadow-none disabled:!bg-gray-400"
+    >
+      {isLoading ? (
+        <CircularProgress size={19} color="inherit" />
+      ) : (
+        <>
+          <MdOutlineShoppingCart className="text-[18px] mr-1.5" />
+          {outOfStock ? "SELECT OPTION" : "ADD TO CART"}
+        </>
       )}
+    </Button>
+  </div>
 
-      {/* SHIPPING */}
+  <button
+    type="button"
+    disabled={outOfStock || isLoading}
+    onClick={() => addToCart(true)}
+    className="w-full h-[42px] !mt-2 rounded-lg bg-gray-900 hover:bg-[#FC8934] text-white text-[12px] font-bold transition-colors disabled:bg-gray-400"
+  >
+    BUY NOW
+  </button>
+</div>
 
-      <div className="flex items-start gap-3 bg-gray-50 border border-gray-100 rounded-xl p-4 !mt-5">
-        <div className="w-10 h-10 flex-shrink-0 rounded-full bg-white flex items-center justify-center text-[#FC8934] shadow-sm">
-          <MdLocalShipping size={22} />
-        </div>
-
-        <div>
-          <h4 className="text-[13px] font-bold text-gray-800">
-            Free Shipping
-          </h4>
-
-          <p className="text-[11px] text-gray-500 !mt-1">
-            Estimated delivery time 2-3 Days.
-          </p>
-        </div>
-      </div>
-
-      {/* QUANTITY AND CART */}
-
-      <div className="!mt-6">
-        <p className="text-[13px] font-bold text-gray-800 !mb-3">
-          Select Quantity
-        </p>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-[110px] flex-shrink-0">
-            <QtcBox
-              handleSelecteQty={handleSelecteQty}
-              item={product}
-              stock={currentStock}
-            />
-          </div>
-
-          <Button
-            disabled={outOfStock || isLoading}
-            onClick={() => addToCart(false)}
-            fullWidth
-            className="!flex-1 !min-w-[150px] !h-[46px] !rounded-lg !normal-case !font-bold !text-[13px] !bg-[#FC8934] hover:!bg-[#e97822] !text-white !shadow-md disabled:!bg-gray-400"
-          >
-            {isLoading ? (
-              <CircularProgress size={21} color="inherit" />
-            ) : (
-              <>
-                <MdOutlineShoppingCart className="text-[20px] mr-2" />
-                {outOfStock ? "SELECT OPTION / OUT OF STOCK" : "ADD TO CART"}
-              </>
-            )}
-          </Button>
-        </div>
-
-        <button
-          type="button"
-          disabled={outOfStock || isLoading}
-          onClick={() => addToCart(true)}
-          className="w-full h-[46px] rounded-lg !mt-3 bg-gray-900 hover:bg-[#FC8934] text-white text-[13px] font-bold tracking-wide transition-all disabled:bg-gray-400"
-        >
-          BUY NOW
-        </button>
-      </div>
 
       {/* WISHLIST AND COMPARE */}
 
-      <div className="flex flex-wrap items-center gap-5 !mt-5 !pb-5 border-b border-gray-100">
+      <div className="flex items-center gap-5 !mt-3 !pb-3 border-b border-gray-100">
         <button
           type="button"
           onClick={() =>
@@ -833,9 +817,9 @@ const ProductDetailsComponant = (props) => {
               "Wishlist functionality পরের ধাপে connect করব"
             )
           }
-          className="flex items-center gap-2 text-[12px] text-gray-600 hover:text-[#FC8934]"
+          className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-[#FC8934] transition"
         >
-          <MdFavoriteBorder size={19} />
+          <MdFavoriteBorder size={17} />
           Add to Wishlist
         </button>
 
@@ -847,50 +831,42 @@ const ProductDetailsComponant = (props) => {
               "Compare functionality পরের ধাপে connect করব"
             )
           }
-          className="flex items-center gap-2 text-[12px] text-gray-600 hover:text-[#FC8934]"
+          className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-[#FC8934] transition"
         >
-          <MdCompareArrows size={19} />
+          <MdCompareArrows size={17} />
           Add to Compare
         </button>
       </div>
 
       {/* TRUST FEATURES */}
 
-      <div className="grid grid-cols-2 gap-3 !mt-5">
-        <div className="flex items-center gap-2">
-          <MdVerified className="text-[#FC8934] text-[23px]" />
-          <span className="text-[11px] font-semibold text-gray-600">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-2 !mt-3">
+        <div className="flex items-center gap-1.5">
+          <MdVerified className="text-[#FC8934] text-[19px] flex-shrink-0" />
+          <span className="text-[10px] font-semibold text-gray-600">
             Authentic Products
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <MdLocalShipping className="text-[#FC8934] text-[23px]" />
-          <span className="text-[11px] font-semibold text-gray-600">
+        <div className="flex items-center gap-1.5">
+          <MdLocalShipping className="text-[#FC8934] text-[19px] flex-shrink-0" />
+          <span className="text-[10px] font-semibold text-gray-600">
             Fast Delivery
           </span>
         </div>
       </div>
 
-      {/* YOUTUBE VIDEO */}
-
-      {product?.youtubeVideo && getYoutubeId(product.youtubeVideo) && (
-        <div className="w-full !mt-7">
-          <h3 className="flex items-center gap-2 text-[15px] font-bold text-gray-800 !mb-3">
-            <MdPlayCircleOutline className="text-[#FC8934] text-[23px]" />
-            Product Video
+   {/* YOUTUBE VIDEO */}
+      {props?.item?.youtubeVideo && (
+        <div className="w-full !mt-8">
+          <h3 className="text-[12px] font-[600] !mb-3">
+            আপনি যদি প্রোডাক্টের রিয়েল ফিল নিতে চান নিচের দেয়া ভিডিও টা দেখে নিতে পারেন || তাহলে আপনার সিদ্ধান্ত নিতে সহজ হবে ||
           </h3>
-
-          <p className="text-[12px] text-gray-500 !mb-3">
-            প্রোডাক্টটি সম্পর্কে আরও ভালোভাবে জানতে ভিডিওটি দেখুন।
-          </p>
-
-          <div className="w-full aspect-video rounded-xl overflow-hidden shadow-md border border-gray-100">
+          <div className="w-full aspect-video rounded-lg overflow-hidden shadow">
             <iframe
-              className="w-full h-full"
-              src={`https://www.youtube.com/embed/${getYoutubeId(
-                product.youtubeVideo
-              )}`}
+              width="100%"
+              height="100%"
+              src={`https://www.youtube.com/embed/${getYoutubeId(props?.item?.youtubeVideo)}`}
               title="Product Video"
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -900,74 +876,7 @@ const ProductDetailsComponant = (props) => {
         </div>
       )}
 
-      {/* RELATED PRODUCTS */}
 
-      {relatedProducts.length > 0 && (
-        <div className="!mt-10 border-t border-gray-100 !pt-7">
-          <div className="flex items-center justify-between gap-3 !mb-5">
-            <div>
-              <span className="text-[10px] uppercase tracking-widest font-bold text-[#FC8934]">
-                You May Also Like
-              </span>
-
-              <h2 className="text-[20px] font-extrabold text-gray-900 !mt-1">
-                Related Products
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {relatedProducts.map((item) => (
-              <button
-                key={item?._id}
-                type="button"
-                onClick={() =>
-                  props?.onRelatedProductClick?.(item)
-                }
-                className="text-left border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg hover:border-orange-200 transition-all bg-white"
-              >
-                <div className="aspect-square bg-gray-50 overflow-hidden">
-                  <img
-                    src={item?.images?.[0] || ""}
-                    alt={item?.name || "Related Product"}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <div className="p-3">
-                  <h3 className="text-[12px] font-semibold text-gray-800 line-clamp-2 min-h-[34px]">
-                    {item?.name}
-                  </h3>
-
-                  <div className="flex items-center gap-1 !mt-2">
-                    <Rating
-                      value={Number(item?.rating) || 0}
-                      size="small"
-                      readOnly
-                    />
-
-                    <span className="text-[10px] text-gray-400">
-                      ({item?.rating || 0})
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 !mt-2">
-                    <span className="text-[14px] font-bold text-[#FC8934]">
-                      ৳ {item?.price}
-                    </span>
-
-                    {item?.oldPrice > item?.price && (
-                      <span className="text-[10px] text-gray-400 line-through">
-                        ৳ {item?.oldPrice}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

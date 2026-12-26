@@ -1,5 +1,5 @@
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import InnerImageZoom from "react-inner-image-zoom";
 import "react-inner-image-zoom/lib/InnerImageZoom/styles.css";
 
@@ -9,49 +9,60 @@ import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 
 const ProductZoom = (props) => {
-  const images = Array.isArray(props?.images) ? props.images : [];
+  const images = useMemo(
+    () =>
+      Array.isArray(props?.images)
+        ? [...new Set(props.images.filter(
+            (image) => typeof image === "string" && image.trim()
+          ))]
+        : [],
+    [props?.images]
+  );
 
   const [slideIndex, setSlideIndex] = useState(0);
 
   const zoomSliderBig = useRef(null);
   const zoomSliderSml = useRef(null);
 
-  // Variant select করলে শুধু Main Image পরিবর্তন হবে
-useEffect(() => {
-  if (!images.length || !props?.selectedImage) return;
+  // RESET IMAGE WHEN PRODUCT CHANGES
+  useEffect(() => {
+    setSlideIndex(0);
 
-  const index = images.findIndex(
-    (image) => image === props.selectedImage
-  );
+    zoomSliderBig.current?.swiper?.slideTo(0, 0);
+    zoomSliderSml.current?.swiper?.slideTo(0, 0);
+  }, [images]);
 
-  if (index === -1) return;
+  // VARIANT IMAGE CHANGE
+  useEffect(() => {
+    if (!images.length || !props?.selectedImage) return;
 
-  setSlideIndex(index);
+    const index = images.findIndex(
+      (image) => image === props.selectedImage
+    );
 
-  if (zoomSliderBig.current?.swiper) {
-    zoomSliderBig.current.swiper.slideTo(index, 300);
-  }
+    if (index === -1) return;
 
-  if (zoomSliderSml.current?.swiper) {
-    zoomSliderSml.current.swiper.slideTo(index, 300);
-  }
-}, [props?.selectedImage, images]);
+    setSlideIndex(index);
 
-  // Thumbnail click
+    zoomSliderBig.current?.swiper?.slideTo(index, 300);
+    zoomSliderSml.current?.swiper?.slideTo(index, 300);
+  }, [props?.selectedImage, images]);
+
+  // THUMBNAIL CLICK
   const goto = (index) => {
     setSlideIndex(index);
 
-    zoomSliderBig.current?.swiper?.slideTo(index);
-    zoomSliderSml.current?.swiper?.slideTo(index);
+    zoomSliderBig.current?.swiper?.slideTo(index, 300);
+    zoomSliderSml.current?.swiper?.slideTo(index, 300);
   };
 
   if (!images.length) return null;
 
   return (
-    <div className="w-full !mb-5">
+    <div className="w-full min-w-0 mb-3 sm:mb-5">
 
-      {/* BIG IMAGE */}
-      <div className="zoomContainer w-full rounded-xl overflow-hidden">
+      {/* MAIN IMAGE */}
+      <div className="zoomContainer w-full min-w-0 overflow-hidden rounded-xl bg-white">
 
         <Swiper
           ref={zoomSliderBig}
@@ -67,11 +78,12 @@ useEffect(() => {
         >
           {images.map((item, index) => (
             <SwiperSlide key={`${item}-${index}`}>
-              <div className="w-full">
+              <div className="w-full overflow-hidden">
                 <InnerImageZoom
                   zoomType="hover"
                   zoomScale={1}
                   src={item}
+                  className="w-full"
                 />
               </div>
             </SwiperSlide>
@@ -80,44 +92,57 @@ useEffect(() => {
 
       </div>
 
-      {/* ALL VARIANT THUMBNAILS */}
-      <div className="slider w-full !mt-4">
+      {/* THUMBNAILS */}
+      {images.length > 1 && (
+        <div className="w-full min-w-0 mt-3 sm:mt-4 px-1">
 
-        <Swiper
-          ref={zoomSliderSml}
-          direction="horizontal"
-          slidesPerView="auto"
-          spaceBetween={10}
-          navigation={true}
-          modules={[Navigation]}
-          className="productslidezoom !w-full"
-        >
-
-          {images.map((item, index) => (
-            <SwiperSlide
-              key={`${item}-${index}`}
-              style={{ width: "80px" }}
-            >
-              <div
-                onClick={() => goto(index)}
-                className={`w-[80px] h-[80px] rounded-md overflow-hidden cursor-pointer border-2 transition-all ${
-                  slideIndex === index
-                    ? "border-[#FC8934]"
-                    : "border-gray-200"
-                }`}
+          <Swiper
+            ref={zoomSliderSml}
+            direction="horizontal"
+            slidesPerView="auto"
+            spaceBetween={8}
+            navigation={images.length > 4}
+            modules={[Navigation]}
+            watchOverflow={true}
+            className="productslidezoom !w-full !overflow-hidden"
+            breakpoints={{
+              0: {
+                spaceBetween: 7,
+              },
+              640: {
+                spaceBetween: 10,
+              },
+            }}
+          >
+            {images.map((item, index) => (
+              <SwiperSlide
+                key={`${item}-${index}`}
+                className="!w-[64px] sm:!w-[76px] md:!w-[82px]"
               >
-                <img
-                  src={item}
-                  alt={`Product ${index + 1}`}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-            </SwiperSlide>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => goto(index)}
+                  aria-label={`View product image ${index + 1}`}
+                  aria-current={slideIndex === index}
+                  className={`block w-full aspect-square rounded-lg overflow-hidden border-2 transition-all bg-white ${
+                    slideIndex === index
+                      ? "border-[#FC8934] shadow-sm"
+                      : "border-gray-200 hover:border-orange-300"
+                  }`}
+                >
+                  <img
+                    src={item}
+                    alt={`Product ${index + 1}`}
+                    loading="lazy"
+                    className="block w-full h-full object-contain p-1"
+                  />
+                </button>
+              </SwiperSlide>
+            ))}
+          </Swiper>
 
-        </Swiper>
-
-      </div>
+        </div>
+      )}
 
     </div>
   );
