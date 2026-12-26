@@ -37,6 +37,7 @@ import { fetchDataFromApi } from './utils/api';
 import BannerV2List from './Pages/Banners2/BannerV2List';
 import BannerV3List from './Pages/Banners3/BannerV3List';
 import EditProduct from './Pages/AddProduct/editProduct';
+import DeliverySettings from "./Pages/DeliverySettings";
 
 export const MyContext = createContext();
 
@@ -265,6 +266,16 @@ function App() {
   )
 },
 
+{
+  path: "/delivery-settings",
+  element: (
+    <ProtectedRoute>
+      <Layout>
+        <DeliverySettings />
+      </Layout>
+    </ProtectedRoute>
+  )
+},
     {
       path: "/product/addRams",
       element: (

@@ -32,7 +32,7 @@ import smsRoutes from "./route/sms.js";
 import reportrouter from "./route/reportRoute.js";
 import smsRouter from "./route/promosms.js";
 import supplierRoutes from "./route/supplierRoutes.js";
-
+import deliverySettingsRoutes from "./route/deliverySettings.route.js";
 
 
 
@@ -124,7 +124,7 @@ app.use("/sms", smsRoutes);
 app.use("/rpt", reportrouter);
 app.use("/promosms", smsRouter);
 app.use("/suppliers", supplierRoutes);
-
+app.use("/delivery-settings", deliverySettingsRoutes);
 
 
 /* ================== SERVER START ================== */

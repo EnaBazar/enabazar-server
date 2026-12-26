@@ -13,7 +13,7 @@ import { IoMdLogOut } from "react-icons/io";
 import { IoBagCheckOutline } from "react-icons/io5";
 import { FaAngleDown } from "react-icons/fa6";
 import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
-
+import { TbTruckDelivery } from "react-icons/tb";
 import { MyContext } from "../../App";
 import { fetchDataFromApi } from "../../utils/api";
 
@@ -447,6 +447,16 @@ const Sidebar = () => {
           onNavigate={handleNavigation}
         >
           Reports
+        </MainLink>
+
+
+        {/* Delivery Settings */}
+        <MainLink
+          to="/delivery-settings"
+          icon={<TbTruckDelivery />}
+          onNavigate={handleNavigation}
+        >
+          Delivery Settings
         </MainLink>
 
         {/* Sales */}
