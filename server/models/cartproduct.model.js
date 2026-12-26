@@ -1,71 +1,112 @@
-import mongoose  from "mongoose";
 
+import mongoose from "mongoose";
 
-const cartProductScema = mongoose.Schema({
-    
-    productTitle:{
-        type: String,
-       required: true
+const cartProductSchema = new mongoose.Schema(
+  {
+    productTitle: {
+      type: String,
+      required: true,
     },
-       image:{
-        type: String,
-       required: true
-    },
-          rating:{
-        type: Number,
-       required: true
-    },
-             price:{
-        type: Number,
-    
-    },
-   oldprice:{
-  type: Number,
-    },
-    discount:{
-    type: Number,
-    },
-   size:{
-   type: String,
 
+    image: {
+      type: String,
+      required: true,
     },
-  weight:{
- type: String,
 
+    rating: {
+      type: Number,
+      default: 0,
     },
-  Ram:{
-  type: String,
 
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
     },
-    quantity:{
-        type:Number,
-         required: true
-    },
-      subTotal:{
-        type:Number,
-       required: true
-    },
-        productId:{
-        type: String,
-        required: true
-    },
-          countInStock:{
-        type:Number,
-        required: true
-    },
-          
-   userId:{
-             type: String,
-        required: true
-    },
-     brand:{
-             type: String,
- 
-    }
-},{timestamps : true
-   
-   })
 
-const CartProductModel = mongoose.model('cartProduct',cartProductScema)
+    oldprice: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
 
- export default CartProductModel;
+    discount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    size: {
+      type: String,
+      default: "",
+    },
+
+    weight: {
+      type: String,
+      default: "",
+    },
+
+    Ram: {
+      type: String,
+      default: "",
+    },
+
+    color: {
+      type: String,
+      default: "",
+    },
+
+    selectedOptions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+
+    variantId: {
+      type: String,
+      default: null,
+    },
+
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    subTotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    productId: {
+      type: String,
+      required: true,
+    },
+
+    countInStock: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    userId: {
+      type: String,
+      required: true,
+    },
+
+    brand: {
+      type: String,
+      default: "",
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+const CartProductModel = mongoose.model(
+  "cartProduct",
+  cartProductSchema
+);
+
+export default CartProductModel;

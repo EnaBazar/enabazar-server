@@ -1,882 +1,2184 @@
-import React,{useContext, useEffect, useState} from 'react'
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
-import Rating from '@mui/material/Rating';
-import UploadBox from '../../Components/UploadBox';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
-import { IoMdClose } from 'react-icons/io';
-import Button from '@mui/material/Button';
-import { FaCloudUploadAlt } from 'react-icons/fa';
-import { MyContext } from '../../App';
-import { deleteImages, editData, fetchDataFromApi, postData} from '../../utils/api';
-import { CircularProgress } from '@mui/material';
-import { data, useNavigate, useParams} from 'react-router-dom';
-import Switch from '@mui/material/Switch';
-import Editor from 'react-simple-wysiwyg';
+import React, {
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
- const EditProduct = () => {
-   
-     const [html, setHtml] = useState('');
-     const [formFields, setFormFields]= useState({
-             name: "",
-             description: "",
-             images:[],
-             brand: "",
-            purchasePrice:"",
-             price: "",
-             oldPrice: "",
-             category:"",
-             catName: "",
-                   catId: "",
-                   subCatId: "",
-                   subCat: "",
-                   thirdsubCatId: "",
-                   thirdsubCat: "",
-                   countInStock: "",
-                   rating: "",
-                   isFeatured: false,
-                   discount: "",
-                   productRam: [],
-                   size: [],
-                   productWeight: [],
-                           bannerTitlename:"",
-            bannerimages:[],
-               youtubeVideo:"",
-               isDisplayOnHomeBanner:false
-                    
-                    
-     });
-     
-  const [previews,setPreviews] = useState([]);
-  const [bannerpreviews,setBannerPreviews] = useState([]);
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
+import Rating from "@mui/material/Rating";
+import Button from "@mui/material/Button";
+import Switch from "@mui/material/Switch";
+import CircularProgress from "@mui/material/CircularProgress";
+import { Chip, Divider, Paper } from "@mui/material";
+
+import UploadBox from "../../Components/UploadBox";
+import { LazyLoadImage } from "react-lazy-load-image-component";
+import "react-lazy-load-image-component/src/effects/blur.css";
+
+import { IoMdClose } from "react-icons/io";
+import {
+  FaCloudUploadAlt,
+  FaPlus,
+  FaBoxOpen,
+  FaTag,
+} from "react-icons/fa";
+
+import { MyContext } from "../../App";
+
+import {
+  deleteImages,
+  fetchDataFromApi,
+  editData,
+} from "../../utils/api";
+
+import {
+  useNavigate,
+  useParams,
+} from "react-router-dom";
+
+import Editor from "react-simple-wysiwyg";
+
+const ATTRIBUTE_LABELS = {
+  color: "Color",
+  weight: "Weight",
+  size: "Size",
+  ram: "RAM",
+};
+
+const ATTRIBUTE_ORDER = ["color", "weight", "size", "ram"];
+
+const initialFields = {
+  name: "",
+  description: "",
+  images: [],
+  brand: "",
+  purchasePrice: "",
+  price: "",
+  oldPrice: "",
+  category: "",
+  catName: "",
+  catId: "",
+  subCatId: "",
+  subCat: "",
+  thirdsubCatId: "",
+  thirdsubCat: "",
+  countInStock: "",
+  rating: "",
+  isFeatured: false,
+  discount: "",
+  productRam: [],
+  size: [],
+  productWeight: [],
+  bannerTitlename: "",
+  bannerimages: [],
+  youtubeVideo: "",
+  isDisplayOnHomeBanner: false,
+};
+
+const makeEmptyPricing = (attributes = []) => ({
+  attributes,
+  purchasePrice: "",
+  price: "",
+  oldPrice: "",
+  discount: "",
+  stock: "",
+  images: [],
+  isActive: true,
+  sku: "",
+});
+
+const getCombinationKey = (attributes = []) =>
+  attributes
+    .map((item) => `${item.name}:${item.value}`)
+    .sort()
+    .join("|");
+
+const generateCombinations = (enabledVariants, selectedOptions) => {
+  if (!enabledVariants.length) return [];
+
+  let combinations = [[]];
+
+  for (const name of enabledVariants) {
+    const values = selectedOptions[name] || [];
+
+    if (!values.length) return [];
+
+    combinations = combinations.flatMap((current) =>
+      values.map((option) => [
+        ...current,
+        {
+          name,
+          value:
+            typeof option === "string"
+              ? option
+              : option.value,
+          ...(name === "color"
+            ? { hex: option.hex || "" }
+            : {}),
+        },
+      ])
+    );
+  }
+
+  return combinations;
+};
+
+const getId = (value) => {
+  if (!value) return "";
+
+  if (typeof value === "object") {
+    return value._id || value.id || "";
+  }
+
+  return value;
+};
+
+const EditProduct = () => {
   const context = useContext(MyContext);
-  const history = useNavigate();
-  const [productCat, setProductCat] = useState('');
-  const [productsubCat, setProductsubCat] = useState('');
-  const [productFeatured, setProductFeatured] = useState('');
-  const [productRam, setProductRam] = useState([]);
+  const navigate = useNavigate();
+  const params = useParams();
+
+  const productId =
+    params.id ||
+    params.productId ||
+    params.product_id ||
+    params._id ||
+    "";
+
+  const [html, setHtml] = useState("");
+
+  const [previews, setPreviews] = useState([]);
+  const [bannerpreviews, setBannerPreviews] = useState([]);
+
+  const [productCat, setProductCat] = useState("");
+  const [productsubCat, setProductsubCat] = useState("");
+  const [productThirdLavelCat, setProductThirdLavelCat] =
+    useState("");
+
   const [productRamData, setProductRamData] = useState([]);
   const [productwightData, setProductwightData] = useState([]);
   const [productsizeData, setProductsizeData] = useState([]);
-  const [productwight, setProductwight] = useState([]);
-  const [productsize, setProductsize] = useState([]);
-   const [productThirdLavelCat, setProductThirdLavelCat] = useState('');
-   const [productData, setProductData] = useState([]);
-  const [isLoading,setIsLoading]= useState(false);
-    const [checkedSwitch,setCheckedSwitch]= useState(false);
-  
-  // ✅ Sub Category Filter করা
-const filteredSubCats = context?.catData?.find(cat => cat._id === productCat)?.children || [];
 
-// ✅ Third Category Filter করা
-const filteredThirdCats = filteredSubCats.find(sub => sub._id === productsubCat)?.children || [];
-const label = { inputProps: { 'aria-label': 'Switch demo' } };
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
 
-  
-  const onChangeInput=(e)=>{
-      
-  const {name,value} = e.target;
-  
-  setFormFields(()=>{
-    return{
-      ...formFields,
-      [name]:value
-      
-    }
-  })
+  const [checkedSwitch, setCheckedSwitch] = useState(false);
 
-}
-  
+  const [enabledVariants, setEnabledVariants] = useState([]);
 
-const onchangeDescription = (e) => {
-  setHtml(e.target.value);
-  setFormFields(prev => ({
-    ...prev,
-    description: e.target.value
-  }));
-};
+  const [selectedOptions, setSelectedOptions] = useState({
+    color: [],
+    weight: [],
+    size: [],
+    ram: [],
+  });
 
-    const handleChangeSwitch = (event) => {
-    setCheckedSwitch(event.target.checked);
-    formFields.isDisplayOnHomeBanner = event.target.checked
- 
-  };
-  useEffect(()=>{
-    
-        fetchDataFromApi("/product/productRAMS/get").then((res)=>{
-          if(res?.error===false){
-            setProductRamData(res?.products)
-          }
-        })
-        
-           fetchDataFromApi("/product/productSize/get").then((res)=>{
-          if(res?.error===false){
-            setProductsizeData(res?.products)
-          }
-        })
-           
-              fetchDataFromApi("/product/productWieght/get").then((res)=>{
-          if(res?.error===false){
-            setProductwightData(res?.products)
-          }
-        })
-    
-    
-    
-    
-   fetchDataFromApi(`/product/${context?.isOpenFullScreenPanel?.id}`).then((res)=>{
-     
-   setFormFields({
-          name: res?.products?.name,
-          description: res?.products?.description,
-          images: res?.products?.images,
-          brand: res?.products?.brand ,
-          youtubeVideo: res?.products?.youtubeVideo ,
-             purchasePrice: res?.products?.purchasePrice,
-          price: res?.products?.price,
-          oldPrice: res?.products?.oldPrice,
-          category: res?.products?.category,
-          catName: res?.products?.catName,
-          catId: res?.products?.catId,
-          subCatId: res?.products?.subCatId,
-          subCat: res?.products?.subCat,
-          thirdsubCatId: res?.products?.thirdsubCatId,
-          thirdsubCat: res?.products?.thirdsubCat,
-          countInStock: res?.products?.countInStock,
-          rating: res?.products?.rating,
-          isFeatured: res?.products?.isFeatured,
-          discount: res?.products?.discount,
-          productRam: res?.products?.productRam ,
-          size: res?.products?.size,
-          productWeight: res?.products?.productWeight,
-          bannerTitlename: res?.products?.bannerTitlename,
-          bannerimages:res?.products?.bannerimages,
-          isDisplayOnHomeBanner:res?.products?.isDisplayOnHomeBanner
-                 
-        });
-setHtml(res?.products?.description || "");
-setProductCat(res?.products?.catId);
-setProductsubCat(res?.products?.subCatId);
-setProductThirdLavelCat(res?.products?.thirdsubCatId);
-setProductFeatured(res?.products?.isFeatured);
-setProductRam(res?.products?.productRam);
-setProductwight(res?.products?.productWeight);
-setProductsize(res?.products?.size);
-setCheckedSwitch(res?.products?.isDisplayOnHomeBanner)
-setPreviews(res?.products?.images);
-setBannerPreviews(res?.products?.bannerimages);
-    });
-  }, []);
-     
+  const [variantRows, setVariantRows] = useState([]);
 
-  
-  
-  const handleChangeProductCat = (event) => {
-    setProductCat(event.target.value);
-    formFields.catId = event.target.value
-  formFields.category = event.target.value
-  };
-  
-  const selectCatByName =(name)=>{
-   
-    formFields.catName=name
-  }
-  
-  
-  const handleChangeProductsubCat = (event) => {
-    setProductsubCat(event.target.value);
-      formFields.subCatId=event.target.value
-  };
-   const selectSubCatByName=(name)=>{
- 
-    formFields.subCat=name
-  }
-   
-     const handleChangeProductThirdLavelCat = (event) => {
-    setProductThirdLavelCat(event.target.value);
-      formFields.thirdsubCatId=event.target.value
-  };
-     const selectThirdLavelCatByName=(name)=>{
+  const [colorName, setColorName] = useState("");
+  const [colorHex, setColorHex] = useState("#FC8934");
 
-    formFields.thirdsubCat=name
-  }
-  const handleChangeProductFeatured = (event) => {
-    setProductFeatured(event.target.value);
-    formFields.isFeatured = event.target.value
-  };
-  const handleChangeProductRam = (event) => {
-    
-    const {
-      
-      target: {value},
-      
-    }= event;
-    setProductRam(
-      typeof value === "string" ? value.split(",") : value
-    );
-    formFields.productRam = value; 
-  }; 
-  const handleChangeProductwight = (event) => {
-     const {
-      
-      target: {value},
-      
-    }= event;
-    setProductwight(
-      typeof value === "string" ? value.split(",") : value
-    );
-    formFields.productWeight = value; 
-    
-  
-  };
-  
-  const handleChangeProductsize = (event) => {
-   const {
-      
-      target: {value},
-      
-    }= event;
-    setProductsize(
-      typeof value === "string" ? value.split(",") : value
-    );
-    formFields.size = value; 
-    
-  };
-    
- const onChangeRating = (e) => {
-   setFormFields(()=> (
-    { ...formFields,
-     rating: e.target.value
-     
-   }
-  ))
-   
- }
-  const setPreviewsFun = (previewsArr) => {
-  setPreviews(previewsArr);
+  const [formFields, setFormFields] = useState(initialFields);
 
-  setFormFields(prev => ({
-  ...prev,
-  images: previewsArr
-}));
-};
-  
-  const setBannerImagesFun = (previewsArr) => {
-  setBannerPreviews(previewsArr);
-  setFormFields(prev => ({
-    ...prev,
-    bannerimages: previewsArr 
-  }));
-};
-  
-  
-  
-  
-  
-const removeImg = (image, index) => {
-  const updatedImages = [...previews];
+  const fieldClass =
+    "w-full h-[42px] border border-slate-200 rounded-lg px-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 bg-white";
 
-  deleteImages(`/category/deleteImage?img=${image}`)
-    .then((res) => {
-      updatedImages.splice(index, 1);
-      // আপডেট করা previews সেট করা হচ্ছে
-      setPreviews(updatedImages);
-      // formFields.images আপডেট করা হচ্ছে সঠিকভাবে
-    setFormFields(prev => ({
-    ...prev,
-    images: updatedImages
-        
-      }));
+  const labelClass =
+    "block text-[13px] font-semibold text-slate-700 mb-2";
 
-    });
-};
-  
-  
-  const removeBannerImg = (image, index) => {
-  
-  const updatedImages = [...bannerpreviews];
+  const SectionHeading = ({ icon: Icon, title, subtitle }) => (
+    <div className="flex items-center gap-3 mb-5">
+      <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+        <Icon />
+      </div>
 
-  deleteImages(`/category/deleteImage?img=${image}`)
-    .then((res) => {
-      updatedImages.splice(index, 1);
-      // আপডেট করা previews সেট করা হচ্ছে
-      setBannerPreviews(updatedImages);
-      // formFields.images আপডেট করা হচ্ছে সঠিকভাবে
-    setFormFields(prev => ({
-    ...prev,
-    bannerimages: updatedImages
-        
-      }));
+      <div>
+        <h3 className="text-[17px] font-bold text-slate-800">
+          {title}
+        </h3>
 
-    });
-};
-  
-const handleSubmit=(e)=>{
-e.preventDefault(); // ✅
+        {subtitle && (
+          <p className="text-xs text-slate-500 mt-1">
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 
-        if(formFields.name==="")
-        {
-        context.openAlertBox("error","Please entry Product Name")
-         setIsLoading(false);
-        return        
-        }    
-        if(formFields.description==="")
-        {context.openAlertBox("error","Please entry description Name")
-         setIsLoading(false);     
-        return      
-        }          
-        if(formFields.catId==="")
-        {
-        context.openAlertBox("error","Please entry ProductCategory")
-        setIsLoading(false);      
-        return         
-        }    
-        
-         if(formFields.purchasePrice==="")
-        {context.openAlertBox("error","Please entry purchasePrice")
-        setIsLoading(false);   
-        return       
-        }   
+  // Variant Master Options
+  const variantOptionsData = useMemo(
+    () => ({
+      color: selectedOptions.color,
+      weight: productwightData.map((item) => item.name),
+      size: productsizeData.map((item) => item.name),
+      ram: productRamData.map((item) => item.name),
+    }),
+    [
+      selectedOptions.color,
+      productwightData,
+      productsizeData,
+      productRamData,
+    ]
+  );
 
-        if(formFields.price==="")
-        {context.openAlertBox("error","Please entry Price")
-        setIsLoading(false);   
-        return       
-        }   
-        if(formFields.oldPrice==="")
-        {
-          context.openAlertBox("error","Please entry OldPrice")
-         setIsLoading(false);
-         
-          return 
-            
+  // Generate Combinations
+  const combinations = useMemo(
+    () =>
+      generateCombinations(
+        enabledVariants,
+        selectedOptions
+      ),
+    [enabledVariants, selectedOptions]
+  );
+
+  // Preserve Existing Combination Data
+  useEffect(() => {
+    setVariantRows((previous) => {
+      return combinations.map((attributes) => {
+        const key = getCombinationKey(attributes);
+
+        const existing = previous.find(
+          (item) =>
+            getCombinationKey(item.attributes) === key
+        );
+
+        if (existing) {
+          return {
+            ...existing,
+            attributes,
+          };
         }
-        if(formFields.countInStock==="")
-        {
-          context.openAlertBox("error","Please entry Product stock")
-         setIsLoading(false);
-         
-          return 
-            
-        }   
-        if(formFields.brand==="")
-        {
-          context.openAlertBox("error","Please entry Brand Name")
-         setIsLoading(false);
-         
-          return 
-            
-        }
-        if(formFields.rating==="")
-        {
-          context.openAlertBox("error","Please entry Rating")
-         setIsLoading(false);
-         
-          return 
-            
-        }
-        if(formFields.discount==="")
-        {
-          context.openAlertBox("error","Please entry Discount")
-         setIsLoading(false);
-         
-          return 
-            
-        }
-        if(previews?.length===0)
-        {
-          context.openAlertBox("error","Please entry Category Image")
-           setIsLoading(false);
-          return 
-           
-        }
-        
-        
-setIsLoading(true)
 
-editData(`/product/updateProduct/${context?.isOpenFullScreenPanel?.id}`, formFields).then((res) => {
-
- 
-  if(res?.data?.error === false) {
-  
-  context.openAlertBox("success","Your Product Add SuccessFully")
-    // Load off without delay
-    setIsLoading(false); 
-
-    // Using timeout for panel and redirect to /products
-    setTimeout(() => {
-      context.setIsOpenFullScreenPanel({
-        open: false
+        return makeEmptyPricing(attributes);
       });
-      history("/products");
-    }, 1000);  // Timeout decreased to 1 second
-    
-  } else {
-    setIsLoading(false); // Loading off in case of error
-    context.openAlertBox("error", res?.data?.message || "Something went wrong");
-  }
+    });
+  }, [combinations]);
 
-});
+  // Input Change
+  const onChangeInput = (e) => {
+    const { name, value } = e.target;
+
+    setFormFields((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Description Change
+  const onchangeDescription = (e) => {
+    setHtml(e.target.value);
+
+    setFormFields((prev) => ({
+      ...prev,
+      description: e.target.value,
+    }));
+  };
+
+  // Load Master Variant Data
+  useEffect(() => {
+    const loadVariantData = async () => {
+      try {
+        const [ramRes, sizeRes, weightRes] =
+          await Promise.all([
+            fetchDataFromApi("/product/productRAMS/get"),
+            fetchDataFromApi("/product/productSize/get"),
+            fetchDataFromApi("/product/productWieght/get"),
+          ]);
+
+        if (ramRes?.error === false) {
+          setProductRamData(ramRes.products || []);
+        }
+
+        if (sizeRes?.error === false) {
+          setProductsizeData(sizeRes.products || []);
+        }
+
+        if (weightRes?.error === false) {
+          setProductwightData(weightRes.products || []);
+        }
+      } catch (error) {
+        console.error("Variant data loading error:", error);
+      }
+    };
+
+    loadVariantData();
+  }, []);
+
+  // Load Existing Product
+  useEffect(() => {
+    if (!productId) {
+      context.openAlertBox("error", "Product ID পাওয়া যায়নি");
+      setIsFetching(false);
+      return;
+    }
+
+    const loadProduct = async () => {
+      try {
+        setIsFetching(true);
+
+        const res = await fetchDataFromApi(
+          `/product/${productId}`
+        );
+
+        const product =
+          res?.products ||
+          res?.product ||
+          res?.data?.products ||
+          res?.data?.product ||
+          res?.data ||
+          null;
+
+        if (res?.error === true || !product?._id) {
+          context.openAlertBox(
+            "error",
+            res?.message || "Product পাওয়া যায়নি"
+          );
+          setIsFetching(false);
+          return;
+        }
+
+        // Category IDs
+        const categoryId = getId(
+          product.catId || product.category
+        );
+
+        const subCategoryId = getId(product.subCatId);
+        const thirdCategoryId = getId(product.thirdsubCatId);
+
+        setProductCat(categoryId);
+        setProductsubCat(subCategoryId);
+        setProductThirdLavelCat(thirdCategoryId);
+
+        // Main Images
+        const mainImages = Array.isArray(product.images)
+          ? product.images
+          : [];
+
+        setPreviews(mainImages);
+
+        // Banner Images
+        const bannerImages = Array.isArray(product.bannerimages)
+          ? product.bannerimages
+          : [];
+
+        setBannerPreviews(bannerImages);
+
+        // Description
+        setHtml(product.description || "");
+
+        // Banner Switch
+        setCheckedSwitch(
+          Boolean(product.isDisplayOnHomeBanner)
+        );
+
+        // Detect Enabled Attributes
+        let enabled = Array.isArray(product.enabledVariants)
+          ? [...product.enabledVariants]
+          : [];
+
+        // Legacy Variant Support
+        if (!enabled.length && product.variantType) {
+          if (
+            ["weight", "size", "ram"].includes(
+              product.variantType
+            )
+          ) {
+            enabled = [product.variantType];
+          }
+        }
+
+        // Detect From Existing Combinations
+        if (
+          !enabled.length &&
+          Array.isArray(product.variants) &&
+          product.variants.length
+        ) {
+          const detected = new Set();
+
+          product.variants.forEach((variant) => {
+            (variant.attributes || []).forEach((attribute) => {
+              if (ATTRIBUTE_ORDER.includes(attribute.name)) {
+                detected.add(attribute.name);
+              }
+            });
+          });
+
+          enabled = ATTRIBUTE_ORDER.filter((name) =>
+            detected.has(name)
+          );
+        }
+
+        enabled = ATTRIBUTE_ORDER.filter((name) =>
+          enabled.includes(name)
+        );
+
+        // Read Variant Options
+        const optionsObject = {
+          color: [],
+          weight: [],
+          size: [],
+          ram: [],
+        };
+
+        if (Array.isArray(product.variantOptions)) {
+          product.variantOptions.forEach((group) => {
+            const name = group.name;
+
+            if (!optionsObject[name]) return;
+
+            optionsObject[name] = (group.options || []).map(
+              (option) => {
+                if (name === "color") {
+                  return typeof option === "string"
+                    ? {
+                        value: option,
+                        hex: "",
+                      }
+                    : {
+                        value: option.value || option.name || "",
+                        hex: option.hex || "",
+                      };
+                }
+
+                return typeof option === "string"
+                  ? option
+                  : option.value || option.name || "";
+              }
+            );
+          });
+        }
+
+        // Legacy Colors
+        if (
+          !optionsObject.color.length &&
+          Array.isArray(product.colors)
+        ) {
+          optionsObject.color = product.colors.map((color) => ({
+            value: color.name || color.value || "",
+            hex: color.hex || "",
+          }));
+        }
+
+        // Legacy Weight / Size / RAM
+        if (!optionsObject.weight.length) {
+          optionsObject.weight = product.productWeight || [];
+        }
+
+        if (!optionsObject.size.length) {
+          optionsObject.size = product.size || [];
+        }
+
+        if (!optionsObject.ram.length) {
+          optionsObject.ram = product.productRam || [];
+        }
+
+        // Fallback From Existing Variant Attributes
+        (product.variants || []).forEach((variant) => {
+          (variant.attributes || []).forEach((attribute) => {
+            const name = attribute.name;
+
+            if (!optionsObject[name]) return;
+
+            if (name === "color") {
+              const exists = optionsObject.color.some(
+                (item) => item.value === attribute.value
+              );
+
+              if (!exists) {
+                optionsObject.color.push({
+                  value: attribute.value,
+                  hex: attribute.hex || "",
+                });
+              }
+            } else if (
+              !optionsObject[name].includes(attribute.value)
+            ) {
+              optionsObject[name].push(attribute.value);
+            }
+          });
+        });
+
+        // Legacy Variant Values
+        if (
+          product.variantType &&
+          Array.isArray(product.variantPrices) &&
+          !optionsObject[product.variantType]?.length
+        ) {
+          optionsObject[product.variantType] =
+            product.variantPrices.map((item) => item.value);
+        }
+
+        setEnabledVariants(enabled);
+        setSelectedOptions(optionsObject);
+
+        // Existing Combination Rows
+        const existingVariants = Array.isArray(product.variants)
+          ? product.variants
+          : [];
+
+        const loadedRows = existingVariants.map((variant) => {
+          const attributes = (variant.attributes || []).map(
+            (attribute) => ({
+              name: attribute.name,
+              value: attribute.value,
+              ...(attribute.name === "color"
+                ? { hex: attribute.hex || "" }
+                : {}),
+            })
+          );
+
+          return {
+            attributes,
+            purchasePrice: variant.purchasePrice ?? "",
+            price: variant.price ?? "",
+            oldPrice: variant.oldPrice ?? "",
+            discount: variant.discount ?? "",
+            stock: variant.stock ?? "",
+            images: Array.isArray(variant.images)
+              ? [...variant.images]
+              : [],
+            isActive: variant.isActive ?? true,
+            sku: variant.sku || "",
+          };
+        });
+
+        setVariantRows(loadedRows);
+
+        // Product Fields
+        const loadedFields = {
+          ...initialFields,
+          ...product,
+
+          name: product.name || "",
+          description: product.description || "",
+          images: mainImages,
+          bannerimages: bannerImages,
+
+          category: categoryId,
+          catId: categoryId,
+          catName:
+            product.catName ||
+            product.category?.name ||
+            "",
+
+          subCatId: subCategoryId,
+          subCat:
+            product.subCat ||
+            product.subCatId?.name ||
+            "",
+
+          thirdsubCatId: thirdCategoryId,
+          thirdsubCat:
+            product.thirdsubCat ||
+            product.thirdsubCatId?.name ||
+            "",
+
+          purchasePrice: product.purchasePrice ?? "",
+          price: product.price ?? "",
+          oldPrice: product.oldPrice ?? "",
+          countInStock: product.countInStock ?? "",
+          discount: product.discount ?? "",
+          rating: product.rating ?? "",
+          brand: product.brand || "",
+          isFeatured: Boolean(product.isFeatured),
+
+          productRam: product.productRam || [],
+          size: product.size || [],
+          productWeight: product.productWeight || [],
+
+          isDisplayOnHomeBanner: Boolean(
+            product.isDisplayOnHomeBanner
+          ),
+        };
+
+        setFormFields(loadedFields);
+        setIsFetching(false);
+      } catch (error) {
+        console.error("Product loading error:", error);
+
+        context.openAlertBox(
+          "error",
+          "Product Load করতে সমস্যা হয়েছে"
+        );
+
+        setIsFetching(false);
+      }
+    };
+
+    loadProduct();
+  }, [productId]);
+
+  // Category Data
+  const filteredSubCats =
+    context?.catData?.find(
+      (cat) => cat._id === productCat
+    )?.children || [];
+
+  const filteredThirdCats =
+    filteredSubCats.find(
+      (sub) => sub._id === productsubCat
+    )?.children || [];
+
+  // Category Change
+  const handleChangeProductCat = (event) => {
+    const id = event.target.value;
+
+    const selected = context?.catData?.find(
+      (cat) => cat._id === id
+    );
+
+    setProductCat(id);
+    setProductsubCat("");
+    setProductThirdLavelCat("");
+
+    setFormFields((prev) => ({
+      ...prev,
+      catId: id,
+      category: id,
+      catName: selected?.name || "",
+      subCatId: "",
+      subCat: "",
+      thirdsubCatId: "",
+      thirdsubCat: "",
+    }));
+  };
+
+  const handleChangeProductsubCat = (event) => {
+    const id = event.target.value;
+
+    const selected = filteredSubCats.find(
+      (item) => item._id === id
+    );
+
+    setProductsubCat(id);
+    setProductThirdLavelCat("");
+
+    setFormFields((prev) => ({
+      ...prev,
+      subCatId: id,
+      subCat: selected?.name || "",
+      thirdsubCatId: "",
+      thirdsubCat: "",
+    }));
+  };
+
+  const handleChangeProductThirdLavelCat = (event) => {
+    const id = event.target.value;
+
+    const selected = filteredThirdCats.find(
+      (item) => item._id === id
+    );
+
+    setProductThirdLavelCat(id);
+
+    setFormFields((prev) => ({
+      ...prev,
+      thirdsubCatId: id,
+      thirdsubCat: selected?.name || "",
+    }));
+  };
+
+  // Enable / Disable Attributes
+  const handleEnabledVariants = (event) => {
+    const values = event.target.value;
+
+    const orderedValues = ATTRIBUTE_ORDER.filter((name) =>
+      values.includes(name)
+    );
+
+    setEnabledVariants(orderedValues);
+
+    setSelectedOptions((previous) => {
+      const updated = { ...previous };
+
+      ATTRIBUTE_ORDER.forEach((name) => {
+        if (!orderedValues.includes(name)) {
+          updated[name] = [];
+        }
+      });
+
+      return updated;
+    });
+  };
+
+  // Option Selection
+  const handleOptionSelection = (name, values) => {
+    setSelectedOptions((previous) => ({
+      ...previous,
+      [name]: values,
+    }));
+  };
+
+  // Add Color
+  const addColorOption = () => {
+    const name = colorName.trim();
+
+    if (!name) {
+      context.openAlertBox("error", "Color Name দিন");
+      return;
+    }
+
+    const exists = selectedOptions.color.some(
+      (item) =>
+        item.value.toLowerCase() === name.toLowerCase()
+    );
+
+    if (exists) {
+      context.openAlertBox(
+        "error",
+        "এই Color আগে যোগ করা হয়েছে"
+      );
+      return;
+    }
+
+    setSelectedOptions((previous) => ({
+      ...previous,
+      color: [
+        ...previous.color,
+        {
+          value: name,
+          hex: colorHex,
+        },
+      ],
+    }));
+
+    setColorName("");
+    setColorHex("#FC8934");
+  };
+
+  // Remove Color
+  const removeColorOption = (value) => {
+    setSelectedOptions((previous) => ({
+      ...previous,
+      color: previous.color.filter(
+        (item) => item.value !== value
+      ),
+    }));
+  };
+
+  // Combination Field Update
+  const handleVariantChange = (rowIndex, field, value) => {
+    setVariantRows((previous) =>
+      previous.map((item, index) =>
+        index === rowIndex
+          ? {
+              ...item,
+              [field]: value,
+            }
+          : item
+      )
+    );
+  };
+
+  // Combination Images Upload
+  const setVariantImages = (rowIndex, urls) => {
+    if (!Array.isArray(urls)) return;
+
+    setVariantRows((previous) =>
+      previous.map((item, index) => {
+        if (index !== rowIndex) return item;
+
+        const existing = item.images || [];
+
+        const newImages = urls.filter(
+          (url) => !existing.includes(url)
+        );
+
+        return {
+          ...item,
+          images: [...existing, ...newImages],
+        };
+      })
+    );
+  };
+
+  // Remove Combination Image
+  const removeVariantImage = async (
+    rowIndex,
+    image,
+    imageIndex
+  ) => {
+    try {
+      await deleteImages(
+        `/category/deleteImage?img=${encodeURIComponent(image)}`
+      );
+
+      setVariantRows((previous) =>
+        previous.map((item, index) =>
+          index === rowIndex
+            ? {
+                ...item,
+                images: item.images.filter(
+                  (_, i) => i !== imageIndex
+                ),
+              }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error(error);
+
+      context.openAlertBox(
+        "error",
+        "Variant Image মুছতে সমস্যা হয়েছে"
+      );
+    }
+  };
+
+  // Rating
+  const onChangeRating = (event, value) => {
+    setFormFields((prev) => ({
+      ...prev,
+      rating: value || "",
+    }));
+  };
+
+  // Featured
+  const handleChangeProductFeatured = (event) => {
+    setFormFields((prev) => ({
+      ...prev,
+      isFeatured: event.target.value === "true",
+    }));
+  };
+
+  // Banner Switch
+  const handleChangeSwitch = (event) => {
+    const checked = event.target.checked;
+
+    setCheckedSwitch(checked);
+
+    setFormFields((prev) => ({
+      ...prev,
+      isDisplayOnHomeBanner: checked,
+    }));
+  };
+
+  // Main Image Upload
+  const setPreviewsFun = (previewsArr) => {
+    if (!Array.isArray(previewsArr)) return;
+
+    setPreviews((previous) => {
+      const updated = [
+        ...previous,
+        ...previewsArr.filter(
+          (url) => !previous.includes(url)
+        ),
+      ];
+
+      setFormFields((old) => ({
+        ...old,
+        images: updated,
+      }));
+
+      return updated;
+    });
+  };
+
+  // Banner Image Upload
+  const setBannerImagesFun = (previewsArr) => {
+    if (!Array.isArray(previewsArr)) return;
+
+    setBannerPreviews((previous) => {
+      const updated = [
+        ...previous,
+        ...previewsArr.filter(
+          (url) => !previous.includes(url)
+        ),
+      ];
+
+      setFormFields((old) => ({
+        ...old,
+        bannerimages: updated,
+      }));
+
+      return updated;
+    });
+  };
+
+  // Remove Main Image
+  const removeImg = async (image, index) => {
+    try {
+      await deleteImages(
+        `/category/deleteImage?img=${encodeURIComponent(image)}`
+      );
+
+      const updated = previews.filter(
+        (_, i) => i !== index
+      );
+
+      setPreviews(updated);
+
+      setFormFields((previous) => ({
+        ...previous,
+        images: updated,
+      }));
+    } catch (error) {
+      console.error(error);
+
+      context.openAlertBox(
+        "error",
+        "ছবি মুছতে সমস্যা হয়েছে"
+      );
+    }
+  };
+
+  // Remove Banner Image
+  const removeBannerImg = async (image, index) => {
+    try {
+      await deleteImages(
+        `/category/deleteImage?img=${encodeURIComponent(image)}`
+      );
+
+      const updated = bannerpreviews.filter(
+        (_, i) => i !== index
+      );
+
+      setBannerPreviews(updated);
+
+      setFormFields((previous) => ({
+        ...previous,
+        bannerimages: updated,
+      }));
+    } catch (error) {
+      console.error(error);
+
+      context.openAlertBox(
+        "error",
+        "Banner ছবি মুছতে সমস্যা হয়েছে"
+      );
+    }
+  };
+
+  // Discount Calculation
+  const calculateDiscount = (oldPrice, price) => {
+    const oldValue = Number(oldPrice);
+    const sellingValue = Number(price);
+
+    if (
+      !Number.isFinite(oldValue) ||
+      !Number.isFinite(sellingValue) ||
+      oldValue <= 0 ||
+      sellingValue >= oldValue
+    ) {
+      return 0;
+    }
+
+    return Math.round(
+      ((oldValue - sellingValue) / oldValue) * 100
+    );
+  };
+
+  // Variant Options Payload
+  const getVariantOptionsPayload = () => {
+    return enabledVariants.map((name) => ({
+      name,
+      options: (selectedOptions[name] || []).map((option) =>
+        name === "color"
+          ? {
+              value: option.value,
+              hex: option.hex || "",
+            }
+          : option
+      ),
+    }));
+  };
+
+  // Update Product
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!productId) {
+      context.openAlertBox(
+        "error",
+        "Product ID পাওয়া যায়নি"
+      );
+      return;
+    }
+
+    if (isLoading || isFetching) return;
+
+    const requiredFields = [
+      ["name", "Product Name দিন"],
+      ["description", "Description দিন"],
+      ["catId", "Category নির্বাচন করুন"],
+      ["brand", "Brand Name দিন"],
+      ["rating", "Rating নির্বাচন করুন"],
+    ];
+
+    for (const [field, message] of requiredFields) {
+      if (
+        formFields[field] === "" ||
+        formFields[field] === null ||
+        formFields[field] === undefined
+      ) {
+        context.openAlertBox("error", message);
+        return;
+      }
+    }
+
+    if (!previews.length) {
+      context.openAlertBox(
+        "error",
+        "Main Product Image Upload করুন"
+      );
+      return;
+    }
+
+    // Variant Validation
+    if (
+      enabledVariants.length &&
+      !combinations.length
+    ) {
+      context.openAlertBox(
+        "error",
+        "প্রতিটি নির্বাচিত Variant-এর Option নির্বাচন করুন"
+      );
+      return;
+    }
+
+    if (enabledVariants.length) {
+      if (variantRows.length !== combinations.length) {
+        context.openAlertBox(
+          "error",
+          "Variant Combination তৈরি হয়নি। আবার Option নির্বাচন করুন।"
+        );
+        return;
+      }
+
+      const incomplete = variantRows.some(
+        (item) =>
+          item.purchasePrice === "" ||
+          item.price === "" ||
+          item.oldPrice === "" ||
+          item.stock === ""
+      );
+
+      if (incomplete) {
+        context.openAlertBox(
+          "error",
+          "প্রতিটি Combination-এর Purchase Price, Selling Price, Old Price ও Stock দিন"
+        );
+        return;
+      }
+
+      const missingImage = variantRows.some(
+        (item) => !item.images || item.images.length === 0
+      );
+
+      if (missingImage) {
+        context.openAlertBox(
+          "error",
+          "প্রতিটি Variant Combination-এর কমপক্ষে একটি Image Upload করুন"
+        );
+        return;
+      }
+    } else {
+      const normalRequired = [
+        ["purchasePrice", "Purchase Price দিন"],
+        ["price", "Selling Price দিন"],
+        ["oldPrice", "Old Price দিন"],
+        ["countInStock", "Stock Quantity দিন"],
+      ];
+
+      for (const [field, message] of normalRequired) {
+        if (
+          formFields[field] === "" ||
+          formFields[field] === null ||
+          formFields[field] === undefined
+        ) {
+          context.openAlertBox("error", message);
+          return;
+        }
+      }
+    }
+
+    // Normal Product Pricing
+    const normalPrice = {
+      purchasePrice: Number(formFields.purchasePrice),
+      price: Number(formFields.price),
+      oldPrice: Number(formFields.oldPrice),
+      stock: Number(formFields.countInStock),
+
+      discount:
+        formFields.discount !== ""
+          ? Number(formFields.discount)
+          : calculateDiscount(
+              formFields.oldPrice,
+              formFields.price
+            ),
+    };
+
+    // Variant Payload
+    // Variant বন্ধ থাকলে পুরোনো Variant পাঠানো হবে না।
+    const variants = enabledVariants.length
+      ? variantRows.map((item) => {
+          const purchasePrice = Number(item.purchasePrice);
+          const price = Number(item.price);
+          const oldPrice = Number(item.oldPrice);
+          const stock = Number(item.stock);
+
+          return {
+            attributes: item.attributes.map((attribute) => ({
+              name: attribute.name,
+              value: attribute.value,
+
+              ...(attribute.name === "color"
+                ? { hex: attribute.hex || "" }
+                : {}),
+            })),
+
+            purchasePrice,
+            price,
+            oldPrice,
+
+            discount:
+              item.discount !== ""
+                ? Number(item.discount)
+                : calculateDiscount(oldPrice, price),
+
+            stock,
+            images: [...(item.images || [])],
+            isActive: item.isActive ?? true,
+
+            ...(item.sku ? { sku: item.sku } : {}),
+          };
+        })
+      : [];
+
+    // Number Validation
+    const pricingList = enabledVariants.length
+      ? variants
+      : [normalPrice];
+
+    const invalidPrice = pricingList.some((item) => {
+      const stockValue = item.stock ?? item.countInStock;
+
+      return (
+        !Number.isFinite(item.purchasePrice) ||
+        !Number.isFinite(item.price) ||
+        !Number.isFinite(item.oldPrice) ||
+        !Number.isFinite(item.discount) ||
+        !Number.isFinite(stockValue) ||
+        item.purchasePrice < 0 ||
+        item.price <= 0 ||
+        item.oldPrice < 0 ||
+        item.discount < 0 ||
+        item.discount > 100 ||
+        stockValue < 0
+      );
+    });
+
+    if (invalidPrice) {
+      context.openAlertBox(
+        "error",
+        "Price, Discount ও Stock সঠিকভাবে দিন"
+      );
+      return;
+    }
+
+    // Duplicate Combination Check
+    if (enabledVariants.length) {
+      const combinationKeys = variants.map((item) =>
+        getCombinationKey(item.attributes)
+      );
+
+      if (
+        new Set(combinationKeys).size !==
+        combinationKeys.length
+      ) {
+        context.openAlertBox(
+          "error",
+          "Duplicate Variant Combination পাওয়া গেছে"
+        );
+        return;
+      }
+    }
+
+    // Default Price
+    const firstVariant = variants[0];
+
+    const defaultPricing = enabledVariants.length
+      ? {
+          purchasePrice: firstVariant.purchasePrice,
+          price: firstVariant.price,
+          oldPrice: firstVariant.oldPrice,
+          discount: firstVariant.discount,
+          countInStock: firstVariant.stock,
+        }
+      : {
+          purchasePrice: normalPrice.purchasePrice,
+          price: normalPrice.price,
+          oldPrice: normalPrice.oldPrice,
+          discount: normalPrice.discount,
+          countInStock: normalPrice.stock,
+        };
+
+    // Legacy Compatibility
+    const selectedWeight =
+      enabledVariants.includes("weight")
+        ? selectedOptions.weight
+        : [];
+
+    const selectedSize =
+      enabledVariants.includes("size")
+        ? selectedOptions.size
+        : [];
+
+    const selectedRam =
+      enabledVariants.includes("ram")
+        ? selectedOptions.ram
+        : [];
+
+    const legacyVariantType =
+      enabledVariants.length === 1 &&
+      ["weight", "size", "ram"].includes(
+        enabledVariants[0]
+      )
+        ? enabledVariants[0]
+        : "";
+
+    const legacySelectedValues = legacyVariantType
+      ? selectedOptions[legacyVariantType]
+      : [];
+
+    const variantPrices = legacySelectedValues.map((value) => {
+      const matching = variants.find((item) =>
+        item.attributes.some(
+          (attribute) =>
+            attribute.name === legacyVariantType &&
+            attribute.value === value
+        )
+      );
+
+      return {
+        value,
+        price: matching?.price ?? 0,
+      };
+    });
+
+    // Final Update Payload
+    const productPayload = {
+      ...formFields,
+
+      images: [...previews],
+      bannerimages: [...bannerpreviews],
+
+      ...defaultPricing,
+
+      enabledVariants: [...enabledVariants],
+      variantOptions: getVariantOptionsPayload(),
+      variants,
+
+      variantType: legacyVariantType,
+      variantPrices,
+
+      productRam: selectedRam,
+      size: selectedSize,
+      productWeight: selectedWeight,
+
+      colors: (selectedOptions.color || []).map((item) => ({
+        name: item.value,
+        hex: item.hex || "",
+      })),
+    };
+
+    try {
+      setIsLoading(true);
+
+      console.log(
+        "UPDATE PRODUCT PAYLOAD:",
+        productPayload
+      );
+
+const response = await editData(
+  `/product/updateProduct/${productId}`,
+  productPayload
+);
+
+// Axios response হলে data নেবে,
+// আর সরাসরি data এলে সেটাই ব্যবহার করবে।
+const res = response?.data || response;
+
+console.log("UPDATE RESPONSE:", response);
+console.log("UPDATE RESPONSE DATA:", res);
+console.log("UPDATE PRODUCT PAYLOAD:", productPayload);
+
+if (
+  res?.success === true ||
+  res?.error === false
+) {
+  context.openAlertBox(
+    "success",
+    res?.message || "Product Updated Successfully"
+  );
+
+  context.setIsOpenFullScreenPanel({
+    open: false,
+  });
+
+  navigate("/products");
+} else {
+  context.openAlertBox(
+    "error",
+    res?.message || "Product Update Failed"
+  );
 }
+    } catch (error) {
+      console.error("Product Update Error:", error);
+
+      setIsLoading(false);
+
+      context.openAlertBox(
+        "error",
+        error?.message ||
+          "Product Update করতে সমস্যা হয়েছে"
+      );
+    }
+  };
+
+  // Loading Screen
+  if (isFetching) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <CircularProgress sx={{ color: "#FC8934" }} />
+
+        <p className="text-sm text-slate-500">
+          Product Information Loading...
+        </p>
+      </div>
+    );
+  }
 
   return (
-  <section className='p-6 min-h-screen bg-gradient-to-br from-blue-300 via-white to-pink-200'>
-
-  <form className='form py-3 ' onSubmit={handleSubmit}>
- <div className='scroll !sm:w-[full] max-h-[70vh] overflow-y-scroll pr-2 md:pr-4'>
-
-  
-  
-  <div className='grid grid-cols-1 mb-3'>
-  <div className='col'>
-  <h3 className='text-[16px] font-[600]'>Product Name<span className='text-red-400'> *</span></h3>
-  <input type='text' className='w-full h-[30px] border mt-3 px-3 border-[rgba(0,0,0,0.2)] 
-  focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] rounded-sm text-sm'
-  name='name'
-   value={formFields.name} 
-  onChange={onChangeInput}
-  />
-  </div>
-  </div>
-  
-  <div className='grid grid-cols-1 mb-3'>
-    <div className='col'>
-      <h3 className='text-[16px] font-[600]'>
-        Description <span className='text-red-400'>*</span>
-      </h3>
-  
-<Editor
-  value={html}
-  onChange={onchangeDescription}
-  containerProps={{
-    style: {
-      resize: 'vertical',
-      minHeight: '200px',
-      marginTop: '8px'
-    }
-  }}
-/>
-
-    </div>
-  </div>
-  
-  
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-3">
-  {/* Category */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Category<span className="text-red-400"> *</span>
-    </h3>
-    {context?.catData?.length !== 0 && (
-      <Select
-        className="w-full h-[40px] mt-2"
-        size="small"
-        value={productCat}
-        onChange={handleChangeProductCat}
+    <section className="min-h-screen bg-slate-50 p-3 sm:p-5 lg:p-7">
+      <form
+        onSubmit={handleSubmit}
+        className="max-w-[1500px] mx-auto"
       >
-        {context?.catData?.map((cat, index) => (
-          <MenuItem
-            value={cat?._id}
-            key={index}
-            onClick={() => selectCatByName(cat?.name)}
-          >
-            {cat?.name}
-          </MenuItem>
-        ))}
-      </Select>
-    )}
-  </div>
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-slate-800">
+            Edit Product
+          </h2>
 
-{/* Sub Category */}
-<div className="col">
-  <h3 className="text-[16px] font-[600]">Sub Category<span className="text-red-400"> *</span></h3>
-  <Select
-    className="w-full h-[40px] mt-2"
-    size="small"
-    value={productsubCat}
-    onChange={handleChangeProductsubCat}
-  >
-    {filteredSubCats.map((subCat) => (
-      <MenuItem
-        key={subCat?._id}
-        value={subCat?._id}
-        onClick={() => selectSubCatByName(subCat?.name)}
-      >
-        {subCat?.name}
-      </MenuItem>
-    ))}
-  </Select>
-</div>
+          <p className="text-sm text-slate-500 mt-1">
+            আপনার Product-এর তথ্য পরিবর্তন করুন
+          </p>
+        </div>
 
-{/* Third Level Category */}
-<div className="col">
-  <h3 className="text-[16px] font-[600]">Third Level Category<span className="text-red-400"> *</span></h3>
-  <Select
-    className="w-full h-[40px] mt-2"
-    size="small"
-    value={productThirdLavelCat}
-    onChange={handleChangeProductThirdLavelCat}
-  >
-    {filteredThirdCats.map((thirdCat) => (
-      <MenuItem
-        key={thirdCat?._id}
-        value={thirdCat?._id}
-        onClick={() => selectThirdLavelCatByName(thirdCat?.name)}
-      >
-        {thirdCat?.name}
-      </MenuItem>
-    ))}
-  </Select>
-</div>
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="xl:col-span-2 space-y-5">
+            {/* Basic Information */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4 sm:!p-6"
+            >
+              <SectionHeading
+                icon={FaBoxOpen}
+                title="Basic Information"
+                subtitle="প্রোডাক্টের নাম এবং বিস্তারিত তথ্য"
+              />
 
+              <label className={labelClass}>
+                Product Name *
+              </label>
 
-  {/* Purchase Price */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-     Purchase Price<span className="text-red-400"> *</span>
-    </h3>
-    <input
-  type="number"
-  className="w-full h-[40px] border mt-2 border-[rgba(0,0,0,0.2)] 
-  focus:outline-none focus:border-[rgba(0,0,0,0.4)] 
-  hover:border-[rgba(0,0,0,0.4)] rounded-sm text-sm px-2"
-  name="purchasePrice"   // ✅ ঠিক
-  value={formFields.purchasePrice}
-  onChange={onChangeInput}
-/>
-  </div>
+              <input
+                name="name"
+                value={formFields.name}
+                onChange={onChangeInput}
+                className={fieldClass}
+                placeholder="Enter product name"
+              />
 
+              <div className="mt-5">
+                <label className={labelClass}>
+                  Description *
+                </label>
 
-  {/* Price */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Price<span className="text-red-400"> *</span>
-    </h3>
-    <input
-      type="number"
-      className="w-full h-[40px] border mt-2 px-3 border-[rgba(0,0,0,0.2)] 
-      focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] 
-      rounded-sm text-sm"
-      name="price"
-      value={formFields.price}
-      onChange={onChangeInput}
-    />
-  </div>
+                <Editor
+                  value={html}
+                  onChange={onchangeDescription}
+                  containerProps={{
+                    style: {
+                      minHeight: "200px",
+                      background: "#fff",
+                    },
+                  }}
+                />
+              </div>
+            </Paper>
 
-  {/* Old Price */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Old Price<span className="text-red-400"> *</span>
-    </h3>
-    <input
-      type="number"
-      className="w-full h-[40px] border mt-2 px-3 border-[rgba(0,0,0,0.2)] 
-      focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] 
-      rounded-sm text-sm"
-      name="oldPrice"
-      value={formFields.oldPrice}
-      onChange={onChangeInput}
-    />
-  </div>
+            {/* Category */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4 sm:!p-6"
+            >
+              <SectionHeading
+                icon={FaTag}
+                title="Product Category"
+              />
 
-  {/* Is Featured */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Is Featured?<span className="text-red-400"> *</span>
-    </h3>
-    <Select
-      className="w-full h-[40px] mt-2"
-      size="small"
-      value={productFeatured}
-      onChange={handleChangeProductFeatured}
-    >
-      <MenuItem value={null}>None</MenuItem>
-      <MenuItem value={true}>true</MenuItem>
-      <MenuItem value={false}>false</MenuItem>
-    </Select>
-  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelClass}>
+                    Category *
+                  </label>
 
-  {/* Stock */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Stock<span className="text-red-400"> *</span>
-    </h3>
-    <input
-      type="number"
-      className="w-full h-[40px] border mt-2 px-3 border-[rgba(0,0,0,0.2)] 
-      focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] 
-      rounded-sm text-sm"
-      name="countInStock"
-      value={formFields.countInStock}
-      onChange={onChangeInput}
-    />
-  </div>
+                  <Select
+                    fullWidth
+                    size="small"
+                    displayEmpty
+                    value={productCat}
+                    onChange={handleChangeProductCat}
+                  >
+                    <MenuItem value="" disabled>
+                      Select Category
+                    </MenuItem>
 
-  {/* Brand */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Brand<span className="text-red-400"> *</span>
-    </h3>
-    <input
-      type="text"
-      className="w-full h-[40px] border mt-2 px-3 border-[rgba(0,0,0,0.2)] 
-      focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] 
-      rounded-sm text-sm"
-      name="brand"
-      value={formFields.brand}
-      onChange={onChangeInput}
-    />
-  </div>
-  
-  {/* Discount */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">
-      Discount<span className="text-red-400"> *</span>
-    </h3>
-    <input
-      type="number"
-      className="w-full h-[40px] border mt-2 px-3 border-[rgba(0,0,0,0.2)]
-        focus:outline-none focus:border-[rgba(0,0,0,0.4)]
-        hover:border-[rgba(0,0,0,0.4)] rounded-md text-sm"
-      name="discount"
-      value={formFields.discount}
-      onChange={onChangeInput}
-    />
-  </div>
+                    {context?.catData?.map((cat) => (
+                      <MenuItem
+                        key={cat._id}
+                        value={cat._id}
+                      >
+                        {cat.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </div>
 
-  {/* Product Rams */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">Product Rams</h3>
-    {productRamData?.length !== 0 && (
-      <Select
-        multiple
-        className="w-full mt-2"
-        size="small"
-        value={productRam}
-        onChange={handleChangeProductRam}
-      >
-        {productRamData?.map((item, index) => (
-          <MenuItem key={index} value={item?.name}>
-            {item.name}
-          </MenuItem>
-        ))}
-      </Select>
-    )}
-  </div>
+                <div>
+                  <label className={labelClass}>
+                    Sub Category
+                  </label>
 
-  {/* Product Weight */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">Product Weight</h3>
-    {productwightData?.length !== 0 && (
-      <Select
-        multiple
-        className="w-full mt-2"
-        size="small"
-        value={productwight}
-        onChange={handleChangeProductwight}
-      >
-        {productwightData?.map((item, index) => (
-          <MenuItem key={index} value={item?.name}>
-            {item.name}
-          </MenuItem>
-        ))}
-      </Select>
-    )}
-  </div>
-</div>
+                  <Select
+                    fullWidth
+                    size="small"
+                    displayEmpty
+                    value={productsubCat}
+                    onChange={handleChangeProductsubCat}
+                  >
+                    <MenuItem value="">
+                      Select Sub Category
+                    </MenuItem>
 
+                    {filteredSubCats.map((sub) => (
+                      <MenuItem
+                        key={sub._id}
+                        value={sub._id}
+                      >
+                        {sub.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </div>
 
-   
- <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-3">
-  
+                <div>
+                  <label className={labelClass}>
+                    Third Category
+                  </label>
 
+                  <Select
+                    fullWidth
+                    size="small"
+                    displayEmpty
+                    value={productThirdLavelCat}
+                    onChange={handleChangeProductThirdLavelCat}
+                  >
+                    <MenuItem value="">
+                      Select Third Category
+                    </MenuItem>
 
-  {/* Product Size */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">Product Size</h3>
-    {productsizeData?.length !== 0 && (
-      <Select
-        multiple
-        className="w-full mt-2"
-        size="small"
-        value={productsize}
-        onChange={handleChangeProductsize}
-      >
-        {productsizeData?.map((item, index) => (
-          <MenuItem key={index} value={item?.name}>
-            {item.name}
-          </MenuItem>
-        ))}
-      </Select>
-    )}
-  </div>
-<div className="col">
-  <h3 className="text-[16px] font-[600]">
-    YouTube Video Link
-  </h3>
+                    {filteredThirdCats.map((item) => (
+                      <MenuItem
+                        key={item._id}
+                        value={item._id}
+                      >
+                        {item.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+            </Paper>
 
-  <input
-    type="text"
-    placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
-    className="w-full h-[40px] border mt-2 mb-2 border-[rgba(0,0,0,0.2)] 
-    focus:outline-none focus:border-[rgba(0,0,0,0.4)] 
-    hover:border-[rgba(0,0,0,0.4)] rounded-sm text-sm px-2"
-    name="youtubeVideo"
-    value={formFields.youtubeVideo}
-    onChange={onChangeInput}
-  />
-</div>
- 
+            {/* Product Information */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4 sm:!p-6"
+            >
+              <SectionHeading
+                icon={FaTag}
+                title="Product Information"
+              />
 
-</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>
+                    Brand Name *
+                  </label>
 
- {/* Product Rating */}
-  <div className="col">
-    <h3 className="text-[16px] font-[600]">Product Rating</h3>
-    <Rating
-      name="rating"
-      value={formFields.rating}
-      onChange={onChangeRating}
-    />
-  </div>
+                  <input
+                    name="brand"
+                    value={formFields.brand}
+                    onChange={onChangeInput}
+                    className={fieldClass}
+                    placeholder="Enter brand"
+                  />
+                </div>
 
+                <div>
+                  <label className={labelClass}>
+                    Featured Product
+                  </label>
 
-  <div className="col w-full p-5 px-0">
-  <h3 className="font-[700] text-[18px] mb-2">Media & Images</h3>
+                  <Select
+                    fullWidth
+                    size="small"
+                    value={String(formFields.isFeatured)}
+                    onChange={handleChangeProductFeatured}
+                  >
+                    <MenuItem value="false">No</MenuItem>
+                    <MenuItem value="true">Yes</MenuItem>
+                  </Select>
+                </div>
 
-  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-4">
-    {previews?.length !== 0 &&
-      previews?.map((image, index) => (
-        <div className="uploadBoxWrapper relative" key={index}>
-          {/* Close/Delete Button */}
-          <span
-            className="absolute w-[22px] h-[22px] rounded-full bg-red-600 -top-2 -right-2 
-              flex items-center justify-center cursor-pointer z-50 shadow-md hover:bg-red-700"
-            onClick={() => removeImg(image, index)}
-          >
-            <IoMdClose className="text-white text-[16px]" />
-          </span>
+                <div>
+                  <label className={labelClass}>
+                    Rating *
+                  </label>
 
-          {/* Image Box */}
-          <div
-            className="uploadBox w-full rounded-md overflow-hidden border border-dashed 
-              border-[rgba(0,0,0,0.3)] h-[150px] bg-gray-200 
-              cursor-pointer hover:bg-gray-300 flex items-center justify-center relative"
-          >
-            <LazyLoadImage
-              className="w-full h-full object-cover"
-              alt="image"
-              effect="blur"
-              wrapperProps={{
-                style: { transitionDelay: "1s" },
-              }}
-              src={image}
-            />
+                  <Rating
+                    value={Number(formFields.rating) || 0}
+                    precision={0.5}
+                    onChange={onChangeRating}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>
+                    YouTube Video Link
+                  </label>
+
+                  <input
+                    name="youtubeVideo"
+                    value={formFields.youtubeVideo}
+                    onChange={onChangeInput}
+                    className={fieldClass}
+                    placeholder="YouTube URL"
+                  />
+                </div>
+              </div>
+            </Paper>
+
+            {/* Variant Selection */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-orange-200 !p-4 sm:!p-6"
+            >
+              <SectionHeading
+                icon={FaBoxOpen}
+                title="Product Variants"
+                subtitle="প্রয়োজন অনুযায়ী এক বা একাধিক Variant নির্বাচন করুন"
+              />
+
+              <label className={labelClass}>
+                Select Variant Attributes
+              </label>
+
+              <Select
+                fullWidth
+                multiple
+                size="small"
+                value={enabledVariants}
+                onChange={handleEnabledVariants}
+                renderValue={(selected) => (
+                  <div className="flex flex-wrap gap-1">
+                    {selected.map((name) => (
+                      <Chip
+                        key={name}
+                        label={ATTRIBUTE_LABELS[name]}
+                        color="warning"
+                        size="small"
+                      />
+                    ))}
+                  </div>
+                )}
+              >
+                {ATTRIBUTE_ORDER.map((name) => (
+                  <MenuItem key={name} value={name}>
+                    {ATTRIBUTE_LABELS[name]}
+                  </MenuItem>
+                ))}
+              </Select>
+
+              <p className="text-xs text-slate-500 mt-2">
+                কোনো Variant প্রয়োজন না হলে কিছু নির্বাচন করবেন না।
+              </p>
+
+              {/* Color Options */}
+              {enabledVariants.includes("color") && (
+                <div className="mt-5 p-4 bg-orange-50 rounded-xl">
+                  <h4 className="font-bold text-sm mb-3">
+                    Color Options
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_100px_auto] gap-3 items-end">
+                    <div>
+                      <label className={labelClass}>
+                        Color Name
+                      </label>
+
+                      <input
+                        value={colorName}
+                        onChange={(e) =>
+                          setColorName(e.target.value)
+                        }
+                        placeholder="Black, Red, Blue"
+                        className={fieldClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>
+                        Color Code
+                      </label>
+
+                      <div className="h-[42px] border rounded-lg flex items-center justify-center bg-white">
+                        <input
+                          type="color"
+                          value={colorHex}
+                          onChange={(e) =>
+                            setColorHex(e.target.value)
+                          }
+                          className="w-10 h-8 cursor-pointer"
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="contained"
+                      onClick={addColorOption}
+                      startIcon={<FaPlus />}
+                      sx={{
+                        height: 42,
+                        backgroundColor: "#FC8934",
+                        textTransform: "none",
+                      }}
+                    >
+                      Add Color
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {selectedOptions.color.map((item) => (
+                      <Chip
+                        key={item.value}
+                        label={item.value}
+                        avatar={
+                          <span
+                            className="w-4 h-4 rounded-full border"
+                            style={{
+                              backgroundColor: item.hex,
+                            }}
+                          />
+                        }
+                        onDelete={() =>
+                          removeColorOption(item.value)
+                        }
+                        color="warning"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Other Attribute Options */}
+              {enabledVariants
+                .filter((name) => name !== "color")
+                .map((name) => {
+                  const options =
+                    variantOptionsData[name] || [];
+
+                  return (
+                    <div key={name} className="mt-5">
+                      <label className={labelClass}>
+                        Select {ATTRIBUTE_LABELS[name]} Options
+                      </label>
+
+                      <Select
+                        fullWidth
+                        multiple
+                        size="small"
+                        value={selectedOptions[name]}
+                        onChange={(event) =>
+                          handleOptionSelection(
+                            name,
+                            event.target.value
+                          )
+                        }
+                        renderValue={(selected) => (
+                          <div className="flex flex-wrap gap-1">
+                            {selected.map((value) => (
+                              <Chip
+                                key={value}
+                                label={value}
+                                size="small"
+                                color="warning"
+                              />
+                            ))}
+                          </div>
+                        )}
+                      >
+                        {options.map((value) => (
+                          <MenuItem
+                            key={value}
+                            value={value}
+                          >
+                            {value}
+                          </MenuItem>
+                        ))}
+                      </Select>
+
+                      {!options.length && (
+                        <p className="text-xs text-red-500 mt-2">
+                          Variant Management থেকে আগে{" "}
+                          {ATTRIBUTE_LABELS[name]} Option যোগ করুন।
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+            </Paper>
+
+            {/* Normal Product Pricing */}
+            {!enabledVariants.length && (
+              <Paper
+                elevation={0}
+                className="!rounded-xl !border !border-slate-200 !p-4 sm:!p-6"
+              >
+                <SectionHeading
+                  icon={FaTag}
+                  title="Product Pricing & Inventory"
+                  subtitle="সাধারণ Product-এর মূল্য ও Stock"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    ["purchasePrice", "Purchase Price"],
+                    ["price", "Selling Price"],
+                    ["oldPrice", "Old Price"],
+                    ["countInStock", "Stock Quantity"],
+                    ["discount", "Discount (%)"],
+                  ].map(([name, label]) => (
+                    <div key={name}>
+                      <label className={labelClass}>
+                        {label}
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        name={name}
+                        value={formFields[name]}
+                        onChange={onChangeInput}
+                        className={fieldClass}
+                        placeholder="0"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Paper>
+            )}
+
+            {/* Combination Pricing */}
+            {enabledVariants.length > 0 && (
+              <Paper
+                elevation={0}
+                className="!rounded-xl !border !border-orange-200 !p-4 sm:!p-6"
+              >
+                <SectionHeading
+                  icon={FaTag}
+                  title="Combination Pricing & Inventory"
+                  subtitle="প্রতিটি Combination-এর আলাদা মূল্য, Stock ও Image"
+                />
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {enabledVariants.map((name) => (
+                    <Chip
+                      key={name}
+                      label={ATTRIBUTE_LABELS[name]}
+                      color="warning"
+                    />
+                  ))}
+
+                  <Chip
+                    label={`${combinations.length} Combinations`}
+                    color="success"
+                  />
+                </div>
+
+                {!combinations.length && (
+                  <p className="text-sm text-orange-600">
+                    Combination তৈরি করতে উপরের Attribute Option নির্বাচন করুন।
+                  </p>
+                )}
+
+                <div className="space-y-5">
+                  {variantRows.map((item, rowIndex) => {
+                    const title = item.attributes
+                      .map((attribute) => attribute.value)
+                      .join(" / ");
+
+                    return (
+                      <div
+                        key={getCombinationKey(item.attributes)}
+                        className="border border-orange-200 rounded-xl overflow-hidden"
+                      >
+                        <div className="bg-orange-50 p-3">
+                          <h4 className="font-bold text-orange-700">
+                            {title}
+                          </h4>
+                        </div>
+
+                        <div className="p-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {[
+                              ["purchasePrice", "Purchase Price"],
+                              ["price", "Selling Price"],
+                              ["oldPrice", "Old Price"],
+                              ["discount", "Discount (%)"],
+                              ["stock", "Stock Quantity"],
+                            ].map(([field, label]) => (
+                              <div key={field}>
+                                <label className={labelClass}>
+                                  {label}
+                                  {field !== "discount" && " *"}
+                                </label>
+
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max={
+                                    field === "discount"
+                                      ? "100"
+                                      : undefined
+                                  }
+                                  value={item[field]}
+                                  onChange={(e) =>
+                                    handleVariantChange(
+                                      rowIndex,
+                                      field,
+                                      e.target.value
+                                    )
+                                  }
+                                  className={fieldClass}
+                                  placeholder="0"
+                                />
+                              </div>
+                            ))}
+                          </div>
+
+                          {item.oldPrice !== "" &&
+                            item.price !== "" &&
+                            Number(item.oldPrice) >
+                              Number(item.price) && (
+                              <p className="text-xs text-green-700 mt-3">
+                                Calculated Discount:{" "}
+                                {calculateDiscount(
+                                  item.oldPrice,
+                                  item.price
+                                )}
+                                %
+                              </p>
+                            )}
+
+                          <Divider className="!my-4" />
+
+                          <h5 className="font-semibold text-sm mb-3">
+                            Combination Images
+                          </h5>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {(item.images || []).map(
+                              (image, imageIndex) => (
+                                <div
+                                  key={`${image}-${imageIndex}`}
+                                  className="relative h-[110px] rounded-lg overflow-hidden border"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeVariantImage(
+                                        rowIndex,
+                                        image,
+                                        imageIndex
+                                      )
+                                    }
+                                    className="absolute top-1 right-1 z-10 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center"
+                                  >
+                                    <IoMdClose />
+                                  </button>
+
+                                  <LazyLoadImage
+                                    src={image}
+                                    alt={title}
+                                    effect="blur"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              )
+                            )}
+
+                            <div className="min-h-[110px]">
+                              <UploadBox
+                                multiple={true}
+                                name="images"
+                                url="/product/uploadimages"
+                                setPreviewsFun={(urls) =>
+                                  setVariantImages(
+                                    rowIndex,
+                                    urls
+                                  )
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Paper>
+            )}
+          </div>
+
+          {/* RIGHT SIDE */}
+          <div className="space-y-5">
+            {/* Main Images */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4"
+            >
+              <SectionHeading
+                icon={FaCloudUploadAlt}
+                title="Main Product Images"
+                subtitle="Product-এর প্রধান ছবি"
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                {previews.map((image, index) => (
+                  <div
+                    key={`${image}-${index}`}
+                    className="relative h-[120px] rounded-lg overflow-hidden border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => removeImg(image, index)}
+                      className="absolute top-1 right-1 z-10 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center"
+                    >
+                      <IoMdClose />
+                    </button>
+
+                    <LazyLoadImage
+                      src={image}
+                      alt="Product"
+                      effect="blur"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+
+                <UploadBox
+                  multiple={true}
+                  name="images"
+                  url="/product/uploadimages"
+                  setPreviewsFun={setPreviewsFun}
+                />
+              </div>
+            </Paper>
+
+            {/* Home Banner */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-bold text-slate-800">
+                    Home Banner
+                  </h3>
+
+                  <p className="text-xs text-slate-500">
+                    Homepage-এ দেখানোর জন্য
+                  </p>
+                </div>
+
+                <Switch
+                  checked={checkedSwitch}
+                  onChange={handleChangeSwitch}
+                />
+              </div>
+
+              <Divider />
+
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                {bannerpreviews.map((image, index) => (
+                  <div
+                    key={`${image}-${index}`}
+                    className="relative h-[100px] rounded-lg overflow-hidden border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        removeBannerImg(image, index)
+                      }
+                      className="absolute top-1 right-1 z-10 w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center"
+                    >
+                      <IoMdClose />
+                    </button>
+
+                    <LazyLoadImage
+                      src={image}
+                      alt="Banner"
+                      effect="blur"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+
+                <UploadBox
+                  multiple={true}
+                  name="bannerimages"
+                  url="/product/uploadBannerimages"
+                  setPreviewsFun={setBannerImagesFun}
+                />
+              </div>
+
+              <div className="mt-5">
+                <label className={labelClass}>
+                  Banner Title
+                </label>
+
+                <input
+                  name="bannerTitlename"
+                  value={formFields.bannerTitlename}
+                  onChange={onChangeInput}
+                  className={fieldClass}
+                  placeholder="Enter banner title"
+                />
+              </div>
+            </Paper>
+
+            {/* Product Summary */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-slate-200 !p-4"
+            >
+              <h3 className="font-bold text-slate-800 mb-4">
+                Product Summary
+              </h3>
+
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">
+                    Main Images
+                  </span>
+                  <b>{previews.length}</b>
+                </div>
+
+                <Divider />
+
+                <div className="flex justify-between">
+                  <span className="text-slate-500">
+                    Enabled Attributes
+                  </span>
+                  <b>{enabledVariants.length}</b>
+                </div>
+
+                <Divider />
+
+                <div className="flex justify-between">
+                  <span className="text-slate-500">
+                    Selected Options
+                  </span>
+                  <b>
+                    {enabledVariants.reduce(
+                      (total, name) =>
+                        total +
+                        (selectedOptions[name]?.length || 0),
+                      0
+                    )}
+                  </b>
+                </div>
+
+                <Divider />
+
+                <div className="flex justify-between">
+                  <span className="text-slate-500">
+                    Total Combinations
+                  </span>
+                  <b>{combinations.length}</b>
+                </div>
+
+                <Divider />
+
+                <div className="flex justify-between">
+                  <span className="text-slate-500">
+                    Banner
+                  </span>
+
+                  <b>
+                    {checkedSwitch ? "Enabled" : "Disabled"}
+                  </b>
+                </div>
+              </div>
+            </Paper>
           </div>
         </div>
-      ))}
 
-    {/* Upload New Images */}
-    <UploadBox
-      multiple={true}
-      name="images"
-      url="/product/uploadimages"
-      setPreviewsFun={setPreviewsFun}
-    />
-  </div>
-</div>
+        {/* Update Button */}
+        <div className="sticky bottom-0 z-20 bg-white border border-slate-200 rounded-xl shadow-lg p-4 mt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs sm:text-sm text-slate-500">
+            Update করার আগে সব তথ্য যাচাই করে নিন।
+          </p>
 
-  
-  
-  
- <div className="col w-full p-5 px-0">
-  <div className="shadow-md bg-white rounded-md p-4 w-full">
-    {/* Header */}
-    <div className="flex items-center justify-between mb-3">
-      <h3 className="font-[700] text-[18px]">Banner Images</h3>
-      <Switch {...label} onChange={handleChangeSwitch} checked={checkedSwitch} />
-    </div>
+          <Button
+            type="submit"
+            disabled={isLoading || isFetching}
+            variant="contained"
+            startIcon={
+              !isLoading && <FaCloudUploadAlt />
+            }
+            sx={{
+              width: {
+                xs: "100%",
+                sm: "220px",
+              },
+              height: 45,
+              borderRadius: "9px",
+              backgroundColor: "#FC8934",
+              fontWeight: 700,
+              textTransform: "none",
+              "&:hover": {
+                backgroundColor: "#e97725",
+              },
+            }}
+          >
+            {isLoading ? (
+              <CircularProgress size={22} color="inherit" />
+            ) : (
+              "Update Product"
+            )}
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+};
 
-    {/* Image Grid */}
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-4">
-      {bannerpreviews?.length !== 0 &&
-        bannerpreviews?.map((image, index) => (
-          <div className="uploadBoxWrapper relative" key={index}>
-            {/* Delete Button */}
-            <span
-              className="absolute w-[22px] h-[22px] rounded-full bg-red-600 -top-2 -right-2 
-                flex items-center justify-center cursor-pointer z-50 shadow hover:bg-red-700"
-              onClick={() => removeBannerImg(image, index)}
-            >
-              <IoMdClose className="text-white text-[16px]" />
-            </span>
-
-            {/* Preview */}
-            <div
-              className="uploadBox w-full rounded-md overflow-hidden border border-dashed 
-                border-[rgba(0,0,0,0.3)] h-[150px] bg-gray-200 cursor-pointer hover:bg-gray-300 
-                flex items-center justify-center relative"
-            >
-              <LazyLoadImage
-                className="w-full h-full object-cover"
-                alt="banner"
-                effect="blur"
-                wrapperProps={{
-                  style: { transitionDelay: "1s" },
-                }}
-                src={image}
-              />
-            </div>
-          </div>
-        ))}
-
-      {/* Upload New Banner */}
-      <UploadBox
-        multiple={true}
-        name="bannerimages"
-        url="/product/uploadBannerimages"
-        setBannerImagesFun={setBannerImagesFun}
-      />
-    </div>
-  </div>
-</div>
-
-{/* Banner Title */}
-<div className="col w-full mt-4">
-  <h3 className="font-[700] text-[18px] mb-2">Title</h3>
-  <input
-    type="text"
-    className="w-full h-[35px] px-3 border mt-2 border-[rgba(0,0,0,0.2)] 
-      focus:outline-none focus:border-[rgba(0,0,0,0.4)] 
-      hover:border-[rgba(0,0,0,0.4)] rounded-sm text-sm"
-    name="bannerTitlename"
-    value={formFields.bannerTitlename}
-    onChange={onChangeInput}
-    placeholder="Enter banner title"
-  />
-</div>
-
-  
-  
-  
-
-
-  </div>
-  
-  
-  <br/>
-      <Button type='submit' className='btn-blue btn-lg  flex gap-4'>  
-      <FaCloudUploadAlt className='text-[20px]'/>  
-         {       
-        isLoading === true ? <CircularProgress color="inherit"/>   
-        :
-        'Publish and View'
-         }
-      </Button>
-  </form>
-
-  </section>
-  )
-}
- export default EditProduct;
+export default EditProduct;

@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import { Link, useParams } from "react-router-dom";
 import ProductZoom from "../../Components/ProductZoom";
@@ -12,29 +12,42 @@ import { Reviews } from "./addReviews";
 const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState(0);
   const [productData, setProductData] = useState(null);
+const allGalleryImages = useMemo(() => {
+  const productImages = productData?.images || [];
+
+  const variantImages = (productData?.variants || []).flatMap(
+    (variant) => variant?.images || []
+  );
+
+  return [
+    ...new Set(
+      [...productImages, ...variantImages].filter(
+        (image) => typeof image === "string" && image.trim()
+      )
+    ),
+  ];
+}, [productData]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [reviewsCount, setReviewsCount] = useState(0);
   const [relatedproductData, setRelatedproductData] = useState([]);
+ const [selectedVariantImage, setSelectedVariantImage] = useState("");
 
   const { id } = useParams();
   const reviewSec = useRef();
 
-  // Reviews Fetch
   useEffect(() => {
     fetchDataFromApi(`/auth/getReviews?productId=${id}`)
       .then((res) => {
-        if (res?.error === false) {
-          setReviewsCount(res?.reviews?.length || 0);
-        } else {
-          setReviewsCount(0);
-        }
+        setReviewsCount(
+          res?.error === false ? res?.reviews?.length || 0 : 0
+        );
       })
       .catch((error) => {
         console.log("Reviews Error:", error);
       });
   }, [id]);
 
-  // Product and Related Products Fetch
   useEffect(() => {
     let isMounted = true;
 
@@ -44,6 +57,7 @@ const ProductDetails = () => {
       setIsLoading(true);
       setProductData(null);
       setRelatedproductData([]);
+ 
       setActiveTab(0);
 
       try {
@@ -55,8 +69,8 @@ const ProductDetails = () => {
           const product = res.products;
 
           setProductData(product);
+     
 
-          // Related Products Fetch
           if (product?.subCatId) {
             const res2 = await fetchDataFromApi(
               `/product/getAllProductBySubCatId/${product.subCatId}`
@@ -89,7 +103,6 @@ const ProductDetails = () => {
     };
   }, [id]);
 
-  // Scroll to Reviews
   const gotoreviews = () => {
     if (!reviewSec.current) return;
 
@@ -103,11 +116,13 @@ const ProductDetails = () => {
 
   return (
     <>
-      {/* Breadcrumb */}
       <div className="py-4 sm:py-5 bg-gray-50">
         <div className="container">
           <Breadcrumbs aria-label="breadcrumb">
-            <Link to="/" className="text-[13px] text-gray-500 hover:text-[#FC8934]">
+            <Link
+              to="/"
+              className="text-[13px] text-gray-500 hover:text-[#FC8934]"
+            >
               Home
             </Link>
 
@@ -118,7 +133,6 @@ const ProductDetails = () => {
         </div>
       </div>
 
-      {/* Product Section */}
       <section className="bg-white py-5 sm:py-8">
         {isLoading ? (
           <div className="flex items-center justify-center min-h-[350px]">
@@ -129,36 +143,40 @@ const ProductDetails = () => {
             <h2 className="text-xl font-bold text-gray-700">
               Product Not Found
             </h2>
+
             <Link to="/" className="text-[#FC8934] mt-3 inline-block">
               Back to Home
             </Link>
           </div>
         ) : (
           <>
-            {/* Product Details */}
             <div className="container flex flex-col lg:flex-row gap-6 lg:gap-10 items-start !mb-10">
 
-              {/* Product Images */}
+              {/* PRODUCT IMAGES */}
               <div className="w-full lg:w-[42%] lg:sticky lg:top-24">
                 <div className="bg-white border border-gray-100 rounded-2xl p-3 sm:p-5 shadow-sm">
-                  <ProductZoom images={productData?.images} />
+<ProductZoom
+  key={productData?._id}
+  images={allGalleryImages}
+  selectedImage={selectedVariantImage}
+/>
                 </div>
               </div>
 
-              {/* Product Information */}
+              {/* PRODUCT DETAILS */}
               <div className="w-full lg:w-[58%] lg:pl-3">
-                <ProductDetailsComponant
-                  item={productData}
-                  reviewsCount={reviewsCount}
-                  gotoreviews={gotoreviews}
-                />
+          <ProductDetailsComponant
+  item={productData}
+  reviewsCount={reviewsCount}
+  gotoreviews={gotoreviews}
+  onVariantImageChange={setSelectedVariantImage}
+/>
               </div>
             </div>
 
-            {/* Description and Reviews */}
+            {/* DESCRIPTION AND REVIEWS */}
             <div className="container !mt-8">
 
-              {/* Tabs */}
               <div className="flex items-center gap-7 border-b border-gray-200 !mb-5">
                 <button
                   type="button"
@@ -186,7 +204,6 @@ const ProductDetails = () => {
                 </button>
               </div>
 
-              {/* Description */}
               {activeTab === 0 && (
                 <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 sm:p-7">
                   <div
@@ -198,7 +215,6 @@ const ProductDetails = () => {
                 </div>
               )}
 
-              {/* Reviews */}
               {activeTab === 1 && (
                 <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 sm:p-7 w-full lg:w-[85%]">
                   <Reviews
@@ -209,7 +225,7 @@ const ProductDetails = () => {
               )}
             </div>
 
-            {/* Related Products */}
+            {/* RELATED PRODUCTS */}
             {relatedproductData?.length > 0 && (
               <div className="container !mt-12 sm:!mt-16">
 

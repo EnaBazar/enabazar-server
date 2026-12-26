@@ -9,6 +9,7 @@ import {
   AccordionSummary,
   AccordionDetails,
 } from "@mui/material";
+
 import {
   MdOutlineInventory2,
   MdOutlineLocalShipping,
@@ -20,11 +21,26 @@ import {
   MdAccessTime,
   MdLocationOn,
 } from "react-icons/md";
+
 import { useLocation, Link as RouterLink } from "react-router-dom";
 
 const DynamicBreadcrumbs = () => {
   const location = useLocation();
+
   const pathnames = location.pathname.split("/").filter(Boolean);
+
+  const formatName = (value) => {
+    const names = {
+      delivery: "Delivery Information",
+    };
+
+    return (
+      names[value.toLowerCase()] ||
+      value
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+    );
+  };
 
   return (
     <div className="bg-white border-b border-gray-100 py-3 px-4 md:px-8">
@@ -44,8 +60,11 @@ const DynamicBreadcrumbs = () => {
             const isLast = index === pathnames.length - 1;
 
             return isLast ? (
-              <Typography key={to} className="!text-gray-700 !text-sm !font-semibold">
-                {value.charAt(0).toUpperCase() + value.slice(1)}
+              <Typography
+                key={to}
+                className="!text-gray-700 !text-sm !font-semibold"
+              >
+                {formatName(value)}
               </Typography>
             ) : (
               <Link
@@ -55,7 +74,7 @@ const DynamicBreadcrumbs = () => {
                 to={to}
                 className="!text-[#FC8934] !text-sm"
               >
-                {value.charAt(0).toUpperCase() + value.slice(1)}
+                {formatName(value)}
               </Link>
             );
           })}
@@ -97,6 +116,24 @@ const Delivery = () => {
     },
   ];
 
+  const quickInfo = [
+    {
+      icon: <MdAccessTime />,
+      title: "Delivery Time",
+      value: "3-7 Business Days",
+    },
+    {
+      icon: <MdLocationOn />,
+      title: "Delivery Location",
+      value: "Based on Your Address",
+    },
+    {
+      icon: <MdOutlineSupportAgent />,
+      title: "Customer Support",
+      value: "Here to Help You",
+    },
+  ];
+
   const faqItems = [
     {
       question: "What are the estimated delivery times?",
@@ -126,15 +163,15 @@ const Delivery = () => {
   ];
 
   return (
-    <div className="bg-[#fffaf7] min-h-screen">
+    <div className="bg-[#fffaf7] min-h-screen overflow-hidden">
       <DynamicBreadcrumbs />
 
-      {/* Hero */}
+      {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#FC8934] via-[#fa7d26] to-[#e96816] text-white">
         <div className="absolute -top-24 -right-20 w-80 h-80 rounded-full bg-white/10" />
         <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/10" />
 
-        <div className="container mx-auto px-5 py-16 md:py-24 relative z-10 text-center">
+        <div className="container mx-auto px-5 py-14 md:py-24 relative z-10 text-center">
           <motion.div
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
@@ -144,15 +181,15 @@ const Delivery = () => {
               <MdOutlineLocalShipping className="text-4xl" />
             </div>
 
-            <span className="inline-block bg-white/15 px-4 py-2 rounded-full text-sm mb-5">
+            <span className="inline-block bg-white/15 px-4 py-2 rounded-full text-xs sm:text-sm mb-5 font-semibold tracking-wide">
               INA BAZAR DELIVERY SERVICE
             </span>
 
-            <h1 className="text-3xl md:text-5xl font-extrabold mb-5">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-5">
               Delivery Information
             </h1>
 
-            <p className="max-w-2xl mx-auto text-orange-50 text-base md:text-lg leading-relaxed">
+            <p className="max-w-2xl mx-auto text-orange-50 text-sm sm:text-base md:text-lg leading-relaxed">
               We work to make your shopping experience easy and convenient.
               Learn more about how your order reaches your doorstep.
             </p>
@@ -161,27 +198,11 @@ const Delivery = () => {
       </section>
 
       {/* Quick Information */}
-      <section className="container mx-auto px-5 -mt-8 relative z-20">
+      <section className="container mx-auto px-4 sm:px-5 -mt-7 relative z-20">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            {
-              icon: <MdAccessTime />,
-              title: "Delivery Time",
-              value: "3-7 Business Days",
-            },
-            {
-              icon: <MdLocationOn />,
-              title: "Delivery Location",
-              value: "Based on Your Address",
-            },
-            {
-              icon: <MdOutlineSupportAgent />,
-              title: "Customer Support",
-              value: "Here to Help You",
-            },
-          ].map((item, index) => (
+          {quickInfo.map((item, index) => (
             <motion.div
-              key={index}
+              key={item.title}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.15 }}
@@ -190,7 +211,8 @@ const Delivery = () => {
               <div className="w-12 h-12 rounded-xl bg-orange-50 text-[#FC8934] flex items-center justify-center text-2xl flex-shrink-0">
                 {item.icon}
               </div>
-              <div>
+
+              <div className="min-w-0">
                 <p className="text-xs text-gray-500">{item.title}</p>
                 <h3 className="font-bold text-gray-800 text-sm mt-1">
                   {item.value}
@@ -202,15 +224,17 @@ const Delivery = () => {
       </section>
 
       {/* Delivery Process */}
-      <section className="container mx-auto px-5 py-16 md:py-20">
+      <section className="container mx-auto px-4 sm:px-5 py-16 md:py-20">
         <div className="text-center mb-12">
-          <span className="text-[#FC8934] font-bold text-sm uppercase tracking-widest">
+          <span className="text-[#FC8934] font-bold text-xs sm:text-sm uppercase tracking-widest">
             HOW IT WORKS
           </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
+
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
             Our Delivery Process
           </h2>
-          <p className="text-gray-500 mt-3 max-w-xl mx-auto">
+
+          <p className="text-gray-500 mt-3 max-w-xl mx-auto text-sm sm:text-base">
             From placing your order to receiving your package, every step matters.
           </p>
         </div>
@@ -223,18 +247,19 @@ const Delivery = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="group bg-white rounded-2xl border border-orange-100 p-7 hover:shadow-xl hover:border-[#FC8934]/40 transition-all"
+              className="group bg-white rounded-2xl border border-orange-100 p-5 sm:p-7 hover:shadow-xl hover:border-[#FC8934]/40 transition-all duration-300"
             >
               <div className="flex justify-between items-start mb-5">
-                <div className="w-14 h-14 bg-orange-50 text-[#FC8934] rounded-2xl flex items-center justify-center text-3xl group-hover:bg-[#FC8934] group-hover:text-white transition-all">
+                <div className="w-14 h-14 bg-orange-50 text-[#FC8934] rounded-2xl flex items-center justify-center text-3xl group-hover:bg-[#FC8934] group-hover:text-white transition-all duration-300">
                   {step.icon}
                 </div>
+
                 <span className="text-3xl font-black text-orange-100">
                   {step.number}
                 </span>
               </div>
 
-              <h3 className="text-xl font-bold text-gray-800 mb-3">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-800 mb-3">
                 {step.title}
               </h3>
 
@@ -251,17 +276,19 @@ const Delivery = () => {
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* FAQ Section */}
       <section className="bg-white py-16 md:py-20">
-        <div className="container mx-auto px-5">
+        <div className="container mx-auto px-4 sm:px-5">
           <div className="text-center mb-12">
-            <span className="text-[#FC8934] font-bold text-sm uppercase tracking-widest">
+            <span className="text-[#FC8934] font-bold text-xs sm:text-sm uppercase tracking-widest">
               NEED HELP?
             </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
+
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 mt-3">
               Frequently Asked Questions
             </h2>
-            <p className="text-gray-500 mt-3">
+
+            <p className="text-gray-500 mt-3 text-sm sm:text-base">
               Find answers to common delivery questions.
             </p>
           </div>
@@ -272,19 +299,26 @@ const Delivery = () => {
                 key={index}
                 elevation={0}
                 disableGutters
-                className="!mb-3 !rounded-xl !border !border-gray-100 before:!hidden hover:!border-orange-200"
-                sx={{ "&:before": { display: "none" } }}
+                className="!mb-3 !rounded-xl !border !border-gray-100 before:!hidden hover:!border-orange-200 transition-colors"
+                sx={{
+                  "&:before": { display: "none" },
+                  "&.Mui-expanded": {
+                    borderColor: "#FC8934",
+                  },
+                }}
               >
                 <AccordionSummary
-                  expandIcon={<MdExpandMore className="text-[#FC8934] text-2xl" />}
-                  className="!px-5 !py-2"
+                  expandIcon={
+                    <MdExpandMore className="text-[#FC8934] text-2xl" />
+                  }
+                  className="!px-4 sm:!px-5 !py-2"
                 >
-                  <h3 className="font-semibold text-gray-800 text-sm md:text-base">
+                  <h3 className="font-semibold text-gray-800 text-sm sm:text-base pr-2">
                     {item.question}
                   </h3>
                 </AccordionSummary>
 
-                <AccordionDetails className="!px-5 !pb-5 !pt-0">
+                <AccordionDetails className="!px-4 sm:!px-5 !pb-5 !pt-0">
                   <p className="text-gray-500 leading-relaxed text-sm">
                     {item.answer}
                   </p>

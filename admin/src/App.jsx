@@ -36,6 +36,7 @@ import ProtectedRoute from "./Components/ProtectedRoute";
 import { fetchDataFromApi } from './utils/api';
 import BannerV2List from './Pages/Banners2/BannerV2List';
 import BannerV3List from './Pages/Banners3/BannerV3List';
+import EditProduct from './Pages/AddProduct/editProduct';
 
 export const MyContext = createContext();
 
@@ -253,6 +254,17 @@ function App() {
         </ProtectedRoute>
       )
     },
+{
+  path: "/product/edit/:id",
+  element: (
+    <ProtectedRoute>
+      <Layout>
+        <EditProduct />
+      </Layout>
+    </ProtectedRoute>
+  )
+},
+
     {
       path: "/product/addRams",
       element: (

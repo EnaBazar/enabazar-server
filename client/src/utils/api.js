@@ -94,15 +94,23 @@ export const editData = async (url,updatedData ) => {
 }
 
 export const deleteData = async (url) => {
-    
-      const params={
-        headers:{
-            'Authorization': `Bearer ${localStorage.getItem('accesstoken') }`,
-                'Content-Type': 'application/json',
-        },
-    }
-    
-    
-    const { res } = await axios.delete(apiUrl +url,params)
-    return res;
-}
+  try {
+    const params = {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("accesstoken")}`,
+        "Content-Type": "application/json",
+      },
+    };
+
+    const response = await axios.delete(apiUrl + url, params);
+
+    return response.data;
+  } catch (error) {
+    console.error("Delete API Error:", error.response?.data || error.message);
+
+    return error.response?.data || {
+      error: true,
+      message: "Unable to delete item",
+    };
+  }
+};

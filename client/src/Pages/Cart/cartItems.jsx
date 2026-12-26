@@ -1,319 +1,251 @@
-import React, { useContext, useState } from 'react'
-import { Link } from 'react-router-dom';
-import { IoCloseSharp } from 'react-icons/io5';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import { GoTriangleDown } from 'react-icons/go';
-import Rating from '@mui/material/Rating';
-import { deleteData, editData, fetchDataFromApi} from '../../utils/api';
-import { MyContext } from '../../App';
-import { MdOutlineDeleteOutline } from 'react-icons/md';
+
+import React, { useContext, useState } from "react";
+import { Link } from "react-router-dom";
+import Rating from "@mui/material/Rating";
+import { MdOutlineDeleteOutline } from "react-icons/md";
+import { HiMinus, HiPlus } from "react-icons/hi2";
+import { deleteData, editData } from "../../utils/api";
+import { MyContext } from "../../App";
 
 const CartItems = (props) => {
-  // Size
-  const [sizeanchorEl, setSizeAnchorEl] = useState(null);
-  const [selectedSize, setSelectedSize] = useState(props.selected);
-    const context = useContext(MyContext);
-  const openSize = Boolean(sizeanchorEl);
+  const context = useContext(MyContext);
+  const item = props?.item;
 
-  const handleClickSize = (event) => {
-    setSizeAnchorEl(event.currentTarget);
-    };
-  const handleCloseSize = (value) => {
-    setSizeAnchorEl(null);
-    if (value !== null) {
-      setSelectedSize(value);
+  const [loading, setLoading] = useState(false);
+  const [selectedQty, setSelectedQty] = useState(
+    Number(item?.quantity || 1)
+  );
 
+  const formatPrice = (amount) =>
+    Number(amount || 0).toLocaleString("en-BD", {
+      maximumFractionDigits: 0,
+    });
+
+  const variantOptions = item?.selectedOptions || {};
+
+  const variantDetails = [
+    ...Object.entries(variantOptions)
+      .filter(([, value]) => value !== undefined && value !== null && value !== "")
+      .map(([key, value]) => ({
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        value,
+      })),
+  ];
+
+  if (variantDetails.length === 0) {
+    if (item?.color) variantDetails.push({ label: "Color", value: item.color });
+    if (item?.weight) variantDetails.push({ label: "Weight", value: item.weight });
+    if (item?.size) variantDetails.push({ label: "Size", value: item.size });
+    if (item?.Ram) variantDetails.push({ label: "RAM", value: item.Ram });
+  }
+
+  const subtotal =
+    Number(item?.subTotal) ||
+    Number(item?.price || 0) * Number(item?.quantity || 1);
+
+  const updateQuantity = async (newQty) => {
+    if (
+      newQty < 1 ||
+      newQty > Number(item?.countInStock || 0) ||
+      loading
+    ) {
+      return;
     }
-  };
 
-  // Qty
-  const [qtyAnchorEl, setQtyAnchorEl] = useState(null);
-      const [selectedQty, setSelectedQty] = useState(props.qty);
-  const openQty = Boolean(qtyAnchorEl);
+    setLoading(true);
 
-  const handleClickQty = (event) => {
-    setQtyAnchorEl(event.currentTarget);
-  };
-  const handleCloseQty = (value) => {
-    setQtyAnchorEl(null);
-    if (value !== null) {
-      setSelectedQty(value);
-      
-      const qtyObj ={
-    _id:props?.item?._id,
-    qty:value,
-    subTotal:props?.item?.price * value,
+    try {
+      const response = await editData("/cart/update-qty", {
+        _id: item?._id,
+        qty: newQty,
+        subTotal: Number(item?.price || 0) * newQty,
+      });
 
+      if (response?.data?.error === false || response?.error === false) {
+        setSelectedQty(newQty);
+        context?.getCartItems();
+      } else {
+        context?.openAlertBox("error", response?.data?.message || response?.message || "Unable to update quantity");
       }
-      
-        editData("/cart/update-qty",qtyObj).then((res)=>{
-    if(res?.data?.error===false){
-       context.openAlertBox("success", "Update Qty Item");
-       context?.getCartItems() ;     
-    }
-  })
+    } catch (error) {
+      context?.openAlertBox("error", "Unable to update quantity");
+    } finally {
+      setLoading(false);
     }
   };
-   
-   const removeItem = (id) =>{
-          deleteData(`/cart/delete-cart-item/${id}`).then((res)=>{   
-              context.openAlertBox("success", "Remove Cart Item");      
-                context?.getCartItems();
-                })
-   }
-   
-  const updateCart=(selectedVal,qty, field)=>{
-    handleCloseSize(selectedVal)
-    
 
-  const cartObj ={
-    _id:props?.item?._id,
-    qty:qty,
-    subTotal:props?.item?.price * qty,
-    size:props?.item?.size!=="" ? selectedVal : '',
-     weight:props?.item?.weight!=="" ? selectedVal : '',
-      Ram:props?.item?.Ram!=="" ? selectedVal : '',
-  }
-  
-  // If Product Size A vailable
-if(field === "size"){
-fetchDataFromApi(`/product/${props?.item?.productId}`).then((res)=> {
+  const removeItem = async () => {
+    if (!item?._id || loading) return;
 
-  const product = res?.products;
+    setLoading(true);
 
-    const item = product?.size?.filter(
-    (size) => size?.includes(selectedVal)
-  );
-  if (item?.length !== 0) {
-     editData("/cart/update-qty",cartObj).then((res)=>{
-    if(res?.data?.error===false){
-       context.openAlertBox("success", "Update Cart Item");
-       context?.getCartItems() ;     
+    try {
+      const response = await deleteData(
+        `/cart/delete-cart-item/${item._id}`
+      );
+
+      if (response?.error === false || response?.success === true) {
+        context?.openAlertBox("success", "Cart item removed");
+        context?.getCartItems();
+      } else {
+        context?.openAlertBox("error", "Unable to remove item");
+      }
+    } finally {
+      setLoading(false);
     }
-  })
-  }else{  
- context.openAlertBox("error",  `Sorry This Product Size ${selectedVal} Not avilable!`);
-  }
-})
-  }
-
- 
-  // If Product Weight A vailable
-
-if(field === "weight"){
-fetchDataFromApi(`/product/${props?.item?.productId}`).then((res)=> {
-
-  const product = res?.products;
-  console.log(product)
-
-
-    const item = product?.productWeight?.filter(
-    (weight) => weight?.includes(selectedVal)
-  );
-
-  if (item?.length !== 0) {
-     editData("/cart/update-qty",cartObj).then((res)=>{
-    if(res?.data?.error===false){
-       context.openAlertBox("success", "Update Cart Item");
-       context?.getCartItems() ;     
-    }
-  })
-  }else{
-      context.openAlertBox("error",  `Sorry This Product Weight ${selectedVal} Not avilable!`);
-  }
-})
-  }
-
-// If Product Rams A vailable
-
-if(field === "ram"){
-fetchDataFromApi(`/product/${props?.item?.productId}`).then((res)=> {
-
-  const product = res?.products;
-  console.log(product)
-
-
-    const item = product?.productRam?.filter(
-    (ram) => ram?.includes(selectedVal)
-  );
-
-  if (item?.length !== 0) {
-     editData("/cart/update-qty",cartObj).then((res)=>{
-    if(res?.data?.error===false){
-       context.openAlertBox("success", "Update Rams Item");
-       context?.getCartItems() ;     
-    }
-  })
-  }else{
-      context.openAlertBox("error", `Sorry This Product Rams ${selectedVal} Not avilable!`);
-  }
-})
-  }
-  }
-
+  };
 
   return (
-  <div className="cartItem w-full p-3 flex flex-col md:flex-row items-start md:items-center gap-4 pb-5 border-b border-[rgba(0,0,0,0.2)]">
-  {/* Image */}
-  <div className="img w-full md:w-[15%] rounded-md overflow-hidden">
-    <Link to={`/product/${props?.item?.productId}`} className="group block">
-      <img
-        src={props?.item?.image}
-        alt={props?.item?.productTitle}
-        className="w-full h-auto object-cover group-hover:scale-105 transition-all"
-      />
-    </Link>
-  </div>
+    <div className="group relative flex flex-col sm:flex-row gap-4 p-4 md:p-5 border-b border-gray-100 hover:bg-orange-50/30 transition-all duration-300">
 
-  {/* Info */}
-  <div className="info w-full md:w-[85%] relative">
-    {/* Delete button */}
-    <MdOutlineDeleteOutline
-      className="cursor-pointer absolute top-2 right-2 text-[22px] link transition-all"
-      onClick={() => removeItem(props?.item?._id)}
-    />
+      {/* Product Image */}
+      <Link
+        to={`/product/${item?.productId}`}
+        className="relative w-full sm:w-[125px] h-[180px] sm:h-[125px] shrink-0 bg-gray-50 rounded-xl overflow-hidden flex items-center justify-center"
+      >
+        <img
+          src={item?.image}
+          alt={item?.productTitle || "Product"}
+          className="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300"
+        />
 
-    {/* Brand */}
-    <span className="text-[12px] font-[600] bg-sky-600 text-white rounded-md px-2 py-1 inline-block mt-2 md:mt-0">
-      {props?.item?.brand}
-    </span>
-
-    {/* Title */}
-    <h3 className="link text-[15px] !mb-2 !mt-2 md:mt-1">
-      <Link to={`/product/${props?.item?.productId}`} className="link">
-        {props?.item?.productTitle}
+        {Number(item?.discount) > 0 && (
+          <span className="absolute top-2 left-2 bg-[#FC8934] text-white text-[10px] font-bold px-2 py-1 rounded-md">
+            {item.discount}% OFF
+          </span>
+        )}
       </Link>
-    </h3>
 
-    {/* Rating */}
-    <Rating name="size-small" value={props?.item?.rating}
-     size="small" readOnly />
+      {/* Product Details */}
+      <div className="flex-1 min-w-0">
 
-    {/* Size / Ram / Weight / Qty Selectors */}
-    <div className="flex flex-wrap items-center gap-3 !mt-3">
-      {/* Size Selector */}
-      {props?.item?.size !== "" && props?.productSizeData?.length !== 0 && (
-        <div className="relative">
-          <span
-            className="flex items-center justify-center bg-[#f1f1f1] text-[11px] font-[600] p-1 rounded-md px-2 cursor-pointer"
-            onClick={handleClickSize}
-          >
-            Size: {selectedSize} <GoTriangleDown />
+        {/* Brand and Delete */}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-[#FC8934] bg-orange-50 px-3 py-1 rounded-full">
+            {item?.brand || "InaBazar"}
           </span>
-          <Menu
-            id="size-menu"
-            anchorEl={sizeanchorEl}
-            open={openSize}
-            onClose={() => handleCloseSize(null)}
-          >
-            {props?.productSizeData?.map((item, index) => (
-              <MenuItem
-                key={index}
-                className={`${item?.name === selectedSize && "selected"} font-bold text-[12px]`}
-                onClick={() => updateCart(item?.name, props?.item?.quantity, "size")}
-              >
-                {item?.name}
-              </MenuItem>
-            ))}
-          </Menu>
-        </div>
-      )}
 
-      {/* Ram Selector */}
-      {props?.item?.Ram !== "" && props?.productRamsData?.length !== 0 && (
-        <div className="relative">
-          <span
-            className="flex items-center justify-center bg-[#f1f1f1] text-[11px] font-[600] p-1 rounded-md px-2 cursor-pointer"
-            onClick={handleClickSize}
+          <button
+            type="button"
+            onClick={removeItem}
+            disabled={loading}
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50"
+            title="Remove item"
           >
-            Ram: {selectedSize} <GoTriangleDown />
-          </span>
-          <Menu
-            id="ram-menu"
-            anchorEl={sizeanchorEl}
-            open={openSize}
-            onClose={() => handleCloseSize(null)}
-          >
-            {props?.productRamsData?.map((item, index) => (
-              <MenuItem
-                key={index}
-                className={`${item?.name === selectedSize && "selected"} font-bold text-[12px]`}
-                onClick={() => updateCart(item?.name, props?.item?.quantity, "ram")}
-              >
-                {item?.name}
-              </MenuItem>
-            ))}
-          </Menu>
+            <MdOutlineDeleteOutline className="text-xl" />
+          </button>
         </div>
-      )}
 
-      {/* Weight Selector */}
-      {props?.item?.weight !== "" && props?.productWeightData?.length !== 0 && (
-        <div className="relative">
-          <span
-            className="flex items-center justify-center bg-[#f1f1f1] text-[11px] font-[600] p-1 rounded-md px-2 cursor-pointer"
-            onClick={handleClickSize}
-          >
-            Weight: {selectedSize} <GoTriangleDown />
-          </span>
-          <Menu
-            id="weight-menu"
-            anchorEl={sizeanchorEl}
-            open={openSize}
-            onClose={() => handleCloseSize(null)}
-          >
-            {props?.productWeightData?.map((item, index) => (
-              <MenuItem
-                key={index}
-                className={`${item?.name === selectedSize && "selected"} font-bold text-[12px]`}
-                onClick={() => updateCart(item?.name, props?.item?.quantity, "weight")}
-              >
-                {item?.name}
-              </MenuItem>
-            ))}
-          </Menu>
-        </div>
-      )}
-
-      {/* Qty Selector */}
-      <div className="relative">
-        <span
-          className="flex items-center justify-center bg-[#f1f1f1] text-[11px] font-[600] p-1 rounded-md px-2 cursor-pointer"
-          onClick={handleClickQty}
+        {/* Title */}
+        <Link
+          to={`/product/${item?.productId}`}
+          className="block text-[15px] md:text-base font-bold text-gray-800 hover:text-[#FC8934] mt-2 line-clamp-2"
         >
-          Qty: {selectedQty} <GoTriangleDown />
-        </span>
-        <Menu
-          id="Qty-menu"
-          anchorEl={qtyAnchorEl}
-          open={openQty}
-          onClose={() => handleCloseQty(null)}
-        >
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((num) => (
-            <MenuItem key={num} onClick={() => handleCloseQty(String(num))}>
-              {num}
-            </MenuItem>
-          ))}
-        </Menu>
+          {item?.productTitle}
+        </Link>
+
+        {/* Rating */}
+        <div className="mt-1">
+          <Rating
+            value={Number(item?.rating || 0)}
+            size="small"
+            readOnly
+            precision={0.5}
+          />
+        </div>
+
+        {/* Variant Details */}
+        {variantDetails.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {variantDetails.map((variant, index) => (
+              <span
+                key={`${variant.label}-${index}`}
+                className="text-[11px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 rounded-lg px-3 py-1.5"
+              >
+                {variant.label}: {variant.value}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Quantity and Price */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mt-4">
+
+          {/* Quantity */}
+          <div>
+            <p className="text-[11px] font-semibold text-gray-400 mb-2 uppercase tracking-wide">
+              Quantity
+            </p>
+
+            <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden h-9">
+
+              <button
+                type="button"
+                disabled={selectedQty <= 1 || loading}
+                onClick={() => updateQuantity(selectedQty - 1)}
+                className="w-9 h-full flex items-center justify-center text-gray-600 hover:bg-orange-50 hover:text-[#FC8934] disabled:opacity-30"
+              >
+                <HiMinus />
+              </button>
+
+              <span className="w-10 text-center text-sm font-bold text-gray-800">
+                {selectedQty}
+              </span>
+
+              <button
+                type="button"
+                disabled={
+                  selectedQty >= Number(item?.countInStock || 0) ||
+                  loading
+                }
+                onClick={() => updateQuantity(selectedQty + 1)}
+                className="w-9 h-full flex items-center justify-center text-gray-600 hover:bg-orange-50 hover:text-[#FC8934] disabled:opacity-30"
+              >
+                <HiPlus />
+              </button>
+
+            </div>
+          </div>
+
+          {/* Price */}
+          <div className="text-right">
+            <p className="text-[11px] text-gray-400 mb-1">
+              Unit Price
+            </p>
+
+            <div className="flex items-center justify-end gap-2 flex-wrap">
+              <span className="text-sm font-bold text-gray-800">
+                ৳{formatPrice(item?.price)}
+              </span>
+
+              {Number(item?.oldprice) > Number(item?.price) && (
+                <span className="text-xs text-gray-400 line-through">
+                  ৳{formatPrice(item?.oldprice)}
+                </span>
+              )}
+            </div>
+
+            <p className="text-[11px] text-gray-400 mt-2">
+              Subtotal
+            </p>
+
+            <p className="text-lg font-extrabold text-[#FC8934]">
+              ৳{formatPrice(
+                Number(item?.price || 0) * selectedQty
+              )}
+            </p>
+          </div>
+
+        </div>
+
+        {Number(item?.countInStock) <= 5 && (
+          <p className="text-[11px] text-orange-600 mt-3">
+            Only {item?.countInStock || 0} items available
+          </p>
+        )}
+
       </div>
     </div>
-
-    {/* Prices */}
-    <div className="flex flex-wrap items-center gap-3 !mt-4">
-      <span className="Price text-black text-[14px] font-[600]">
-        &#2547; {props?.item?.price}
-      </span>
-      <span className="oldPrice line-through text-gray-500 text-[14px] font-[500]">
-        &#2547; {props?.item?.oldprice}
-      </span>
-      <span className="Price text-pink-700 text-[14px] font-[600]">
-        {props?.item?.discount}% OFF
-      </span>
-    </div>
-  </div>
-</div>
-
   );
 };
 

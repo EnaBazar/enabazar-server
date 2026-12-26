@@ -10,6 +10,7 @@ import { AiOutlineYoutube } from "react-icons/ai";
 import {
   MdOutlineLocationOn,
   MdOutlineMail,
+   MdCheckCircle ,
   MdOutlinePhone,
   MdArrowForward,
 } from "react-icons/md";
@@ -83,20 +84,21 @@ const Footer = () => {
   return (
     <>
     
-<footer className="relative z-10 mt-14 bg-white">
+
+<footer className="relative z-10 mt-14 overflow-hidden bg-white">
 
   {/* Service Benefits */}
-  <section className="relative overflow-hidden border-y border-orange-100 bg-gradient-to-b from-[#fffaf6] to-white">
-    <div className="container mx-auto px-4 py-7 lg:py-9">
+  <section className="relative border-y border-orange-100/80 bg-gradient-to-br from-[#fff9f4] via-white to-[#fff5ed]">
+    <div className="container mx-auto px-4 py-8 lg:py-10">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-0">
         {features.map(({ icon: Icon, title, desc }, index) => (
           <div
             key={title}
-            className={`group flex items-center gap-4 rounded-xl p-4 transition-all duration-300 hover:bg-white hover:shadow-[0_8px_30px_rgba(244,123,42,0.09)] lg:rounded-none lg:px-5 ${
+            className={`group flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-[0_12px_35px_rgba(244,123,42,0.10)] lg:rounded-none lg:px-5 ${
               index !== 0 ? "lg:border-l lg:border-orange-100" : ""
             }`}
           >
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[28px] text-[#F47B2A] shadow-sm ring-1 ring-orange-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-[#F47B2A] group-hover:text-white group-hover:shadow-lg">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[27px] text-[#F47B2A] shadow-sm ring-1 ring-orange-100 transition-all duration-300 group-hover:bg-[#F47B2A] group-hover:text-white group-hover:shadow-lg">
               <Icon />
             </span>
 
@@ -115,20 +117,23 @@ const Footer = () => {
   </section>
 
   {/* Main Footer */}
-  <section className="relative overflow-hidden bg-white py-14 md:py-16">
-    <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-orange-50/70 blur-3xl" />
-    <div className="pointer-events-none absolute -bottom-32 -left-32 h-72 w-72 rounded-full bg-orange-50/50 blur-3xl" />
+  <section className="relative overflow-hidden bg-white py-14 md:py-20">
+
+    <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-orange-100/40 blur-3xl" />
+    <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-orange-50 blur-3xl" />
 
     <div className="container relative mx-auto px-4">
-      <div className="grid grid-cols-1 gap-11 sm:grid-cols-2 lg:grid-cols-12 lg:gap-9">
+
+      <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-9">
 
         {/* Brand */}
         <div className="lg:col-span-4">
+
           <Link to="/" className="inline-flex items-center">
             <img
               src="/logo.png"
               alt="InaBazar"
-              className="h-12 w-auto object-contain"
+              className="h-14 w-auto object-contain"
             />
           </Link>
 
@@ -137,12 +142,12 @@ const Footer = () => {
             প্রতিশ্রুতিবদ্ধ। প্রয়োজনীয় পণ্য কিনুন নিশ্চিন্তে, ঘরে বসেই।
           </p>
 
-          <div className="mt-6">
-            <h4 className="mb-3 text-xs font-extrabold uppercase tracking-[2px] text-gray-800">
+          <div className="mt-7">
+            <h4 className="mb-4 text-xs font-extrabold uppercase tracking-[2px] text-gray-800">
               Follow Us
             </h4>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               {socials.map(({ label, icon: Icon, href }) => (
                 <a
                   key={label}
@@ -150,22 +155,24 @@ const Footer = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#F47B2A] hover:bg-[#F47B2A] hover:text-white hover:shadow-md"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-100 bg-white text-gray-600 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F47B2A] hover:bg-[#F47B2A] hover:text-white hover:shadow-lg hover:shadow-orange-200"
                 >
-                  <Icon className="text-base" />
+                  <Icon className="text-lg" />
                 </a>
               ))}
             </div>
           </div>
+
         </div>
 
         {/* Quick Links */}
         <div className="lg:col-span-2">
-          <div className="mb-6">
+
+          <div className="mb-7">
             <h3 className="text-base font-extrabold text-gray-900">
               কুইক লিংক
             </h3>
-            <div className="mt-3 h-1 w-10 rounded-full bg-[#F47B2A]" />
+            <div className="mt-3 h-1 w-11 rounded-full bg-gradient-to-r from-[#F47B2A] to-orange-200" />
           </div>
 
           <ul className="space-y-4">
@@ -173,9 +180,9 @@ const Footer = () => {
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="group flex items-center gap-2 text-sm text-gray-500 transition-all duration-200 hover:translate-x-1 hover:text-[#F47B2A]"
+                  className="group flex items-center gap-2 text-sm text-gray-500 transition-all duration-300 hover:translate-x-1.5 hover:text-[#F47B2A]"
                 >
-                  <span className="text-[#F47B2A] opacity-60 transition group-hover:opacity-100">
+                  <span className="text-[#F47B2A] transition-transform duration-300 group-hover:translate-x-1">
                     ›
                   </span>
                   {item.label}
@@ -183,26 +190,28 @@ const Footer = () => {
               </li>
             ))}
           </ul>
+
         </div>
 
         {/* Contact */}
         <div className="lg:col-span-3">
-          <div className="mb-6">
+
+          <div className="mb-7">
             <h3 className="text-base font-extrabold text-gray-900">
               যোগাযোগের তথ্য
             </h3>
-            <div className="mt-3 h-1 w-10 rounded-full bg-[#F47B2A]" />
+            <div className="mt-3 h-1 w-11 rounded-full bg-gradient-to-r from-[#F47B2A] to-orange-200" />
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-6">
 
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A]">
+            <div className="group flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition-all duration-300 group-hover:bg-[#F47B2A] group-hover:text-white">
                 <MdOutlineLocationOn />
               </span>
               <div>
                 <p className="text-xs font-bold text-gray-800">আমাদের ঠিকানা</p>
-                <p className="mt-1 text-sm leading-6 text-gray-500">
+                <p className="mt-1.5 text-sm leading-6 text-gray-500">
                   Islampur Road, Feni-3900, Bangladesh
                 </p>
               </div>
@@ -212,12 +221,12 @@ const Footer = () => {
               href="mailto:ikhalil7446@gmail.com"
               className="group flex items-center gap-3"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition group-hover:bg-[#F47B2A] group-hover:text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition-all duration-300 group-hover:bg-[#F47B2A] group-hover:text-white">
                 <MdOutlineMail />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-gray-800">ইমেইল</p>
-                <p className="mt-1 break-all text-sm text-gray-500 transition group-hover:text-[#F47B2A]">
+                <p className="mt-1.5 break-all text-sm text-gray-500 transition-colors group-hover:text-[#F47B2A]">
                   ikhalil7446@gmail.com
                 </p>
               </div>
@@ -227,12 +236,12 @@ const Footer = () => {
               href="tel:+8801674847446"
               className="group flex items-center gap-3"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition group-hover:bg-[#F47B2A] group-hover:text-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl text-[#F47B2A] transition-all duration-300 group-hover:bg-[#F47B2A] group-hover:text-white">
                 <MdOutlinePhone />
               </span>
               <div>
                 <p className="text-xs font-bold text-gray-800">ফোন</p>
-                <p className="mt-1 text-sm text-gray-500 transition group-hover:text-[#F47B2A]">
+                <p className="mt-1.5 text-sm text-gray-500 transition-colors group-hover:text-[#F47B2A]">
                   +880 167-4847446
                 </p>
               </div>
@@ -241,49 +250,55 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Customer Support Card */}
+        {/* Customer Support */}
         <div className="lg:col-span-3">
-          <div className="relative h-full overflow-hidden rounded-2xl border border-orange-100 bg-gradient-to-br from-[#fff8f1] via-[#fff3e9] to-[#ffeadb] p-6">
-            <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/50" />
-            <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-orange-100/50" />
+
+          <div className="group relative h-full overflow-hidden rounded-3xl border border-orange-100 bg-gradient-to-br from-[#fff8f1] via-[#fff1e5] to-[#ffe8d5] p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-100">
+
+            <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/60 transition-transform duration-700 group-hover:scale-125" />
+            <div className="pointer-events-none absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-orange-200/30" />
 
             <div className="relative">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-[#F47B2A] shadow-sm">
+
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-[#F47B2A] shadow-md">
                 <IoChatboxOutline />
               </span>
 
-              <span className="mt-5 inline-block rounded-full bg-white/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#E96F20]">
+              <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white/80 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E96F20]">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
                 Customer Support
               </span>
 
-              <h3 className="mt-3 text-xl font-extrabold leading-8 text-gray-900">
+              <h3 className="mt-4 text-xl font-extrabold leading-8 text-gray-900">
                 আমরা সাহায্য করতে প্রস্তুত
               </h3>
 
-              <p className="mt-2 text-sm leading-7 text-gray-600">
+              <p className="mt-3 text-sm leading-7 text-gray-600">
                 অর্ডার, ডেলিভারি বা পণ্য সম্পর্কে জানতে আমাদের সাথে কথা বলুন।
               </p>
 
               <a
                 href="tel:+8801674847446"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F47B2A] px-5 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition-all duration-300 hover:-translate-y-1 hover:bg-[#e96d1d] hover:shadow-lg"
+                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F47B2A] to-[#ed701f] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-300"
               >
                 এখনই যোগাযোগ করুন
                 <MdArrowForward />
               </a>
+
             </div>
           </div>
         </div>
 
       </div>
 
-      {/* Payment & Trust Section */}
-      <div className="mt-14 flex flex-col items-center justify-between gap-5 rounded-2xl border border-gray-100 bg-[#fdfcfb] px-5 py-5 md:flex-row md:px-7">
+      {/* Payment & Trust */}
+      <div className="mt-16 grid grid-cols-1 gap-4 rounded-3xl border border-gray-100 bg-gradient-to-r from-[#fffaf6] via-white to-[#fff8f2] p-5 md:grid-cols-2 md:items-center md:px-8 md:py-6">
 
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-xl text-green-600">
-            ✓
+        <div className="flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-50 text-2xl text-green-600">
+            <MdCheckCircle />
           </span>
+
           <div>
             <p className="text-sm font-extrabold text-gray-800">
               নিরাপদ কেনাকাটা
@@ -294,11 +309,12 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4 md:justify-end">
           <span className="text-xs font-bold text-gray-500">
             পেমেন্ট পদ্ধতি
           </span>
-          <div className="flex h-12 items-center rounded-xl border border-gray-100 bg-white px-4 shadow-sm">
+
+          <div className="flex h-12 items-center rounded-xl border border-gray-100 bg-white px-5 shadow-sm transition-all duration-300 hover:shadow-md">
             <img
               src="/src/assets/Images/FooterCardPic/Bikash.png"
               alt="bKash payment"
@@ -308,23 +324,27 @@ const Footer = () => {
         </div>
 
       </div>
+
     </div>
   </section>
 
   {/* Copyright */}
-  <section className="border-t border-gray-100 bg-[#faf9f7] py-5">
+  <section className="border-t border-orange-100 bg-[#fffaf6] py-5">
     <div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 text-center sm:flex-row sm:text-left">
+
       <p className="m-0 text-xs leading-6 text-gray-500">
         © {new Date().getFullYear()} InaBazar.com. সর্বস্বত্ব সংরক্ষিত।
       </p>
 
-      <p className="m-0 text-xs text-gray-500">
-        আপনার প্রতিদিনের কেনাকাটার সঙ্গী ❤️
+      <p className="m-0 text-xs font-medium text-gray-500">
+        আপনার প্রতিদিনের কেনাকাটার সঙ্গী <span className="text-red-500">♥</span>
       </p>
+
     </div>
   </section>
 
 </footer>
+
 
 
        {/*Cart panel*/}

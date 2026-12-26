@@ -17,23 +17,25 @@ const CartPanel = (props) => {
   const cartItems = props?.data || context?.cartData || [];
 
   const removeItem = (id) => {
-    deleteData(`/cart/delete-cart-item/${id}`).then((res) => {
-      if (res?.error === false || res?.success === true) {
-        context?.openAlertBox("success", "Cart item removed");
-        context?.getCartItems();
-      } else {
-        context?.openAlertBox("error", "Unable to remove item");
-      }
-    }).catch(() => {
-      context?.openAlertBox("error", "Something went wrong");
-    });
-  };
+    if (!id) return;
 
-  const totalAmount = cartItems.reduce(
-    (total, item) =>
-      total + Number(item?.price || 0) * Number(item?.quantity || 0),
-    0
-  );
+    deleteData(`/cart/delete-cart-item/${id}`)
+      .then((res) => {
+if (
+  res?.error === false ||
+  res?.success === true ||
+  res?.message === "Cart item deleted"
+) {
+          context?.openAlertBox("success", "Cart item removed");
+          context?.getCartItems();
+        } else {
+          context?.openAlertBox("error", "Unable to remove item");
+        }
+      })
+      .catch(() => {
+        context?.openAlertBox("error", "Something went wrong");
+      });
+  };
 
   const formatPrice = (amount) =>
     Number(amount || 0).toLocaleString("en-BD", {
@@ -41,6 +43,38 @@ const CartPanel = (props) => {
       currency: "BDT",
       maximumFractionDigits: 0,
     });
+
+  const getVariantText = (item) => {
+    const options = item?.selectedOptions || {};
+
+    const variantDetails = Object.entries(options)
+      .filter(([, value]) => value !== undefined && value !== null && value !== "")
+      .map(([key, value]) => {
+        const label = key.charAt(0).toUpperCase() + key.slice(1);
+        return `${label}: ${value}`;
+      });
+
+    if (variantDetails.length > 0) {
+      return variantDetails.join(" | ");
+    }
+
+    return [
+      item?.color && `Color: ${item.color}`,
+      item?.weight && `Weight: ${item.weight}`,
+      item?.size && `Size: ${item.size}`,
+      item?.Ram && `RAM: ${item.Ram}`,
+    ]
+      .filter(Boolean)
+      .join(" | ");
+  };
+
+  const totalAmount = cartItems.reduce(
+    (total, item) =>
+      total +
+      (Number(item?.subTotal) ||
+        Number(item?.price || 0) * Number(item?.quantity || 0)),
+    0
+  );
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
@@ -96,52 +130,70 @@ const CartPanel = (props) => {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {cartItems.map((item, index) => (
-              <div
-                key={item?._id || index}
-                className="flex gap-4 p-3 rounded-xl border border-gray-100 hover:border-orange-200 hover:shadow-sm transition"
-              >
-                <Link
-                  to={`/product/${item?.productId}`}
-                  onClick={() => context?.setOpenCartPanel(false)}
-                  className="w-24 h-24 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden"
-                >
-                  <img
-                    src={item?.image}
-                    alt={item?.productTitle || "Product"}
-                    className="w-full h-full object-contain hover:scale-105 transition-transform"
-                  />
-                </Link>
+            {cartItems.map((item, index) => {
+              const variantText = getVariantText(item);
 
-                <div className="flex-1 min-w-0">
+              const itemSubtotal =
+                Number(item?.subTotal) ||
+                Number(item?.price || 0) * Number(item?.quantity || 0);
+
+              return (
+                <div
+                  key={item?._id || `${item?.productId}-${item?.variantId || index}`}
+                  className="flex gap-4 p-3 rounded-xl border border-gray-100 hover:border-orange-200 hover:shadow-sm transition"
+                >
                   <Link
                     to={`/product/${item?.productId}`}
                     onClick={() => context?.setOpenCartPanel(false)}
-                    className="text-sm font-semibold text-gray-800 hover:text-[#FC8934] line-clamp-2"
+                    className="w-24 h-24 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden"
                   >
-                    {item?.productTitle}
+                    <img
+                      src={item?.image}
+                      alt={item?.productTitle || "Product"}
+                      className="w-full h-full object-contain hover:scale-105 transition-transform"
+                    />
                   </Link>
 
-                  <p className="text-xs text-gray-500 mt-2">
-                    Quantity: {item?.quantity}
-                  </p>
-
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-base font-bold text-[#FC8934]">
-                      {formatPrice(item?.subTotal)}
-                    </span>
-
-                    <button
-                      onClick={() => removeItem(item?._id)}
-                      className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition"
-                      title="Remove item"
+                  <div className="flex-1 min-w-0">
+                    <Link
+                      to={`/product/${item?.productId}`}
+                      onClick={() => context?.setOpenCartPanel(false)}
+                      className="text-sm font-semibold text-gray-800 hover:text-[#FC8934] line-clamp-2"
                     >
-                      <MdOutlineDeleteOutline className="text-xl text-red-500" />
-                    </button>
+                      {item?.productTitle}
+                    </Link>
+
+                    {variantText && (
+                      <p className="text-xs text-orange-600 mt-2 break-words">
+                        {variantText}
+                      </p>
+                    )}
+
+                    <p className="text-xs text-gray-500 mt-2">
+                      Price: {formatPrice(item?.price)}
+                    </p>
+
+                    <p className="text-xs text-gray-500 mt-1">
+                      Quantity: {item?.quantity}
+                    </p>
+
+                    <div className="flex items-center justify-between mt-3">
+                      <span className="text-base font-bold text-[#FC8934]">
+                        {formatPrice(itemSubtotal)}
+                      </span>
+
+                      <button
+                        onClick={() => removeItem(item?._id)}
+                        className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition"
+                        title="Remove item"
+                      >
+                        <MdOutlineDeleteOutline className="text-xl text-red-500" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

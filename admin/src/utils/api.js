@@ -95,25 +95,46 @@ export const uploadImages = async (url, formData) => {
 
 //Edite Data
 
-export const editData = async (url,updatedData ) => {
-    
-    const params={
-        headers:{
-            'Authorization': `Bearer ${localStorage.getItem('accesstoken') }`,
-                'Content-Type': 'application/json',
+
+// Edit Data
+export const editData = async (url, updatedData) => {
+  try {
+    const token = localStorage.getItem("accesstoken");
+
+    const response = await axios.put(
+      apiUrl + url,
+      updatedData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
-    }
-    
-    var response;
-  await axios.put(apiUrl + url,updatedData,params).then((res)=>{
-      
-    console.log(res)
-   response=res;
-  })
-  return response;
-   
-    
-}
+      }
+    );
+
+    console.log("EDIT API SUCCESS:", response.data);
+
+    return response.data;
+
+  } catch (error) {
+    console.error(
+      "EDIT API ERROR:",
+      error.response?.data || error.message
+    );
+
+    return {
+      success: false,
+      error: true,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        "Product Update Failed",
+      status: error.response?.status,
+      details: error.response?.data,
+    };
+  }
+};
+
 
 
 

@@ -1,5 +1,5 @@
 
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Radio from "@mui/material/Radio";
@@ -29,29 +29,33 @@ const CheckOut = () => {
 
   const [selectedAddress, setSelectedAddress] = useState("");
   const [selecteddelivery, setSelecteddelivery] = useState(0);
-  const [subTotalAmount, setSubTotalAmount] = useState(0);
   const [loading, setLoading] = useState(false);
 
   const addresses = context?.userData?.address_details || [];
   const cartItems = context?.cartData || [];
 
+  // Calculate subtotal from cart data
+  const subTotalAmount = useMemo(() => {
+    return cartItems.reduce((sum, item) => {
+      const itemSubtotal =
+        Number(item?.subTotal) ||
+        Number(item?.price || 0) * Number(item?.quantity || 0);
+
+      return sum + itemSubtotal;
+    }, 0);
+  }, [cartItems]);
+
   const totalAmount =
-    Number(subTotalAmount || 0) + Number(selecteddelivery || 0);
+    Number(subTotalAmount) + Number(selecteddelivery || 0);
+
+  const totalQuantity = cartItems.reduce(
+    (sum, item) => sum + Number(item?.quantity || 0),
+    0
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  // Calculate subtotal
-  useEffect(() => {
-    const total = cartItems.reduce(
-      (sum, item) =>
-        sum + Number(item?.price || 0) * Number(item?.quantity || 0),
-      0
-    );
-
-    setSubTotalAmount(total);
-  }, [context?.cartData]);
 
   // Default delivery address
   useEffect(() => {
@@ -61,7 +65,7 @@ const CheckOut = () => {
       setSelectedAddress(address?._id || "");
       setSelecteddelivery(Number(address?.deliverylocation || 0));
     }
-  }, [context?.userData, selectedAddress]);
+  }, [addresses, selectedAddress]);
 
   const formatPrice = (amount) =>
     Number(amount || 0).toLocaleString("en-BD");
@@ -81,20 +85,35 @@ const CheckOut = () => {
 
   // Remove address
   const removeAddress = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this address?"
+    );
+
+    if (!confirmed) return;
+
     try {
-      await deleteData(`/address/${id}`);
+      const res = await deleteData(`/address/${id}`);
+
+      if (res?.error === true) {
+        context?.openAlertBox(
+          "error",
+          res?.message || "Unable to remove address"
+        );
+        return;
+      }
 
       context?.openAlertBox("success", "Address removed successfully");
 
       window.location.reload();
     } catch (error) {
+      console.error("Address delete error:", error);
       context?.openAlertBox("error", "Unable to remove address");
     }
   };
 
   // Select address
-  const handleChange = async (address, index) => {
-    setSelectedAddress(address?._id);
+  const handleChange = async (address) => {
+    setSelectedAddress(address?._id || "");
     setSelecteddelivery(Number(address?.deliverylocation || 0));
 
     try {
@@ -123,7 +142,10 @@ const CheckOut = () => {
     }
 
     if (!addresses.length || !selectedAddress) {
-      context?.openAlertBox("error", "Please select a delivery address!");
+      context?.openAlertBox(
+        "error",
+        "Please select a delivery address!"
+      );
       return;
     }
 
@@ -174,13 +196,13 @@ const CheckOut = () => {
       }
 
       context?.setCartData([]);
+
       context?.openAlertBox(
         "success",
         res?.message || "Order placed successfully!"
       );
 
-      // Send SMS through existing backend API
-      // SMS failure should not cancel a successfully created order
+      // Send SMS - SMS failure will not cancel the order
       try {
         await postData("/sms/order-confirm", {
           mobile: user?.mobile,
@@ -213,7 +235,6 @@ const CheckOut = () => {
 
   return (
     <section className="min-h-screen bg-[#f8f8f8] py-8 md:py-12">
-
       <div className="container mx-auto w-[94%] max-w-[1250px]">
 
         {/* Page Heading */}
@@ -227,7 +248,6 @@ const CheckOut = () => {
               <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
                 Checkout
               </h1>
-
               <p className="text-sm text-gray-500 mt-1">
                 Complete your order securely
               </p>
@@ -235,7 +255,7 @@ const CheckOut = () => {
           </div>
 
           {/* Checkout Steps */}
-          <div className="flex items-center gap-3 mt-6 text-sm !mb-4">
+          <div className="flex items-center gap-3 mt-6 text-xs sm:text-sm flex-wrap !mb-4">
             <span className="text-[#FC8934] font-semibold">
               01. Delivery Address
             </span>
@@ -261,8 +281,7 @@ const CheckOut = () => {
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-7">
 
-              <div className="flex items-center justify-between gap-3 flex-wrap !mb-4">
-
+              <div className="flex items-center justify-between gap-3 flex-wrap !mb-5">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
                     <MdLocationOn className="text-[#FC8934] text-2xl" />
@@ -272,7 +291,6 @@ const CheckOut = () => {
                     <h2 className="text-lg font-bold text-gray-800">
                       Delivery Address
                     </h2>
-
                     <p className="text-xs text-gray-500">
                       Select where you want your order delivered
                     </p>
@@ -292,7 +310,6 @@ const CheckOut = () => {
               {/* Address List */}
               {addresses.length > 0 ? (
                 <div className="flex flex-col gap-4">
-
                   {addresses.map((address, index) => {
                     const isSelected =
                       selectedAddress === address?._id;
@@ -300,17 +317,16 @@ const CheckOut = () => {
                     return (
                       <div
                         key={address?._id || index}
-                        onClick={() => handleChange(address, index)}
+                        onClick={() => handleChange(address)}
                         className={`relative flex gap-3 p-4 md:p-5 rounded-xl border-2 cursor-pointer transition-all ${
                           isSelected
                             ? "border-[#FC8934] bg-orange-50/50"
                             : "border-gray-100 hover:border-orange-200"
                         }`}
                       >
-
                         <Radio
                           checked={isSelected}
-                          onChange={() => handleChange(address, index)}
+                          onChange={() => handleChange(address)}
                           sx={{
                             color: "#FC8934",
                             "&.Mui-checked": {
@@ -321,7 +337,6 @@ const CheckOut = () => {
                         />
 
                         <div className="flex-1 min-w-0">
-
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="px-3 py-1 rounded-md bg-orange-100 text-[#E87520] text-xs font-bold uppercase">
                               {address?.addressType || "Address"}
@@ -349,11 +364,9 @@ const CheckOut = () => {
 
                           <div className="flex items-center gap-2 mt-3 text-xs text-gray-500">
                             <MdLocalShipping className="text-[#FC8934] text-base" />
-
                             Delivery Charge: ৳
                             {formatPrice(address?.deliverylocation)}
                           </div>
-
                         </div>
 
                         {/* Address Actions */}
@@ -382,16 +395,12 @@ const CheckOut = () => {
                             <MdDeleteOutline className="text-xl" />
                           </button>
                         </div>
-
                       </div>
                     );
                   })}
-
                 </div>
               ) : (
-
                 <div className="py-12 flex flex-col items-center justify-center text-center bg-gray-50 rounded-xl">
-
                   <img
                     src="/emptyaddress.png"
                     alt="No address"
@@ -413,15 +422,12 @@ const CheckOut = () => {
                   >
                     Add Address
                   </Button>
-
                 </div>
               )}
-
             </div>
 
-            {/* Contact Section */}
+            {/* Secure Checkout */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6 mt-6">
-
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
                   <MdLock className="text-green-600 text-2xl" />
@@ -431,20 +437,16 @@ const CheckOut = () => {
                   <h3 className="font-bold text-gray-800">
                     Secure Checkout
                   </h3>
-
                   <p className="text-xs text-gray-500">
                     Your order information is processed securely.
                   </p>
                 </div>
               </div>
-
             </div>
-
           </div>
 
           {/* RIGHT: ORDER SUMMARY */}
           <div className="lg:col-span-1">
-
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 md:p-6 lg:sticky lg:top-24">
 
               <h2 className="text-xl font-bold text-gray-800 pb-4 border-b border-gray-100">
@@ -453,45 +455,53 @@ const CheckOut = () => {
 
               {/* Cart Items */}
               <div className="max-h-[330px] overflow-y-auto pr-1">
-
                 {cartItems.length > 0 ? (
-                  cartItems.map((item, index) => (
-                    <div
-                      key={item?._id || index}
-                      className="flex items-center gap-3 py-4 border-b border-dashed border-gray-200"
-                    >
+                  cartItems.map((item, index) => {
+                    const itemSubtotal =
+                      Number(item?.subTotal) ||
+                      Number(item?.price || 0) *
+                        Number(item?.quantity || 0);
 
-                      <div className="w-[65px] h-[65px] rounded-xl bg-gray-50 overflow-hidden flex-shrink-0">
-                        <img
-                          src={item?.image}
-                          alt={item?.productTitle || "Product"}
-                          className="w-full h-full object-contain"
-                        />
+                    return (
+                      <div
+                        key={item?._id || index}
+                        className="flex items-center gap-3 py-4 border-b border-dashed border-gray-200"
+                      >
+                        <div className="w-[65px] h-[65px] rounded-xl bg-gray-50 overflow-hidden flex-shrink-0">
+                          <img
+                            src={item?.image}
+                            alt={item?.productTitle || "Product"}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm font-semibold text-gray-800 line-clamp-2">
+                            {item?.productTitle}
+                          </h4>
+
+                          {item?.selectedOptions &&
+                            Object.keys(item.selectedOptions).length > 0 && (
+                              <p className="text-xs text-gray-500 mt-1">
+                                {Object.entries(item.selectedOptions)
+                                  .map(([key, value]) => `${key}: ${value}`)
+                                  .join(" | ")}
+                              </p>
+                            )}
+
+                          <p className="text-xs text-gray-500 mt-1">
+                            Qty: {item?.quantity}
+                          </p>
+                        </div>
+
+                        <div className="text-right flex-shrink-0">
+                          <p className="text-sm font-bold text-gray-800">
+                            ৳{formatPrice(itemSubtotal)}
+                          </p>
+                        </div>
                       </div>
-
-                      <div className="flex-1 min-w-0">
-
-                        <h4 className="text-sm font-semibold text-gray-800 line-clamp-2">
-                          {item?.productTitle}
-                        </h4>
-
-                        <p className="text-xs text-gray-500 mt-2">
-                          Qty: {item?.quantity}
-                        </p>
-
-                      </div>
-
-                      <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-bold text-gray-800">
-                          ৳{formatPrice(
-                            Number(item?.price || 0) *
-                            Number(item?.quantity || 0)
-                          )}
-                        </p>
-                      </div>
-
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="py-8 text-center">
                     <p className="text-sm text-gray-500">
@@ -499,15 +509,13 @@ const CheckOut = () => {
                     </p>
                   </div>
                 )}
-
               </div>
 
               {/* Price Summary */}
               <div className="space-y-4 mt-5">
-
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-500">
-                    Subtotal ({cartItems.length} items)
+                    Subtotal ({totalQuantity} items)
                   </span>
 
                   <span className="font-semibold text-gray-800">
@@ -526,7 +534,6 @@ const CheckOut = () => {
                 </div>
 
                 <div className="border-t border-dashed border-gray-200 pt-4 flex items-center justify-between">
-
                   <span className="text-base font-bold text-gray-800">
                     Total Amount
                   </span>
@@ -534,9 +541,7 @@ const CheckOut = () => {
                   <span className="text-2xl font-bold text-[#FC8934]">
                     ৳{formatPrice(totalAmount)}
                   </span>
-
                 </div>
-
               </div>
 
               {/* COD Button */}
@@ -554,22 +559,18 @@ const CheckOut = () => {
                 }
                 className="!mt-6 !py-3.5 !rounded-xl !bg-[#FC8934] hover:!bg-[#ed7620] !text-white !font-bold !text-sm !normal-case disabled:!bg-gray-300"
               >
-                {loading ? "Processing Order..." : "Confirm Cash on Delivery"}
+                {loading
+                  ? "Processing Order..."
+                  : "Confirm Cash on Delivery"}
               </Button>
-
-             
 
               <p className="text-center text-xs text-gray-400 !mt-3">
                 Thank you for shopping with InaBazar ❤️
               </p>
-
             </div>
-
-          </div>S
-
+          </div>
         </div>
       </div>
-
     </section>
   );
 };
