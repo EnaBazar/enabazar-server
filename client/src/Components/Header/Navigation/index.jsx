@@ -120,12 +120,11 @@ const Navigation =(props) => {
         
         {
           catData?.length!==0 &&
-                <CategoryPanel 
-                isOpenCatPanel={isOpenCatPanel} 
-                setisOpenCatPanel={setisOpenCatPanel}
-                propsSetisOpenCatPanel={props.setisOpenCatPanel}
-                data={catData}
-                />
+           <CategoryPanel
+  isOpenCatPanel={props.isOpenCatPanel}
+  setisOpenCatPanel={props.setisOpenCatPanel}
+  data={catData}
+/>
         }
 
 

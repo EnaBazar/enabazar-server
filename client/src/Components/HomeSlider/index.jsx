@@ -16,7 +16,7 @@ const HomeSlider = ({ data = [] }) => {
 
   return (
     <section className="homeslider relative z-10 py-2 lg:py-4">
-      <div className="container mx-auto">
+<div className="w-full mx-auto px-1 sm:px-2">
         <Swiper
           spaceBetween={0}
           slidesPerView={1}

@@ -1,342 +1,703 @@
 
 import React, { useContext, useState } from "react";
-import { Link, useNavigate} from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import Search from "../Search";
-import Badge from '@mui/material/Badge';
-import { styled } from '@mui/material/styles';
-import IconButton from '@mui/material/IconButton';
-import {IoGitCompareOutline} from "react-icons/io5";
-import {MdOutlineShoppingCart} from "react-icons/md";
-import {FaRegHeart, FaUserShield} from "react-icons/fa6";
-import Tooltip from '@mui/material/Tooltip';
-import Navigation from "./Navigation";
-import { MyContext } from "../../App";
+
+import Badge from "@mui/material/Badge";
+import { styled } from "@mui/material/styles";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import Button from "@mui/material/Button";
-import { FaRegUser } from "react-icons/fa";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+
+import {
+  MdOutlineShoppingCart,
+  MdHome,
+  MdSearch,
+  MdClose,
+  MdCategory,
+} from "react-icons/md";
+
+import { IoGitCompareOutline } from "react-icons/io5";
+import { FaRegHeart, FaRegUser } from "react-icons/fa6";
 import { IoBagCheckOutline } from "react-icons/io5";
 import { IoMdHeartEmpty } from "react-icons/io";
 import { IoIosLogOut } from "react-icons/io";
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import { fetchDataFromApi} from "../../utils/api";
 import { HiOutlineMenu } from "react-icons/hi";
+
+import Navigation from "./Navigation";
+import { MyContext } from "../../App";
+import { fetchDataFromApi } from "../../utils/api";
 
 
 const StyledBadge = styled(Badge)(({ theme }) => ({
-  '& .MuiBadge-badge': {
-    right: -3,
-    top: 13,
+  "& .MuiBadge-badge": {
+    right: -4,
+    top: 2,
     border: `2px solid ${theme.palette.background.paper}`,
-    padding: '0 4px',
+    padding: "0 4px",
+    minWidth: "17px",
+    height: "17px",
+    fontSize: "10px",
+    fontWeight: 700,
   },
 }));
 
 
-const Header =() => {
- 
-    
-  const [anchorEl, setAnchorEl] = useState(null);
-  const open = Boolean(anchorEl);
-  
-  const context = useContext(MyContext);
-  const history = useNavigate();
-  const [isOpenCatPanel,setisOpenCatPanel] = useState(false);
+const Header = () => {
 
+  const context = useContext(MyContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [isOpenCatPanel, setIsOpenCatPanel] = useState(false);
+
+  const open = Boolean(anchorEl);
+
+  const isDesktop = (context?.windowWidth || 0) > 992;
+
+  const wishlistCount = context?.myListData?.length || 0;
+  const cartCount = context?.cartData?.length || 0;
+
+
+  // Account Menu
   const handleClick = (event) => {
     setAnchorEl(event.currentTarget);
   };
+
   const handleClose = () => {
     setAnchorEl(null);
   };
-    
-    
-    const logout=()=>{
-      setAnchorEl(null);
-      fetchDataFromApi(`/auth/logout?token=${localStorage.getItem('accesstoken')}`,
-      {withCredentials:true}).then((res)=>{
-        if(res?.error === false){
-          context.setIsLogin(false);
-          localStorage.removeItem("accesstoken")     
-           localStorage.removeItem("refreshtoken")
-           context.setUserData(null);
-           context?.setCartData([]);
-           context?.setMyListData([]);
-         
-           history("/");
-        }
- 
-      })
+
+
+  // Logout
+  const logout = async () => {
+
+    setAnchorEl(null);
+
+    try {
+
+      const res = await fetchDataFromApi(
+        `/auth/logout?token=${localStorage.getItem("accesstoken")}`,
+        { withCredentials: true }
+      );
+
+      if (res?.error === false) {
+
+        context?.setIsLogin(false);
+
+        localStorage.removeItem("accesstoken");
+        localStorage.removeItem("refreshtoken");
+
+        context?.setUserData(null);
+        context?.setCartData([]);
+        context?.setMyListData([]);
+
+        navigate("/");
+      }
+
+    } catch (error) {
+      console.error("Logout Error:", error);
     }
-
-    return(
-        
-        <header className="bg-white sticky -top-[47px] z-100"> 
-      
-      
-       <div className="top-strip py-2 !bg-[#FC8934]  text-white 
-       border-t-[1px] border-gray-100 border-b-[1px]  ">
-      
-      
-        <div className="container">
+  };
 
 
-   <div className="col1 w-full lg:w-[100%] overflow-hidden">
-  <div className="marquee">
-    <div className="marquee-track">
-      <span>www.inabazarbd.com এ আপনাকে স্বাগতম| বাংলাদেশের বিশ্বস্ত অনলাইন শপ| সারা দেশর কেশ অন ডেলেভারি (৪৮ থেকে ৭২ ঘন্টার মধ্যে নিশ্চিত ডেরিভারি) সকাল ১০টা থেকে রাত ১০ টা পর্যন্ত | আমাদের যে কোন পন্য অর্ডার করতে কল বা WhatsUp করুন: 01674847446 </span>
-
-      {/* duplicate for smooth loop */}
-     <span>www.inabazarbd.com এ আপনাকে স্বাগতম| বাংলাদেশের বিশ্বস্ত অনলাইন শপ| সারা দেশর কেশ অন ডেলেভারি (৪৮ থেকে ৭২ ঘন্টার মধ্যে নিশ্চিত ডেরিভারি) সকাল ১০টা থেকে রাত ১০ টা পর্যন্ত | আমাদের যে কোন পন্য অর্ডার করতে কল বা WhatsUp করুন: 01674847446 </span> 
-   </div>  
-   </div>
-   </div>
-   </div>
-   </div>
-   
-   <div className="header header 
-
-  border-b border-gray-400 
-  bg-[#dfd7d7] flex items-center">
-        <div className="container flex items-center justify-between">
-          <div className="col1 w-[20%] lg:w-[0]  ">
-          {
-            context?.windowWidth < 992 &&    
-            <Button className="!w-[45px] !min-w-[45px] !h-[45px]
-             !min-h-[45px] !rounded-full !text-gray-400 "
-             onClick={()=> setisOpenCatPanel(true)}
-             > 
-            <HiOutlineMenu className="text-[80px] text-gray-900 "/> 
-            </Button>
-          }
-      </div>
-
-  <div 
-  className="
-  col1 w-[25%]
-  lg:w-[20%] 
-  flex items-center 
-  justify-end 
-  lg:justify-start"
-  >
-
-  <Link to={"/"}> 
-  <img src="/logo.png"/>
-  </Link>
-</div>
-   {
-  context?.windowWidth > 992 && 
- <div className="fixed 
- h-full p-2 bg-white 
- rounded-full z-50 
- block lg:w-[40%] 
- lg:static lg:p-0 "
- >
-  <div className="h-full 
-  flex items-start 
-  justify-center"
-  >
-<Search/>
-</div>
-</div>
-}
-
-{/* Overlay + Search Panel */}
-<div
-  className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300
-  ${context.isOpenSearchPanel ? "opacity-100 visible" : "opacity-0 invisible"}`}
->
-  {/* Overlay */}
-  <div
-    className="absolute inset-0 bg-black/40"
-    onClick={() => context.setIsOpenSearchPanel(false)}
-  />
-
-  {/* Search Panel */}
-  <div
-    className={`absolute left-1/2 !top-15 w-full max-w-md 
-    -translate-x-1/2 -translate-y-1/2
-    transition-all duration-300
-    ${context.isOpenSearchPanel ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
-  >
-    <Search />
-  </div>
-</div>
+  // Open Mobile Search
+  const openMobileSearch = () => {
+    context?.setIsOpenSearchPanel(true);
+  };
 
 
-      <div className="Reginfo col3 w-[40%] lg:w-[35%] flex items pl-8">
-    
-      <ul className="flex items-center justify-end gap-0 lg:gap-3 w-full">
-        
-        {
-        context.isLogin === false ?
-        <li className="list-none">
-     <span
-  onClick={() => {
-    context?.setOpenLoginPanel(true);
-  
-  }}
-  className="link transition text-[14px] font-[500] lgn cursor-pointer"
->
-  Login
-</span>
+  // Open Mobile Category
+  const openMobileCategory = () => {
+    setIsOpenCatPanel(true);
+  };
 
-&nbsp; | &nbsp;
 
-<span
-  onClick={() => {
-    context?.setOpenRegisterPanel(true);
- 
-  }}
-  className="link transition text-[14px] font-[500] lgn cursor-pointer"
->
-  Register
-</span>
-           
-      </li>
-      : (
- <>
- <li>
-      <Button className="myAccountWrap !text-black flex items-center 
-      gap-3 cursor-pointer" onClick={handleClick}>
-      <div className='rounded-full w-[30px] h-[30px] 
-      overflow-hidden cursor-pointer'>
-<img
-  src={context?.userData?.avatar || "/user.png"}
-  onError={(e) => {
-    e.currentTarget.onerror = null;
-    e.currentTarget.src = "/user.png";
-  }}
-  className="w-full h-full object-cover"
-/>
-         </div> 
-         {context?.windowWidth > 992 &&      
-      <div className="info flex flex-col">
-      <h4 className="text-[14px] leading-3 mb-0 capitalize text-left font-[500]
-       justify-start text-[rgba(0,0,0,0.6)]">{context?.userData?.name}</h4>
-      <span className="text-[13px] capitalize text-left font-[400] 
-      justify-start text-[rgba(0,0,0,0.6)]">{context?.userData?.mobile}</span>
-      </div>}
-      </Button>
-      <Menu
-        anchorEl={anchorEl}
-        id="account-menu"
-        open={open}
-        onClose={handleClose}
-        onClick={handleClose}
-        slotProps={{
-        paper: {
-            elevation: 0,
-            sx: {
-              overflow: 'visible',
-              filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
-              mt: 1.5,
-              '& .MuiAvatar-root': {
-                width: 32,
-                height: 32,
-                ml: -0.5,
-                mr: 1,
-              },
-              '&::before': {
-                content: '""',
-                display: 'block',
-                position: 'absolute',
-                top: 0,
-                right: 14,
-                width: 10,
-                height: 10,
-                bgcolor: 'background.paper',
-                transform: 'translateY(-50%) rotate(45deg)',
-                zIndex: 0,
-              },
-            },
-          },
-        }}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-      >
-      <Link to="/my-account " className="w-full block">
-        <MenuItem onClick={handleClose} className="flex gap-2 !py-2">
-        <FaRegUser className="text-[18px]"/> <span className="text-[14px]">My Account</span>
-        </MenuItem>
-        
-        </Link>
-        <Link to="/oders " className="w-full block">
-        <MenuItem onClick={handleClose} className="flex gap-2 !py-2">
-        <IoBagCheckOutline className="text-[18px]"/><span className="text-[14px]">Oders</span>
-        </MenuItem>
-        </Link>
-     
-     
-        <Link to="/my-list " className="w-full block">
-        <MenuItem onClick={handleClose} className="flex gap-2 !py-2">
-        <IoMdHeartEmpty className="text-[18px]"/> <span className="text-[14px]">My List</span>
-        </MenuItem>  
-        </Link>
-        
-     
-        <MenuItem onClick={logout} className="flex gap-2 !py-2">
-        <IoIosLogOut className="text-[18px]"/> <span className="text-[14px] text-[#ff5252]">LogOut</span>
-        </MenuItem>
-      </Menu>
-</li>
- </>
-        
-      )}
-        
- 
-{
-  context?.windowWidth > 992 && 
-      <li>
-      <Tooltip title="WishList">
-      <Link to="/my-list">
-      <IconButton aria-label="cart" >
-      <StyledBadge  badgeContent={context?.myListData?.length !==0 ?
-      context?.myListData?.length : '0'} color="secondary">
-      <FaRegHeart />
-      </StyledBadge>
-      </IconButton>
-      </Link>
-      </Tooltip>
-      </li>  
-}
-{
- context?.windowWidth > 992 && 
- <li className="infocart">
-      <Tooltip title="Compare">
-      <IconButton aria-label="cart">
-      <StyledBadge badgeContent={1} 
-      color="secondary">
-      <IoGitCompareOutline />
-      </StyledBadge>
-      </IconButton>
-      </Tooltip>
-  </li>    
-}
- <li className="flex items-center gap-1">
-      <Tooltip title="Cart">
-      <IconButton aria-label="cart" onClick={()=>context.setOpenCartPanel(true)}>
-      <StyledBadge badgeContent={context?.cartData?.length !==0 ? context?.cartData?.length : '0'} color="secondary">
-      <MdOutlineShoppingCart />
-      </StyledBadge>
-      </IconButton>
-      </Tooltip>
-      </li>
-      </ul>  
-      </div>  
-      </div>
-      </div>
-        
-   {/* Navigation */}
-<div className=" lg:block">
-  <Navigation 
-    setisOpenCatPanel={setisOpenCatPanel} 
-    isOpenCatPanel={isOpenCatPanel} 
-  />
-</div>
+  // Open Cart
+  const openCart = () => {
+    context?.setOpenCartPanel(true);
+  };
 
-    </header>
-    );
+
+  return (
+
+    <>
+
+      <header className="sticky top-0 z-[100] w-full bg-white shadow-sm">
+
+
+        {/* TOP ANNOUNCEMENT */}
+
+        <div className="overflow-hidden bg-[#FC8934] py-[7px] text-white">
+
+          <div className="container mx-auto px-3">
+
+            <div className="marquee w-full overflow-hidden">
+
+              <div className="marquee-track flex w-max items-center">
+
+                <span className="whitespace-nowrap px-5 text-[11px] font-medium tracking-wide sm:text-[12px]">
+
+                  www.inabazarbd.com এ আপনাকে স্বাগতম |
+                  বাংলাদেশের বিশ্বস্ত অনলাইন শপ |
+                  সারা দেশে ক্যাশ অন ডেলিভারি |
+                  ৪৮ থেকে ৭২ ঘণ্টার মধ্যে ডেলিভারি |
+                  সকাল ১০টা থেকে রাত ১০টা পর্যন্ত |
+                  অর্ডার করতে কল বা WhatsApp করুন: 01674847446
+
+                </span>
+
+                <span className="whitespace-nowrap px-5 text-[11px] font-medium tracking-wide sm:text-[12px]">
+
+                  www.inabazarbd.com এ আপনাকে স্বাগতম |
+                  বাংলাদেশের বিশ্বস্ত অনলাইন শপ |
+                  সারা দেশে ক্যাশ অন ডেলিভারি |
+                  ৪৮ থেকে ৭২ ঘণ্টার মধ্যে ডেলিভারি |
+                  সকাল ১০টা থেকে রাত ১০টা পর্যন্ত |
+                  অর্ডার করতে কল বা WhatsApp করুন: 01674847446
+
+                </span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        {/* MAIN HEADER */}
+
+        <div className="border-b border-gray-100 bg-white">
+
+          <div className="container mx-auto px-3 sm:px-4">
+
+            <div className="flex min-h-[65px] items-center justify-between gap-2 sm:min-h-[80px]">
+
+
+              {/* MOBILE MENU */}
+
+              <div className="flex w-[38px] shrink-0 items-center lg:hidden">
+
+                <Button
+                  onClick={openMobileCategory}
+                  className="!min-w-0 !rounded-full !p-2 !text-gray-800"
+                  aria-label="Open menu"
+                >
+
+                  <HiOutlineMenu className="text-[27px]" />
+
+                </Button>
+
+              </div>
+
+
+              {/* LOGO */}
+
+              <div className="flex shrink-0 items-center">
+
+                <Link to="/" className="flex items-center">
+
+                  <img
+                    src="/logo.png"
+                    alt="InaBazar"
+                    className="w-[105px] object-contain sm:w-[135px] lg:w-[155px]"
+                  />
+
+                </Link>
+
+              </div>
+
+
+              {/* DESKTOP SEARCH */}
+
+              {isDesktop && (
+
+                <div className="mx-5 flex-1">
+
+                  <div className="mx-auto max-w-[550px]">
+
+                    <Search />
+
+                  </div>
+
+                </div>
+
+              )}
+
+
+              {/* RIGHT SIDE */}
+
+              <div className="flex flex-1 items-center justify-end">
+
+                <ul className="flex items-center justify-end gap-1 sm:gap-2 lg:gap-3">
+
+
+                  {/* MOBILE SEARCH */}
+
+                  {!isDesktop && (
+
+                    <li>
+
+                      <IconButton
+                        onClick={openMobileSearch}
+                        aria-label="Search"
+                        className="!text-gray-800"
+                      >
+
+                        <MdSearch className="text-[23px]" />
+
+                      </IconButton>
+
+                    </li>
+
+                  )}
+
+
+                  {/* LOGIN REGISTER */}
+
+                  {!context?.isLogin ? (
+
+                    <li className="flex items-center whitespace-nowrap">
+
+                      <button
+                        onClick={() => context?.setOpenLoginPanel(true)}
+                        className="px-2 py-2 text-[12px] font-semibold text-gray-700 hover:text-[#FC8934] sm:px-3 sm:text-[14px]"
+                      >
+                        Login
+                      </button>
+
+                      <span className="text-gray-300">|</span>
+
+                      <button
+                        onClick={() => context?.setOpenRegisterPanel(true)}
+                        className="px-2 py-2 text-[12px] font-semibold text-[#FC8934] sm:px-3 sm:text-[14px]"
+                      >
+                        Register
+                      </button>
+
+                    </li>
+
+                  ) : (
+
+                    <li>
+
+                      <Button
+                        onClick={handleClick}
+                        className="!min-w-0 !rounded-full !px-1 !py-1 sm:!px-2"
+                      >
+
+                        <div className="h-[34px] w-[34px] overflow-hidden rounded-full border border-orange-100 bg-orange-50 sm:h-[39px] sm:w-[39px]">
+
+                          <img
+                            src={context?.userData?.avatar || "/user.png"}
+                            alt="User"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = "/user.png";
+                            }}
+                            className="h-full w-full object-cover"
+                          />
+
+                        </div>
+
+                        {isDesktop && (
+
+                          <div className="ml-2 flex flex-col items-start">
+
+                            <span className="max-w-[110px] truncate text-[13px] font-semibold text-gray-800">
+
+                              {context?.userData?.name || "My Account"}
+
+                            </span>
+
+                            <span className="text-[11px] text-gray-500">
+
+                              {context?.userData?.mobile || ""}
+
+                            </span>
+
+                          </div>
+
+                        )}
+
+                      </Button>
+
+
+                      {/* ACCOUNT MENU */}
+
+                      <Menu
+                        anchorEl={anchorEl}
+                        open={open}
+                        onClose={handleClose}
+                        anchorOrigin={{
+                          vertical: "bottom",
+                          horizontal: "right",
+                        }}
+                        transformOrigin={{
+                          vertical: "top",
+                          horizontal: "right",
+                        }}
+                        slotProps={{
+                          paper: {
+                            elevation: 3,
+                            sx: {
+                              mt: 1.5,
+                              minWidth: 190,
+                              borderRadius: "12px",
+                              border: "1px solid #f3f4f6",
+                              overflow: "hidden",
+                            },
+                          },
+                        }}
+                      >
+
+                        <Link
+                          to="/my-account "
+                          className="block w-full"
+                          onClick={handleClose}
+                        >
+
+                          <MenuItem className="!gap-3 !py-3 !text-[13px]">
+
+                            <FaRegUser className="text-[17px] text-gray-500" />
+
+                            My Account
+
+                          </MenuItem>
+
+                        </Link>
+
+
+                        <Link
+                          to="/oders "
+                          className="block w-full"
+                          onClick={handleClose}
+                        >
+
+                          <MenuItem className="!gap-3 !py-3 !text-[13px]">
+
+                            <IoBagCheckOutline className="text-[18px] text-gray-500" />
+
+                            Orders
+
+                          </MenuItem>
+
+                        </Link>
+
+
+                        <Link
+                          to="/my-list "
+                          className="block w-full"
+                          onClick={handleClose}
+                        >
+
+                          <MenuItem className="!gap-3 !py-3 !text-[13px]">
+
+                            <IoMdHeartEmpty className="text-[18px] text-gray-500" />
+
+                            My Wishlist
+
+                          </MenuItem>
+
+                        </Link>
+
+
+                        <div className="my-1 border-t border-gray-100" />
+
+
+                        <MenuItem
+                          onClick={logout}
+                          className="!gap-3 !py-3 !text-[13px] !text-red-500"
+                        >
+
+                          <IoIosLogOut className="text-[19px]" />
+
+                          Logout
+
+                        </MenuItem>
+
+                      </Menu>
+
+                    </li>
+
+                  )}
+
+
+                  {/* DESKTOP WISHLIST */}
+
+                  {isDesktop && (
+
+                    <li>
+
+                      <Tooltip title="Wishlist">
+
+                        <Link to="/my-list">
+
+                          <IconButton className="!text-gray-700 hover:!text-[#FC8934]">
+
+                            <StyledBadge badgeContent={wishlistCount} color="secondary">
+
+                              <FaRegHeart className="text-[20px]" />
+
+                            </StyledBadge>
+
+                          </IconButton>
+
+                        </Link>
+
+                      </Tooltip>
+
+                    </li>
+
+                  )}
+
+
+                  {/* DESKTOP COMPARE */}
+
+                  {isDesktop && (
+
+                    <li>
+
+                      <Tooltip title="Compare">
+
+                        <IconButton className="!text-gray-700 hover:!text-[#FC8934]">
+
+                          <StyledBadge badgeContent={1} color="secondary">
+
+                            <IoGitCompareOutline className="text-[21px]" />
+
+                          </StyledBadge>
+
+                        </IconButton>
+
+                      </Tooltip>
+
+                    </li>
+
+                  )}
+
+
+                  {/* CART */}
+
+                  <li>
+
+                    <Tooltip title="Shopping Cart">
+
+                      <IconButton
+                        onClick={openCart}
+                        className="!text-gray-800 hover:!text-[#FC8934]"
+                      >
+
+                        <StyledBadge badgeContent={cartCount} color="secondary">
+
+                          <MdOutlineShoppingCart className="text-[23px]" />
+
+                        </StyledBadge>
+
+                      </IconButton>
+
+                    </Tooltip>
+
+                  </li>
+
+                </ul>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        {/* MOBILE SEARCH OVERLAY */}
+
+        {!isDesktop && (
+
+          <div
+            className={`fixed inset-0 z-[200] transition-all duration-300 lg:hidden ${
+              context?.isOpenSearchPanel
+                ? "visible opacity-100"
+                : "invisible opacity-0"
+            }`}
+          >
+
+            <div
+              className="absolute inset-0 bg-black/50"
+              onClick={() => context?.setIsOpenSearchPanel(false)}
+            />
+
+
+            <div
+              className={`absolute left-0 top-0 w-full bg-white p-4 shadow-xl transition-transform duration-300 ${
+                context?.isOpenSearchPanel
+                  ? "translate-y-0"
+                  : "-translate-y-full"
+              }`}
+            >
+
+              <div className="mb-3 flex items-center justify-between">
+
+                <span className="text-[15px] font-bold text-gray-800">
+
+                  Search Products
+
+                </span>
+
+                <button
+                  onClick={() => context?.setIsOpenSearchPanel(false)}
+                  className="rounded-full bg-gray-100 p-2 text-gray-700"
+                >
+
+                  <MdClose className="text-[20px]" />
+
+                </button>
+
+              </div>
+
+              <Search />
+
+            </div>
+
+          </div>
+
+        )}
+
+
+        {/* DESKTOP NAVIGATION */}
+
+        <div className="hidden lg:block">
+
+          <Navigation
+            setisOpenCatPanel={setIsOpenCatPanel}
+            isOpenCatPanel={isOpenCatPanel}
+          />
+
+        </div>
+
+
+      </header>
+
+
+      {/* MOBILE FIXED BOTTOM MENU */}
+
+      <nav className="fixed bottom-0 left-0 z-[150] w-full border-t border-gray-200 bg-white shadow-[0_-4px_15px_rgba(0,0,0,0.08)] lg:hidden">
+
+        <div className="grid h-[65px] grid-cols-5 items-center px-1">
+
+
+          {/* HOME */}
+
+          <Link
+            to="/"
+            className={`flex h-full flex-col items-center justify-center gap-[3px] transition ${
+              location.pathname === "/"
+                ? "text-[#FC8934]"
+                : "text-gray-500"
+            }`}
+          >
+
+            <MdHome className="text-[23px]" />
+
+            <span className="text-[10px] font-semibold">
+              Home
+            </span>
+
+          </Link>
+
+
+          {/* CATEGORY */}
+
+          <button
+            onClick={openMobileCategory}
+            className="flex h-full flex-col items-center justify-center gap-[3px] text-gray-500 transition active:text-[#FC8934]"
+          >
+
+            <MdCategory className="text-[23px]" />
+
+            <span className="text-[10px] font-semibold">
+              Category
+            </span>
+
+          </button>
+
+
+          {/* SEARCH */}
+
+          <button
+            onClick={openMobileSearch}
+            className="flex h-full flex-col items-center justify-center gap-[3px] text-gray-500 transition active:text-[#FC8934]"
+          >
+
+            <MdSearch className="text-[24px]" />
+
+            <span className="text-[10px] font-semibold">
+              Search
+            </span>
+
+          </button>
+
+
+          {/* WISHLIST */}
+
+          <Link
+            to="/my-list"
+            className={`relative flex h-full flex-col items-center justify-center gap-[3px] transition ${
+              location.pathname.includes("my-list")
+                ? "text-[#FC8934]"
+                : "text-gray-500"
+            }`}
+          >
+
+            <StyledBadge badgeContent={wishlistCount} color="secondary">
+
+              <FaRegHeart className="text-[21px]" />
+
+            </StyledBadge>
+
+            <span className="text-[10px] font-semibold">
+              Wishlist
+            </span>
+
+          </Link>
+
+
+          {/* CART */}
+
+          <button
+            onClick={openCart}
+            className="flex h-full flex-col items-center justify-center gap-[3px] text-gray-500 transition active:text-[#FC8934]"
+          >
+
+            <StyledBadge badgeContent={cartCount} color="secondary">
+
+              <MdOutlineShoppingCart className="text-[23px]" />
+
+            </StyledBadge>
+
+            <span className="text-[10px] font-semibold">
+              Cart
+            </span>
+
+          </button>
+
+
+        </div>
+
+      </nav>
+
+
+    </>
+
+  );
+
 };
+
+
 export default Header;
-
-

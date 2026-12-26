@@ -1,287 +1,358 @@
 
-import React, { useContext, useState } from 'react'
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import {IoMdEye} from 'react-icons/io';
-import {IoMdEyeOff} from 'react-icons/io';
-import { Link } from "react-router-dom";
-import {FcGoogle} from 'react-icons/fc';
-import { postData } from '../../utils/api';
-import { MyContext } from '../../App';
-import  CircularProgress  from '@mui/material/CircularProgress';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useState } from "react";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import { IoMdEye, IoMdEyeOff } from "react-icons/io";
+import { MyContext } from "../../App";
+import { postData } from "../../utils/api";
 
+const RegisterPanel = () => {
+  const context = useContext(MyContext);
 
+  const [isLoading, setIsLoading] = useState(false);
+  const [isShowPassword, setIsShowPassword] = useState(false);
 
- const RegisterPanel = () => {
-    const [isLoading,setIsLoading]= useState(false);
-    const navigate = useNavigate();
-    const [IsShowPassword,setIsShowPassword] = useState(false);
-    const [formFields,setFormFields]= useState({
-      name:"",
-      mobile:"",
-      password:""
-    })
-    
-    
-    const context = useContext(MyContext)
-    const history = useNavigate();
-    window.scrollTo(0,0)
+  const [formFields, setFormFields] = useState({
+    name: "",
+    mobile: "",
+    password: "",
+  });
 
-    
-    const onchangeInput=(e)=>{
-      
-      const {name,value} = e.target;
-      setFormFields(()=>{
-        return{
-          ...formFields,
-          [name]:value
-        }
-      })
+  const [errors, setErrors] = useState({
+    name: "",
+    mobile: "",
+    password: "",
+  });
+
+  const bdMobileRegex = /^01[3-9]\d{8}$/;
+
+  // Input Change
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    let updatedValue = value;
+
+    if (name === "mobile") {
+      updatedValue = value.replace(/\D/g, "").slice(0, 11);
     }
 
-      const [errors, setErrors] = useState({
-        name: "",
-        mobile: "",
-        password:""
-      }); 
-      const bdMobileRegex = /^01[3-9]\d{8}$/;  
-      const handleChange = (e) => {
-        const { name, value } = e.target;
-        if (name === "mobile") {
-          const numericValue = value.replace(/\D/g, "");
-    
-          if (numericValue.length <= 11) {
-            setFormFields((prev) => ({
-              ...prev,
-              mobile: numericValue,
-            }));
-    
-            if (!bdMobileRegex.test(numericValue)) {
-              setErrors((prev) => ({
-                ...prev,
-                mobile: "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন",
-              }));
-            } else {
-              setErrors((prev) => ({
-                ...prev,
-                mobile: "",
-              }));
-            }
-          }
-        }
-        if (name === "name") {
-          setFormFields((prev) => ({
-            ...prev,
-            name: value,
-          }));
-    
-          if (value.trim().length < 3) {
-            setErrors((prev) => ({
-              ...prev,
-              name: "নাম কমপক্ষে ৩ অক্ষরের হতে হবে",
-            }));
-          } else {
-            setErrors((prev) => ({
-              ...prev,
-              name: "",
-            }));
-          }
-        }
-  if (password === "password") {
-          setFormFields((prev) => ({
-            ...prev,
-            password: value,
-          }));
-    
-          if (value.trim().length < 3) {
-            setErrors((prev) => ({
-              ...prev,
-              password: "আপনার পাসওয়াড দিন",
-            }));
-          } else {
-            setErrors((prev) => ({
-              ...prev,
-              password: "",
-            }));
-          }
-        }
-      };
-    const valideValue = Object.values(formFields).every(el => el)
-    
-const handleSubmit=(e)=>{
-  
-  e.preventDefault();
-  setIsLoading(true)
-  
- if (!bdMobileRegex.test(formFields.mobile)) {
+    setFormFields((prev) => ({
+      ...prev,
+      [name]: updatedValue,
+    }));
+
+    // Name validation
+    if (name === "name") {
       setErrors((prev) => ({
         ...prev,
-        mobile: "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন",
+        name:
+          updatedValue.trim().length === 0
+            ? ""
+            : updatedValue.trim().length < 3
+            ? "নাম কমপক্ষে ৩ অক্ষরের হতে হবে"
+            : "",
       }));
+    }
+
+    // Mobile validation
+    if (name === "mobile") {
+      setErrors((prev) => ({
+        ...prev,
+        mobile:
+          updatedValue.length === 0
+            ? ""
+            : !bdMobileRegex.test(updatedValue)
+            ? "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন"
+            : "",
+      }));
+    }
+
+    // Password validation
+    if (name === "password") {
+      setErrors((prev) => ({
+        ...prev,
+        password:
+          updatedValue.length === 0
+            ? ""
+            : updatedValue.length < 6
+            ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"
+            : "",
+      }));
+    }
+  };
+
+  // Form Validation
+  const validateForm = () => {
+    const newErrors = {
+      name: "",
+      mobile: "",
+      password: "",
+    };
+
+    if (!formFields.name.trim()) {
+      newErrors.name = "আপনার নাম লিখুন";
+    } else if (formFields.name.trim().length < 3) {
+      newErrors.name = "নাম কমপক্ষে ৩ অক্ষরের হতে হবে";
+    }
+
+    if (!bdMobileRegex.test(formFields.mobile)) {
+      newErrors.mobile = "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন";
+    }
+
+    if (!formFields.password) {
+      newErrors.password = "আপনার পাসওয়ার্ড লিখুন";
+    } else if (formFields.password.length < 6) {
+      newErrors.password = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে";
+    }
+
+    setErrors(newErrors);
+
+    return !Object.values(newErrors).some(Boolean);
+  };
+
+  // Register Submit
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (isLoading) return;
+
+    if (!validateForm()) {
+      context.openAlertBox(
+        "error",
+        "সঠিক তথ্য দিয়ে ফর্মটি পূরণ করুন"
+      );
       return;
     }
 
-    if (formFields.name.trim().length < 3) {
-      setErrors((prev) => ({
-        ...prev,
-        name: "নাম কমপক্ষে ৩ অক্ষরের হতে হবে",
-      }));
-      return;
-    }
-  
-    if (formFields.password.trim().length < 3) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "আপনার পাসওয়াড দিন",
-      }));
-      return;
-    }
-    
-    postData("/auth/register",formFields).then((res)=>{
-    console.log(res)
+    try {
+      setIsLoading(true);
 
-// Register.jsx এর handleSubmit function এর মধ্যে
-  if(res?.error !== true){
-  setIsLoading(false)
-  context.openAlertBox("success",res?.message);
-  localStorage.setItem("userEmail",formFields.mobile)
+      const res = await postData("/auth/register", {
+        name: formFields.name.trim(),
+        mobile: formFields.mobile,
+        password: formFields.password,
+      });
 
-  // ✅ Add this line for OTP redirect
-  context?.openOtpPanel({
-  mobile: formFields.mobile,  // যেই মোবাইল দিয়ে register করছে
-});
-  setFormFields({
-    name:"",
-    mobile:"",
-    password:""
-  })
-}else{
-      context.openAlertBox("error",res?.message);
-      setFormFields({
-        name:"",
-        mobile:"",
-        password:""
-      })
+      console.log("REGISTER RESPONSE:", res);
+
+      if (res?.error !== true) {
+        context.openAlertBox(
+          "success",
+          res?.message || "Registration successful"
+        );
+
+        localStorage.setItem("userEmail", formFields.mobile);
+
+        // Close Register Panel
+        context?.setOpenRegisterPanel?.(false);
+
+        // Open OTP Panel
+        context?.openOtpPanel?.({
+          mobile: formFields.mobile,
+        });
+
+        setFormFields({
+          name: "",
+          mobile: "",
+          password: "",
+        });
+
+        setErrors({
+          name: "",
+          mobile: "",
+          password: "",
+        });
+
+      } else {
+        context.openAlertBox(
+          "error",
+          res?.message || "Registration failed"
+        );
+      }
+
+    } catch (error) {
+      console.error("REGISTER ERROR:", error);
+
+      context.openAlertBox(
+        "error",
+        error?.response?.data?.message ||
+          error?.message ||
+          "Something went wrong. Please try again."
+      );
+
+    } finally {
       setIsLoading(false);
-     
     }
-   
-  })
-}
-
-
+  };
 
   return (
-   <section className="w-full bg-white shadow-2xl rounded-2xl p-8 border border-gray-100">
-  <div>
-  <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold text-gray-800">
-            Welcome Back
-          </h2>
-          <p className="!text-[10px] text-gray-500 mt-1">
-          আপনার নাম ও মোবাইল নাম্বার দিয়ে রেজিস্টেশন করুন !!
-          </p>
+    <section className="w-full bg-white rounded-2xl overflow-hidden">
+
+      {/* Header */}
+      <div className="relative text-center px-5 pt-7 pb-6 bg-gradient-to-br from-orange-50 via-white to-orange-50 border-b border-orange-100">
+
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FC8934] flex items-center justify-center shadow-lg shadow-orange-200 !mb-4">
+          <span className="text-white text-3xl font-bold">
+            ই
+          </span>
         </div>
 
-<form className='w-full !mt-5'onSubmit={handleSubmit}>
+        <h2 className="text-[21px] font-bold text-gray-800">
+          Create Your Account
+        </h2>
 
- <TextField
+        <p className="text-[12px] text-gray-500 !mt-2 leading-5">
+          ইনা বাজারে স্বাগতম! আপনার নাম ও মোবাইল নাম্বার দিয়ে
+          রেজিস্ট্রেশন করুন।
+        </p>
+
+      </div>
+
+      {/* Form */}
+      <form
+        className="w-full p-5 sm:p-7"
+        onSubmit={handleSubmit}
+      >
+
+        {/* Name */}
+        <div className="!mb-4">
+
+          <label className="block text-[12px] font-semibold text-gray-700 !mb-2">
+            আপনার নাম
+          </label>
+
+          <TextField
             fullWidth
-             className='!mb-4'
-             size='small'
-            type='text'
-            id="name"
-            label="আপনার নাম"
+            size="small"
+            type="text"
+            id="register-name"
             name="name"
+            placeholder="আপনার সম্পূর্ণ নাম"
             value={formFields.name}
             onChange={handleChange}
-            error={!!errors.name}
+            error={Boolean(errors.name)}
             helperText={errors.name}
-          disabled={isLoading===true ? true : false}
+            disabled={isLoading}
           />
 
- <TextField
+        </div>
+
+        {/* Mobile */}
+        <div className="!mb-4">
+
+          <label className="block text-[12px] font-semibold text-gray-700 !mb-2">
+            মোবাইল নাম্বার
+          </label>
+
+          <TextField
             fullWidth
-              size='small'
-             className='!mb-4'
-            type='number'
-            id="mobile"
-            label="মোবাইল নাম্বার"
+            size="small"
+            type="tel"
+            id="register-mobile"
             name="mobile"
+            placeholder="01XXXXXXXXX"
             value={formFields.mobile}
             onChange={handleChange}
-            error={!!errors.mobile}
+            error={Boolean(errors.mobile)}
             helperText={errors.mobile}
-          disabled={isLoading===true ? true : false}
+            disabled={isLoading}
+            inputProps={{
+              inputMode: "numeric",
+              maxLength: 11,
+            }}
           />
-<div className='form-group w-full !mb-5 relative'>
-<TextField 
-type={IsShowPassword===false ? 'password': 'text'}
-id="Password"
-size='small'
- label="পাসওয়াড*"
- name="password"
- value={formFields.password}
- disabled={isLoading===true ? true : false}
-  variant="outlined"
-  className='w-full' 
-  onChange={onchangeInput}
-  />
-<Button className='!absolute !top-[4px] !right-[10px] z-50 !w-[35x]
- !h-[35px] !min-w-[35px] !rounded-full 
- !text-black' onClick={()=>{setIsShowPassword(!IsShowPassword)}}>
- {
-    IsShowPassword===true ?  <IoMdEye className="text-[18px] opacity-75"/> :  <IoMdEyeOff className="text-[18px] opacity-75"/>
- }
-</Button>
-</div>
 
-<div className='flex items-center w-full !mt-3 !mb-3'>
+        </div>
 
-<Button
-onClick={context.closeragisterPanel}
-  size='small'
-type='submit' disabled={!valideValue} 
-className='btn-org btn-lg w-full cursor-pointer flex gap-3'>
-{
-  
-  isLoading === true ? <CircularProgress color="inherit"/>
-  
-  :
-  'Register'
-}
+        {/* Password */}
+        <div className="!mb-5">
 
-</Button>
+          <label className="block text-[12px] font-semibold text-gray-700 !mb-2">
+            পাসওয়ার্ড
+          </label>
 
-</div>
-   <p className="text-center !text-[8px] text-gray-600">
-            আপনার আগের রেজিস্টেশন থাকলে! {" "}
-            <span
-              onClick={() => {
-                context?.setOpenLoginPanel(true);
-                context?.setOpenRegisterPanel(false);
-              }}
-              className="font-semibold !text-[12px] text-red-500 cursor-pointer hover:underline"
+          <div className="relative">
+
+            <TextField
+              fullWidth
+              size="small"
+              type={isShowPassword ? "text" : "password"}
+              id="register-password"
+              name="password"
+              placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+              value={formFields.password}
+              onChange={handleChange}
+              error={Boolean(errors.password)}
+              helperText={errors.password}
+              disabled={isLoading}
+            />
+
+            <Button
+              type="button"
+              disabled={isLoading}
+              onClick={() =>
+                setIsShowPassword((prev) => !prev)
+              }
+              className="!absolute !top-[3px] !right-[5px] !min-w-[38px] !w-[38px] !h-[38px] !rounded-full !text-gray-500"
             >
-              Login
-            </span>
+              {isShowPassword ? (
+                <IoMdEye className="text-[19px]" />
+              ) : (
+                <IoMdEyeOff className="text-[19px]" />
+              )}
+            </Button>
+
+          </div>
+
+        </div>
+
+        {/* Register Button */}
+        <Button
+          type="submit"
+          fullWidth
+          disabled={isLoading}
+          className="!h-[45px] !rounded-xl !bg-[#FC8934] hover:!bg-[#e97624] !text-white !font-bold !text-[14px] !normal-case !shadow-md disabled:!bg-orange-300"
+        >
+          {isLoading ? (
+            <>
+              <CircularProgress
+                size={20}
+                color="inherit"
+                className="!mr-2"
+              />
+              Registering...
+            </>
+          ) : (
+            "Create Account"
+          )}
+        </Button>
+
+        {/* Login Link */}
+        <div className="text-center border-t border-gray-100 !mt-5 !pt-5">
+
+          <p className="text-[12px] text-gray-500">
+            আপনার আগের রেজিস্ট্রেশন থাকলে?
           </p>
 
-</form>
-   </div>
-    
-   </section>
-  )
-}
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => {
+              context?.setOpenRegisterPanel?.(false);
+              context?.setOpenLoginPanel?.(true);
+            }}
+            className="!mt-2 text-[14px] font-bold text-[#FC8934] hover:text-orange-700 transition-colors"
+          >
+            Login to Your Account
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+  );
+};
+
 export default RegisterPanel;
-
-
-
-
-
-
-
-
-
-

@@ -89,3 +89,113 @@
  .ib-benefit p{font-size:8px}
  .ib-blog-section{margin-top:25px;padding:22px 0}
 }
+
+/* ========================================
+   INABAZAR FULL WIDTH HOMEPAGE
+======================================== */
+
+.ib-home {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* All homepage section inner containers */
+.ib-home .ib-home-inner {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(12px, 2vw, 32px);
+  padding-right: clamp(12px, 2vw, 32px);
+  box-sizing: border-box;
+}
+
+/* Hero Banner */
+.ib-home .ib-hero-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Category */
+.ib-home .ib-category-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding-top: 30px;
+  padding-bottom: 20px;
+}
+
+/* All Sections */
+.ib-home .ib-section {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+/* Middle Banner */
+.ib-home .ib-middle-section {
+  width: 100%;
+  max-width: 100%;
+  padding-top: 15px;
+  padding-bottom: 20px;
+}
+
+/* Blog */
+.ib-home .ib-blog-section {
+  width: 100%;
+  max-width: 100%;
+  padding-top: 35px;
+  padding-bottom: 40px;
+}
+
+/* Wide Banners */
+.ib-home .ib-wide-banner {
+  width: 100%;
+  margin-top: 30px;
+  overflow: hidden;
+}
+
+/* Product Slider */
+.ib-home .ib-section .swiper {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+
+  .ib-home .ib-home-inner {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ib-home .ib-category-wrap {
+    padding-top: 20px;
+    padding-bottom: 12px;
+  }
+
+  .ib-home .ib-section {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .ib-home .ib-middle-section {
+    padding-top: 10px;
+    padding-bottom: 15px;
+  }
+
+  .ib-home .ib-blog-section {
+    padding-top: 25px;
+    padding-bottom: 25px;
+  }
+
+  .ib-home .ib-wide-banner {
+    margin-top: 20px;
+  }
+
+}

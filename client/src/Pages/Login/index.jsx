@@ -1,275 +1,443 @@
-import React, { useContext, useEffect, useState } from 'react'
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import {IoMdEye} from 'react-icons/io';
-import {IoMdEyeOff} from 'react-icons/io';
+
+import React, { useContext, useEffect, useState } from "react";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+
+import { FcGoogle } from "react-icons/fc";
 import { Link, useNavigate } from "react-router-dom";
-import {FcGoogle} from 'react-icons/fc';
-import { MyContext } from '../../App';
-import  CircularProgress  from '@mui/material/CircularProgress';
-import { postData } from '../../utils/api';
 
+import { MyContext } from "../../App";
+import { postData } from "../../utils/api";
 
+import {
+  getAuth,
+  signInWithPopup,
+  GoogleAuthProvider,
+} from "firebase/auth";
 
+import { firebaseApp } from "../../firebase";
 
-import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { firebaseApp } from '../../firebase';
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 
- const Login = () => {
-    
-  const [isLoading,setIsLoading]= useState(false);
-  const [IsShowPassword,setIsShowPassword] = useState(false);
-  const [formFields,setFormFields]= useState({
-       
-       mobile:"",
-       name:""
-       
-    });
-    const context = useContext(MyContext)
-    const history = useNavigate();
-    
-    
-window.scrollTo(0,0)
-    const forgotPassword =()=>{
+const Login = () => {
 
-      
-        if(formFields.mobile===""){
-           
-         context.openAlertBox("error","Please entry your Eamil")
-         return false; 
-        }else{
-      
-           localStorage.setItem("userEmail",formFields.mobile)
-           localStorage.setItem("actionType",'forgot-password')
-           
-               postData("/auth/forgot-password",
-             { email:formFields.email ,
-                
-           }).then((res)=> {
-           if(res?.error===false){
-             context.openAlertBox("success",res?.message);
-             history("/verify")          
-           }else{
-             context.openAlertBox("error",res?.message);
-           }
-           })
-           
-        }
-         
-       
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [formFields, setFormFields] = useState({
+    mobile: "",
+    name: "",
+  });
+
+  const context = useContext(MyContext);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const onChangeInput = (e) => {
+    const { name, value } = e.target;
+
+    setFormFields((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const isValid = Boolean(
+    formFields.mobile.trim() &&
+    formFields.name.trim()
+  );
+
+  // Login Success
+  const handleLoginSuccess = (res) => {
+
+    localStorage.setItem(
+      "accesstoken",
+      res?.data?.accesstoken
+    );
+
+    localStorage.setItem(
+      "refreshtoken",
+      res?.data?.refreshtoken
+    );
+
+    context.setIsLogin(true);
+
+    context.openAlertBox(
+      "success",
+      res?.message || "Login successful"
+    );
+
+    navigate("/");
+  };
+
+  // Normal Login
+  const handleSubmit = async (e) => {
+
+    e.preventDefault();
+
+    if (!formFields.mobile.trim()) {
+      context.openAlertBox(
+        "error",
+        "Please enter your mobile number"
+      );
+      return;
     }
-    
-    const onchangeInput=(e)=>{
-      
-      const {name,value} = e.target;
-      setFormFields(()=>{
-        return{
-          ...formFields,
-          [name]:value
-        }
-      })
+
+    if (!formFields.name.trim()) {
+      context.openAlertBox(
+        "error",
+        "Please enter your name"
+      );
+      return;
     }
-    
-        const valideValue = Object.values(formFields).every(el => el)
-        
-   const handleSubmit=(e)=>{
-      
-      e.preventDefault();
-      setIsLoading(true)
-      
-      if(formFields.mobile==="")
+
+    try {
+
+      setIsLoading(true);
+
+      const res = await postData(
+        "/auth/login",
         {
-          context.openAlertBox("error","Please entry your Mobile")
-          return false
+          mobile: formFields.mobile.trim(),
+          name: formFields.name.trim(),
+        },
+        {
+          withCredentials: true,
         }
-        
-        if(formFields.name==="")
-          {
-            context.openAlertBox("error","Please entry your name")
-            return false
-          }
-      
-      postData("/auth/login",formFields,{withCredentials:true}).then((res)=>{
-        console.log(res)
-    if(res?.error !== true){
-  setIsLoading(false)
-  context.openAlertBox("success",res?.message);
-  localStorage.setItem("accesstoken",res?.data?.accesstoken)     
-  localStorage.setItem("refreshtoken",res?.data?.refreshtoken)
-  setFormFields({
-    mobile: "",
-    password: ""
-  })
-/
-  localStorage.setItem("accesstoken",res?.data?.accesstoken)     
-  localStorage.setItem("refreshtoken",res?.data?.refreshtoken)
+      );
 
-  context.setIsLogin(true);
+      if (res?.error === false) {
 
-  history("/");       
-  window.location.reload();  // Force Home Page Reload
-}else{
-          context.openAlertBox("error",res?.message);
-          setFormFields({
-            mobile: "",
-            name: ""
-          })
-          setIsLoading(false);
-         
-        }
-       
-      })
+        handleLoginSuccess(res);
+
+        setFormFields({
+          mobile: "",
+          name: "",
+        });
+
+      } else {
+
+        context.openAlertBox(
+          "error",
+          res?.message || "Login failed"
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error("Login Error:", error);
+
+      context.openAlertBox(
+        "error",
+        error?.response?.data?.message ||
+        "Something went wrong. Please try again."
+      );
+
+    } finally {
+
+      setIsLoading(false);
+
     }
-    
-    const authWithGoogle=()=>{
-     signInWithPopup(auth, googleProvider)
-      .then((result) => {
-      
-        const credential = GoogleAuthProvider.credentialFromResult(result);
-        const token = credential.accessToken;
-       
-        const user = result.user;
-        
-        const fields = {
-          
-          name: user.providerData[0].displayName,
-          email: user.providerData[0].email,
-           password: null,
-            avatar: user.providerData[0].photoURL,
-             mobile: user.providerData[0].phoneNumber,
-             signUpWithGoogle:true,
-             role:"USER"
-        }
-        
-        
-          postData("/auth/authWithGoogle",fields).then((res)=>{
-       
-      if(res?.error !== true){
-  setIsLoading(false)
-  context.openAlertBox("success",res?.message);
+  };
 
-  setFormFields({
-    mobile: "",
-    password: ""
-  })
+  // Forgot Password
+  const forgotPassword = async () => {
 
-  localStorage.setItem("accesstoken",res?.data?.accesstoken)     
-  localStorage.setItem("refreshtoken",res?.data?.refreshtoken)
+    if (!formFields.mobile.trim()) {
 
-  context.setIsLogin(true);
+      context.openAlertBox(
+        "error",
+        "Please enter your registered mobile number"
+      );
 
-  history("/");       
-  window.location.reload();  // Force Home Page Reload
-}
-else{
-          context.openAlertBox("error",res?.message);
-          setFormFields({
-            name:"",
-            email:"",
-         
-            password:""
-          })
-          setIsLoading(false);
-         
-        }
-       
-      })
-        
-        
-        
-       console.log(user)
-      
-      }).catch((error) => {
-      
-        const errorCode = error.code;
-        const errorMessage = error.message;
-    
-        const email = error.customData.email;
-     
-        const credential = GoogleAuthProvider.credentialFromError(error);
-        // ...
-      });
+      return;
     }
-    
-    
+
+    try {
+
+      setIsLoading(true);
+
+      localStorage.setItem(
+        "userMobile",
+        formFields.mobile.trim()
+      );
+
+      localStorage.setItem(
+        "actionType",
+        "forgot-password"
+      );
+
+      const res = await postData(
+        "/auth/forgot-password",
+        {
+          mobile: formFields.mobile.trim(),
+        }
+      );
+
+      if (res?.error === false) {
+
+        context.openAlertBox(
+          "success",
+          res?.message
+        );
+
+        navigate("/verify");
+
+      } else {
+
+        context.openAlertBox(
+          "error",
+          res?.message || "Request failed"
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error("Forgot Password Error:", error);
+
+      context.openAlertBox(
+        "error",
+        "Unable to process your request"
+      );
+
+    } finally {
+
+      setIsLoading(false);
+
+    }
+  };
+
+  // Google Login
+  const authWithGoogle = async () => {
+
+    try {
+
+      setIsLoading(true);
+
+      const result = await signInWithPopup(
+        auth,
+        googleProvider
+      );
+
+      const user = result.user;
+
+      const fields = {
+
+        name: user.displayName || "",
+        email: user.email || "",
+        password: null,
+        avatar: user.photoURL || "",
+        mobile: user.phoneNumber || "",
+        signUpWithGoogle: true,
+        role: "USER",
+
+      };
+
+      const res = await postData(
+        "/auth/authWithGoogle",
+        fields
+      );
+
+      if (res?.error === false) {
+
+        handleLoginSuccess(res);
+
+      } else {
+
+        context.openAlertBox(
+          "error",
+          res?.message || "Google login failed"
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error("Google Login Error:", error);
+
+      context.openAlertBox(
+        "error",
+        error?.response?.data?.message ||
+        error?.message ||
+        "Google login failed"
+      );
+
+    } finally {
+
+      setIsLoading(false);
+
+    }
+  };
+
   return (
-   <section className='section py-10'>
-   <div className='container'>
-   <div className='card !shadow-md !w-[400px] !m-auto !rounded-md !bg-white p-5 px-12'>
-<h3 className='text-center text-[18px] text-[200]'>Login to your account</h3>
 
-<form className='w-full !mt-5' onSubmit={handleSubmit}>
+    <section className="section bg-[#fffaf6] py-10 md:py-14">
 
-<div className='form-group w-full !mb-5 relative'>
-<TextField 
-type='text'
-id="name"
- label="আপনার নাম"
-  name='name'
-value={formFields.name}
-disabled={isLoading===true ? true : false}
-onChange={onchangeInput}
-  variant="outlined"
-  className='w-full' 
-  
-  />
-<Button  className='!absolute !top-[10px] !right-[10px] z-50 !w-[35x]
- !h-[35px] !min-w-[35px] !rounded-full 
- !text-black' onClick={()=>{setIsShowPassword(!IsShowPassword)}}>
- {
-    IsShowPassword===true ?  <IoMdEye className="text-[20px] opacity-75"/> :  <IoMdEyeOff
-     className="text-[20px] opacity-75"/>
- }
-</Button>
-</div>
-<div className='form-group w-full !mb-5'>
-<TextField 
-type='number'
-id="mobile"
-name="mobile"
-value={formFields.mobile}
-disabled={isLoading===true ? true : false}
-onChange={onchangeInput}
- label="মোবাইল নাম্বার"
-  variant="outlined"
-  className='w-full' 
+      <div className="container mx-auto px-4">
 
-  />
+        <div className="mx-auto w-full max-w-[420px] rounded-2xl border border-orange-100 bg-white p-6 shadow-[0_10px_40px_rgba(0,0,0,0.06)] sm:p-9">
 
-</div>
+          {/* Logo / Heading */}
+          <div className="mb-7 text-center">
 
-<a className='link cursor-pointer text-[14px] font-[600]' onClick={forgotPassword}>Forget Password</a>
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50">
 
-<div className='flex items-center w-full !mt-3 !mb-3'>
+              <span className="text-2xl font-bold text-[#FC8934]">
+                I
+              </span>
 
+            </div>
 
-<Button type='submit' disabled={!valideValue} className='btn-org btn-lg w-full cursor-pointer flex gap-3'>
-{
-  
-  isLoading === true ? <CircularProgress color="inherit"/>
-  
-  :
-  'Login'
-}
+            <h2 className="text-[22px] font-bold text-gray-800">
+              Welcome Back!
+            </h2>
 
-</Button>
+            <p className="mt-2 text-[13px] text-gray-500">
+              Login to your InaBazar account
+            </p>
 
-</div>
-<p className='text-center '>Not Registered? <Link className='link !text-[14px] cursor-pointer 
- !font-[600] !text-[#ff5252]' to="/register">Sign Up </Link></p>
+          </div>
 
-<p className='text-center font-[500]'>Or continue with social account</p>
+          {/* Login Form */}
+          <form
+            className="w-full"
+            onSubmit={handleSubmit}
+          >
 
-<Button className='flex gap-3 w-full !bg-[f1f1f1] btn-lg !text-black'
+            {/* Name */}
+            <div className="mb-5">
 
-onClick={authWithGoogle}
-><FcGoogle className='text-[20px]'/>SignIn with Google</Button>
-</form>
-   </div>
-   </div>  
-   </section>
-  )
-}
+              <label className="mb-2 block text-[13px] font-semibold text-gray-700">
+                আপনার নাম
+              </label>
+
+              <TextField
+                fullWidth
+                type="text"
+                name="name"
+                placeholder="আপনার নাম লিখুন"
+                value={formFields.name}
+                disabled={isLoading}
+                onChange={onChangeInput}
+                size="small"
+              />
+
+            </div>
+
+            {/* Mobile */}
+            <div className="mb-4">
+
+              <label className="mb-2 block text-[13px] font-semibold text-gray-700">
+                মোবাইল নাম্বার
+              </label>
+
+              <TextField
+                fullWidth
+                type="tel"
+                name="mobile"
+                placeholder="আপনার মোবাইল নাম্বার"
+                value={formFields.mobile}
+                disabled={isLoading}
+                onChange={onChangeInput}
+                size="small"
+              />
+
+            </div>
+
+            {/* Forgot Password */}
+            <div className="mb-5 flex justify-end">
+
+              <button
+                type="button"
+                onClick={forgotPassword}
+                disabled={isLoading}
+                className="text-[13px] font-semibold text-[#FC8934] transition hover:text-orange-700"
+              >
+                Forgot Password?
+              </button>
+
+            </div>
+
+            {/* Login Button */}
+            <Button
+              type="submit"
+              fullWidth
+              disabled={!isValid || isLoading}
+              className="!h-[46px] !rounded-xl !bg-[#FC8934] !text-[14px] !font-bold !normal-case !text-white hover:!bg-[#ed7826] disabled:!bg-gray-300"
+            >
+
+              {isLoading ? (
+                <CircularProgress
+                  size={22}
+                  color="inherit"
+                />
+              ) : (
+                "Login"
+              )}
+
+            </Button>
+
+            {/* Register */}
+            <p className="mt-6 text-center text-[13px] text-gray-600">
+
+              Not Registered?
+
+              <Link
+                className="ml-1 font-bold text-[#FC8934] hover:underline"
+                to="/register"
+              >
+                Sign Up
+              </Link>
+
+            </p>
+
+            {/* Divider */}
+            <div className="my-6 flex items-center gap-3">
+
+              <div className="h-px flex-1 bg-gray-200" />
+
+              <span className="text-[11px] text-gray-400">
+                OR CONTINUE WITH
+              </span>
+
+              <div className="h-px flex-1 bg-gray-200" />
+
+            </div>
+
+            {/* Google Login */}
+            <Button
+              type="button"
+              fullWidth
+              disabled={isLoading}
+              onClick={authWithGoogle}
+              className="!h-[46px] !rounded-xl !border !border-gray-200 !bg-white !text-[13px] !font-semibold !normal-case !text-gray-700 hover:!bg-gray-50"
+            >
+
+              <FcGoogle className="mr-3 text-[21px]" />
+
+              Continue with Google
+
+            </Button>
+
+          </form>
+
+          <p className="mt-7 text-center text-[11px] text-gray-400">
+            Secure Login | InaBazar
+          </p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  );
+};
+
 export default Login;
