@@ -969,10 +969,7 @@ const Dashboard = () => {
               স্বাগতম, {context?.userData?.name || "User"}!
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm text-blue-100">
-              আপনার অনলাইন স্টোরের সকল কার্যক্রম, অর্ডার এবং বিক্রয়ের
-              বিস্তারিত এক জায়গা থেকে পরিচালনা করুন।
-            </p>
+          
 
             <Button
               onClick={openAddProduct}
