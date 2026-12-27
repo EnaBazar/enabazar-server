@@ -27,7 +27,7 @@ const auth = (req, res, next) => {
     }
 
     req.userId = decode.id;
-    req.userRole = decode.role || "customer"; // optional role
+req.userRole = decode.role || "USER";// optional role
     next();
   } catch (error) {
     console.error(error);

@@ -2,7 +2,8 @@ import express from 'express';
 
 import auth from '../middleware/auth.js';
 import { cancelOrderController, createOrderController, getAllOrdersForAdminController, getOrderDetailsController, getOrdersByUserIdController, getTotalOrdersCountController, getUnreadOrdersCountController,  markOrdersReadController, totalAllSalesAmountController, totalSalesController, totalUsersController, updateOrderController } from '../controllers/order.controller.js';
-
+import AddressModel from "../models/address.model.js";
+import deliverySettingsModel from "../models/deliverySettings.model.js";
 
 const orderRoutes=express.Router()
 

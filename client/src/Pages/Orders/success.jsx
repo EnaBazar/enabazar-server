@@ -66,7 +66,7 @@ export const OrderSuccess = () => {
       <div className="max-w-[850px] mx-auto">
 
         {/* Success Header */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7 md:p-12 text-center">
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7 md:p-12 text-center !mb-4">
 
           <div className="relative w-24 h-24 mx-auto">
             <div className="absolute inset-0 bg-green-100 rounded-full animate-ping opacity-30"></div>
@@ -84,13 +84,10 @@ export const OrderSuccess = () => {
             আপনার অর্ডারটি সফলভাবে সম্পন্ন হয়েছে!
           </h1>
 
-          <p className="text-sm md:text-base text-gray-500 mt-3 max-w-lg mx-auto leading-7">
-            InaBazar-এর সাথে কেনাকাটা করার জন্য ধন্যবাদ।
-            আমরা খুব শীঘ্রই আপনার অর্ডারটি প্রসেস করব।
-          </p>
+         
 
           {/* Order ID */}
-          <div className="mt-7 bg-orange-50 border border-orange-100 rounded-2xl p-5">
+          <div className="mt-7 bg-orange-50 border border-orange-100 rounded-2xl !mt-4 p-5">
             <p className="text-xs text-gray-500 font-medium">
               YOUR ORDER ID
             </p>
@@ -143,7 +140,7 @@ export const OrderSuccess = () => {
           </div>
 
           {/* Payment Details */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 !mb-4">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-11 h-11 rounded-xl bg-green-50 flex items-center justify-center">
                 <MdPayment className="text-green-600 text-2xl" />
@@ -185,7 +182,7 @@ export const OrderSuccess = () => {
         </div>
 
         {/* Order Total */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-6 !mb-4">
           <div className="flex items-center gap-3 mb-5">
             <div className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center">
               <MdReceiptLong className="text-blue-600 text-2xl" />
@@ -229,7 +226,7 @@ export const OrderSuccess = () => {
         </div>
 
         {/* Thank You Message */}
-        <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5 mt-6 text-center">
+        <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5 !mt-6 text-center !mb-4">
           <div className="flex items-center justify-center gap-2 text-[#E87520]">
             <MdLocalShipping className="text-xl" />
             <span className="font-bold text-sm">

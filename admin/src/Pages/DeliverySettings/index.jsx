@@ -4,6 +4,9 @@ import { fetchDataFromApi } from "../../utils/api";
 import "./style.css";
 
 const defaultSettings = {
+  globalFreeDelivery: {
+    enabled: false,
+  },
   minimumOrderFreeDelivery: {
     enabled: false,
     minimumAmount: 1000,
@@ -17,7 +20,7 @@ const defaultSettings = {
   },
 };
 
-// API থেকে পাওয়া তারিখ datetime-local input-এর উপযোগী করা
+// API date format
 const formatDateTime = (date) => {
   if (!date) return "";
 
@@ -34,7 +37,7 @@ const formatDateTime = (date) => {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 
-// Campaign-এর সময় বাংলাদেশ সময় (UTC+6) হিসেবে পাঠানো
+// Bangladesh Time
 const toBangladeshISO = (dateTime) => {
   if (!dateTime) return null;
   return `${dateTime}:00+06:00`;
@@ -44,6 +47,7 @@ const DeliverySettings = () => {
   const [settings, setSettings] = useState(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
   const [message, setMessage] = useState({
     type: "",
     text: "",
@@ -53,30 +57,41 @@ const DeliverySettings = () => {
     setLoading(true);
     setMessage({ type: "", text: "" });
 
-    const response = await fetchDataFromApi("/delivery-settings");
+    try {
+      const response = await fetchDataFromApi("/delivery-settings");
 
-    if (response?.success && response?.data) {
-      const data = response.data;
+      if (response?.success && response?.data) {
+        const data = response.data;
 
-      setSettings({
-        minimumOrderFreeDelivery: {
-          enabled:
-            data.minimumOrderFreeDelivery?.enabled ?? false,
-          minimumAmount:
-            data.minimumOrderFreeDelivery?.minimumAmount ?? 1000,
-        },
-        specialDay: {
-          enabled: data.specialDay?.enabled ?? false,
-          title: data.specialDay?.title ?? "",
-          startDate: formatDateTime(data.specialDay?.startDate),
-          endDate: formatDateTime(data.specialDay?.endDate),
-          minimumAmount: data.specialDay?.minimumAmount ?? 0,
-        },
-      });
-    } else {
+        setSettings({
+          globalFreeDelivery: {
+            enabled: data.globalFreeDelivery?.enabled ?? false,
+          },
+
+          minimumOrderFreeDelivery: {
+            enabled: data.minimumOrderFreeDelivery?.enabled ?? false,
+            minimumAmount:
+              data.minimumOrderFreeDelivery?.minimumAmount ?? 1000,
+          },
+
+          specialDay: {
+            enabled: data.specialDay?.enabled ?? false,
+            title: data.specialDay?.title ?? "",
+            startDate: formatDateTime(data.specialDay?.startDate),
+            endDate: formatDateTime(data.specialDay?.endDate),
+            minimumAmount: data.specialDay?.minimumAmount ?? 0,
+          },
+        });
+      } else {
+        setMessage({
+          type: "error",
+          text: response?.message || "Delivery settings লোড করা যায়নি।",
+        });
+      }
+    } catch (error) {
       setMessage({
         type: "error",
-        text: response?.message || "Delivery settings লোড করা যায়নি।",
+        text: error.message || "Delivery settings লোড করা যায়নি।",
       });
     }
 
@@ -86,6 +101,15 @@ const DeliverySettings = () => {
   useEffect(() => {
     loadSettings();
   }, []);
+
+  const updateGlobalSetting = (value) => {
+    setSettings((previous) => ({
+      ...previous,
+      globalFreeDelivery: {
+        enabled: value,
+      },
+    }));
+  };
 
   const updateMinimumSetting = (field, value) => {
     setSettings((previous) => ({
@@ -119,7 +143,12 @@ const DeliverySettings = () => {
       settings.specialDay.minimumAmount
     );
 
-    if (minimumAmount < 0 || campaignMinimumAmount < 0) {
+    if (
+      !Number.isFinite(minimumAmount) ||
+      !Number.isFinite(campaignMinimumAmount) ||
+      minimumAmount < 0 ||
+      campaignMinimumAmount < 0
+    ) {
       setMessage({
         type: "error",
         text: "টাকার পরিমাণ ০ বা তার বেশি হতে হবে।",
@@ -153,10 +182,15 @@ const DeliverySettings = () => {
     }
 
     const payload = {
+      globalFreeDelivery: {
+        enabled: settings.globalFreeDelivery.enabled,
+      },
+
       minimumOrderFreeDelivery: {
         enabled: settings.minimumOrderFreeDelivery.enabled,
         minimumAmount,
       },
+
       specialDay: {
         enabled: settings.specialDay.enabled,
         title: settings.specialDay.title.trim(),
@@ -168,26 +202,32 @@ const DeliverySettings = () => {
 
     setSaving(true);
 
-    const response = await fetchDataFromApi(
-      "/delivery-settings/update",
-      {
-        method: "PUT",
-        body: payload,
+    try {
+      const response = await fetchDataFromApi(
+        "/delivery-settings/update",
+        {
+          method: "PUT",
+          body: payload,
+        }
+      );
+
+      if (response?.success) {
+        setMessage({
+          type: "success",
+          text: "Delivery settings সফলভাবে Save হয়েছে।",
+        });
+
+        await loadSettings();
+      } else {
+        setMessage({
+          type: "error",
+          text: response?.message || "Settings Save করা যায়নি।",
+        });
       }
-    );
-
-    if (response?.success) {
-      setMessage({
-        type: "success",
-        text: "Delivery settings সফলভাবে Save হয়েছে।",
-      });
-
-      // সার্ভার থেকে সর্বশেষ Settings আবার লোড
-      await loadSettings();
-    } else {
+    } catch (error) {
       setMessage({
         type: "error",
-        text: response?.message || "Settings Save করা যায়নি।",
+        text: error.message || "Settings Save করা যায়নি।",
       });
     }
 
@@ -231,6 +271,48 @@ const DeliverySettings = () => {
       )}
 
       <form onSubmit={handleSave}>
+
+        {/* Global Free Delivery */}
+        <section className="delivery-settings-card">
+          <div className="delivery-settings-card-header">
+            <div className="delivery-settings-card-icon">
+              🚚
+            </div>
+
+            <div className="delivery-settings-card-title">
+              <h2>Global Free Delivery</h2>
+              <p>
+                পুরো ওয়েবসাইটের সব Product এবং সব Order-এ Free Delivery চালু করুন।
+              </p>
+            </div>
+
+            <label className="delivery-settings-switch">
+              <input
+                type="checkbox"
+                checked={settings.globalFreeDelivery.enabled}
+                onChange={(event) =>
+                  updateGlobalSetting(event.target.checked)
+                }
+              />
+              <span />
+            </label>
+          </div>
+
+          <div className="delivery-settings-card-body">
+            <strong>
+              {settings.globalFreeDelivery.enabled
+                ? "Global Free Delivery চালু আছে"
+                : "Global Free Delivery বন্ধ আছে"}
+            </strong>
+
+            <small>
+              ON করলে Product-wise, Minimum Order এবং Special Day নিয়মের
+              আগেই সব অর্ডারে Delivery Charge ০ হবে।
+              OFF করলে আগের Free Delivery নিয়মগুলো কাজ করবে।
+            </small>
+          </div>
+        </section>
+
         {/* Minimum Order Free Delivery */}
         <section className="delivery-settings-card">
           <div className="delivery-settings-card-header">
@@ -246,9 +328,7 @@ const DeliverySettings = () => {
             <label className="delivery-settings-switch">
               <input
                 type="checkbox"
-                checked={
-                  settings.minimumOrderFreeDelivery.enabled
-                }
+                checked={settings.minimumOrderFreeDelivery.enabled}
                 onChange={(event) =>
                   updateMinimumSetting("enabled", event.target.checked)
                 }
@@ -268,22 +348,16 @@ const DeliverySettings = () => {
                 type="number"
                 min="0"
                 step="1"
-                value={
-                  settings.minimumOrderFreeDelivery.minimumAmount
-                }
+                value={settings.minimumOrderFreeDelivery.minimumAmount}
                 onChange={(event) =>
-                  updateMinimumSetting(
-                    "minimumAmount",
-                    event.target.value
-                  )
+                  updateMinimumSetting("minimumAmount", event.target.value)
                 }
                 placeholder="যেমন: 1000"
               />
             </div>
 
             <small>
-              এই পরিমাণ বা তার বেশি অর্ডার হলে Free Delivery প্রযোজ্য
-              হবে।
+              এই পরিমাণ বা তার বেশি অর্ডার হলে Free Delivery প্রযোজ্য হবে।
             </small>
           </div>
         </section>
@@ -319,6 +393,7 @@ const DeliverySettings = () => {
               <label className="delivery-settings-label">
                 Campaign Name
               </label>
+
               <input
                 className="delivery-settings-input"
                 type="text"
@@ -335,6 +410,7 @@ const DeliverySettings = () => {
                 <label className="delivery-settings-label">
                   Campaign Start (Bangladesh Time)
                 </label>
+
                 <input
                   className="delivery-settings-input"
                   type="datetime-local"
@@ -349,6 +425,7 @@ const DeliverySettings = () => {
                 <label className="delivery-settings-label">
                   Campaign End (Bangladesh Time)
                 </label>
+
                 <input
                   className="delivery-settings-input"
                   type="datetime-local"
@@ -373,18 +450,14 @@ const DeliverySettings = () => {
                   step="1"
                   value={settings.specialDay.minimumAmount}
                   onChange={(event) =>
-                    updateSpecialDay(
-                      "minimumAmount",
-                      event.target.value
-                    )
+                    updateSpecialDay("minimumAmount", event.target.value)
                   }
                   placeholder="0"
                 />
               </div>
 
               <small>
-                ০ রাখলে Campaign-এর সময় সব অর্ডারে Free Delivery
-                প্রযোজ্য হবে।
+                ০ রাখলে Campaign-এর সময় সব অর্ডারে Free Delivery প্রযোজ্য হবে।
               </small>
             </div>
           </div>

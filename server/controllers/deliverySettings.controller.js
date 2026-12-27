@@ -30,16 +30,24 @@ export const getDeliverySettingsController = async (req, res) => {
 export const updateDeliverySettingsController = async (req, res) => {
   try {
     const {
+      globalFreeDelivery,
       minimumOrderFreeDelivery,
       specialDay,
     } = req.body;
 
     const updateData = {};
 
+    // Website-wide Free Delivery
+    if (globalFreeDelivery !== undefined) {
+      updateData.globalFreeDelivery = globalFreeDelivery;
+    }
+
+    // Minimum Order Free Delivery
     if (minimumOrderFreeDelivery !== undefined) {
       updateData.minimumOrderFreeDelivery = minimumOrderFreeDelivery;
     }
 
+    // Special Day Free Delivery
     if (specialDay !== undefined) {
       updateData.specialDay = specialDay;
     }

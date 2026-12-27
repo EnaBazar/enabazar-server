@@ -98,6 +98,11 @@ const cartProductSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+isFreeDelivery: {
+  type: Boolean,
+  default: false,
+},
+
   },
   {
     timestamps: true,

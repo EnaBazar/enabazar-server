@@ -601,7 +601,7 @@ export async function createProduct(request, response) {
       rating: getNumber(body.rating, 0),
 
       isFeatured: parseBoolean(body.isFeatured),
-
+isFreeDelivery: parseBoolean(body.isFreeDelivery),
       discount: getNumber(
         body.discount,
         firstVariant?.discount ?? 0
@@ -1382,6 +1382,10 @@ export async function UpadteProduct(request, response) {
         body.isFeatured !== undefined
           ? parseBoolean(body.isFeatured)
           : existingProduct.isFeatured,
+isFreeDelivery:
+  body.isFreeDelivery !== undefined
+    ? parseBoolean(body.isFreeDelivery)
+    : existingProduct.isFreeDelivery,
 
       productRam:
         body.productRam !== undefined

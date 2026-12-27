@@ -1,5 +1,7 @@
 
+
 import CartProductModel from "../models/cartproduct.model.js";
+import productmodel from "../models/product.model.js";
 
 // Add Cart Item
 export async function AddToCartItemController(request, response) {
@@ -26,13 +28,28 @@ export async function AddToCartItemController(request, response) {
       brand,
     } = request.body;
 
+
     if (!productId) {
-      return response.status(400).json({
-        message: "Please provide productId",
-        error: true,
-        success: false,
-      });
-    }
+  return response.status(400).json({
+    message: "Please provide productId",
+    error: true,
+    success: false,
+  });
+}
+
+// Get trusted product information from database
+const product = await productmodel.findById(productId).select(
+  "isFreeDelivery"
+);
+
+if (!product) {
+  return response.status(404).json({
+    message: "Product not found",
+    error: true,
+    success: false,
+  });
+}
+
 
     const qty = Number(quantity);
     const stock = Number(countInStock);
@@ -69,6 +86,7 @@ export async function AddToCartItemController(request, response) {
     }
 
     const cartItem = new CartProductModel({
+
       productTitle,
       image,
       rating,
@@ -79,6 +97,7 @@ export async function AddToCartItemController(request, response) {
       weight,
       Ram,
       color,
+      isFreeDelivery: product.isFreeDelivery === true,
       selectedOptions: selectedOptions || {},
       variantId: variantId || null,
       quantity: qty,
@@ -106,6 +125,7 @@ export async function AddToCartItemController(request, response) {
   }
 }
 
+
 // Get Cart Items
 export async function getCartItemController(request, response) {
   try {
@@ -115,8 +135,35 @@ export async function getCartItemController(request, response) {
       createdAt: -1,
     });
 
+    // Get current Free Delivery status from Product Database
+    const productIds = cartItems
+      .map((item) => item.productId)
+      .filter(Boolean);
+
+    const products = await productmodel
+      .find({ _id: { $in: productIds } })
+      .select("_id isFreeDelivery")
+      .lean();
+
+    const productFreeDeliveryMap = new Map(
+      products.map((product) => [
+        String(product._id),
+        product.isFreeDelivery === true,
+      ])
+    );
+
+    // Attach current Free Delivery status to every cart item
+    const updatedCartItems = cartItems.map((item) => {
+      const cartItem = item.toObject();
+
+      cartItem.isFreeDelivery =
+        productFreeDeliveryMap.get(String(item.productId)) === true;
+
+      return cartItem;
+    });
+
     return response.status(200).json({
-      data: cartItems,
+      data: updatedCartItems,
       error: false,
       success: true,
     });
@@ -128,6 +175,7 @@ export async function getCartItemController(request, response) {
     });
   }
 }
+
 
 // Update Cart Item
 export async function UpadteCartItemController(request, response) {

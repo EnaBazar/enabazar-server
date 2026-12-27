@@ -189,7 +189,11 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-
+// Product-wise Free Delivery
+isFreeDelivery: {
+  type: Boolean,
+  default: false,
+},
     discount: {
       type: Number,
       default: 0,

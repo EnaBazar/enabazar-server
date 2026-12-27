@@ -1,214 +1,569 @@
-import React, { useState,PureComponent, useContext, useEffect } from 'react'
-import DashboardBoxes from '../../Components/DashboardBoxes';
-import {  Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import Button from '@mui/material/Button';
-import { FaPlus } from 'react-icons/fa';
-import { FaAngleDown } from 'react-icons/fa6'
-import { FaAngleUp } from 'react-icons/fa6'
-import Checkbox from '@mui/material/Checkbox';
-import { Link, useNavigate } from 'react-router-dom';
-import { AiOutlineEdit } from 'react-icons/ai'
-import { IoMdAdd, IoMdRefresh } from 'react-icons/io';
-import { FaRegEye } from 'react-icons/fa6'
-import { GoTrash } from 'react-icons/go'
-import Pagination from '@mui/material/Pagination';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
-import TableRow from '@mui/material/TableRow';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
-import { MyContext } from '../../App';
-import { deleteData, editData, fetchDataFromApi } from '../../utils/api';
-import { CircularProgress, DialogContentText } from '@mui/material';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
-import Rating from '@mui/material/Rating';
-import SearchBox from '../../Components/SearchBox';
-import Users from '../Users';
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
+
+import React, { useState, useContext, useEffect, useCallback } from "react";
+import DashboardBoxes from "../../Components/DashboardBoxes";
+import {
+  ResponsiveContainer,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  XAxis,
+  YAxis,
+  BarChart,
+  Bar,
+} from "recharts";
+
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import Rating from "@mui/material/Rating";
+import {
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  MenuItem,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+} from "@mui/material";
+
+import {
+  FaPlus,
+  FaAngleDown,
+  FaAngleUp,
+  FaRegEye,
+} from "react-icons/fa";
+import { FaBox, FaSearch, FaFilePdf } from "react-icons/fa";
+import { FaUsers, FaChartLine } from "react-icons/fa";
+import { AiOutlineEdit } from "react-icons/ai";
+import { IoMdAdd, IoMdRefresh } from "react-icons/io";
+import { GoTrash } from "react-icons/go";
+import { MdOutlineShoppingBag, MdOutlineDateRange } from "react-icons/md";
+import { Link, useNavigate } from "react-router-dom";
+import Pagination from "@mui/material/Pagination";
+import { LazyLoadImage } from "react-lazy-load-image-component";
+import "react-lazy-load-image-component/src/effects/blur.css";
+
+import { MyContext } from "../../App";
+import {
+  deleteData,
+  editData,
+  fetchDataFromApi,
+} from "../../utils/api";
+
+import SearchBox from "../../Components/SearchBox";
 import pdfMake from "../../Fonts/pdfFonts.js";
-import companyLogo from "../../assets/logo-base64"; // Base64 লোগো ইমেজ
-const label = { inputProps: { 'aria-label': 'Checkbox demo' } };
+import companyLogo from "../../assets/logo-base64";
+
 const columns = [
-  { id: 'product', label: 'PRODUCT', minWidth: 150 },
-  { id: 'category', label: 'CATEGORY', minWidth: 100 },
-  { id: 'subcategory', label: 'SUB-CATEGORY', minWidth: 150 },
-  { id: 'price', label: 'PRICE', minWidth: 100 },
-  { id: 'sale', label: 'SALES', minWidth: 100 },
-    { id: 'rating', label: 'RATING', minWidth: 100 },
-  { id: 'action', label: 'ACTION', minWidth: 120 },
+  { id: "product", label: "PRODUCT", minWidth: 240 },
+  { id: "category", label: "CATEGORY", minWidth: 130 },
+  { id: "subcategory", label: "SUB CATEGORY", minWidth: 140 },
+  { id: "price", label: "PRICE", minWidth: 110 },
+  { id: "sale", label: "SALES", minWidth: 90 },
+  { id: "rating", label: "RATING", minWidth: 110 },
+  { id: "action", label: "ACTION", minWidth: 130 },
 ];
 
+const money = (value) =>
+  `৳ ${Number(value || 0).toLocaleString("en-BD")}`;
 
+const Dashboard = () => {
+  const context = useContext(MyContext);
+  const navigate = useNavigate();
 
-function createData(name, code, population, size) {
-  const density = population / size;
-  return { name, code, population, size, density };
-}
+  // ==========================================
+  // STATES
+  // ==========================================
 
+  const [productData, setProductData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+  const [loading, setLoading] = useState(false);
 
+  const [productCat, setProductCat] = useState("");
+  const [productsubCat, setProductsubCat] = useState("");
+  const [productThirdLevelCat, setProductThirdLevelCat] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
 
-
-
-const Dashboard = () => {   
-        const context = useContext(MyContext);    
-        const [productsubCat, setProductsubCat] = useState('');
-        const [productThirdLevelCat, setProductThirdLevelCat] = useState('');
-        const [searchTerm, setSearchTerm] = useState("");
-        const [productData, setProductData] = useState([]);
-        const [loading, setLoading] = useState(false);
-        const [productCat, setProductCat] = useState('');
-        const [filteredData, setFilteredData] = useState([]);
-        const [sortedIds, setSortedIds] = useState([]);       
-    
-           const [ordersData, setOrdersData] = useState([])                            
-   
-         const [pageOrder,setPageOrder] = useState("")
-    
-         const [rowsPerPages] = useState(5);
-         const [totalOrderData, setTotalOrderData] = useState([]);
-         const [users, setUsers] = useState([]);
-         const [allReviews, setAllReviews] = useState([]);
-         const [ordersCount, setOrdersCount] = useState([]);
-          const [allSaleAmount, setAllSaleAmount] = useState([]);
-   const [chartData, setChartData] = useState([]);
-   const [year, setYear] = useState(new Date().getFullYear());
-
-
+  const [sortedIds, setSortedIds] = useState([]);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [orders, setOrders] = useState([]);
+  const [ordersCount, setOrdersCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [isOpenOrderProduct, setIsOpenOrderProduct] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
-const [startDate, setStartDate] = useState("");
-const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [isOpenOrderProduct, setIsOpenOrderProduct] = useState(null);
 
+  const [users, setUsers] = useState([]);
+  const [allReviews, setAllReviews] = useState([]);
+  const [allSaleAmount, setAllSaleAmount] = useState(0);
+  const [chartData, setChartData] = useState([]);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [openModal, setOpenModal] = useState(false);
 
   const [openConfirm, setOpenConfirm] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
-  const [deleteMode, setDeleteMode] = useState("single"); // single | multiple
+  const [deleteMode, setDeleteMode] = useState("single");
 
+  // ==========================================
+  // COMMON FUNCTIONS
+  // ==========================================
 
-
-const navigate = useNavigate();
-
-const handleProductClick = (productId) => {
-  if (!productId) return;
-  navigate(`/product/${productId}`);
-};
-
-
-  const getStatusColor = (status) => {
-  switch (status) {
-    case "pending":
-      return "bg-red-400";
-
-    case "confirm":
-      return "bg-green-400";
-
-    case "shipped":
-      return "bg-orange-400";
-
-    case "delivered":
-      return "bg-yellow-400";
-
-    default:
-      return "bg-gray-300";
-  }
-};
-
-
-// Status change timer (10 minutes)
-const getStatusTimeLeft = (createdAt) => {
-  const orderTime = new Date(createdAt).getTime();
-  const currentTime = new Date().getTime();
-  const limit = 10 * 60 * 1000;
-
-  const remaining = limit - (currentTime - orderTime);
-
-  if (remaining <= 0) return null;
-
-  const minutes = Math.floor(remaining / (1000 * 60));
-  const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
-
-  return `${minutes}m ${seconds}s`;
-};
-
-useEffect(() => {
-  const interval = setInterval(() => {
-    setOrders((prevOrders) =>
-      prevOrders.map((order) => ({
-        ...order,
-        statusTimeLeft: getStatusTimeLeft(order.createdAt)
-      }))
-    );
-  }, 1000);
-
-  return () => clearInterval(interval);
-}, []);
-
-
-  const handleChange = (event, id) => {
-    const newStatus = event.target.value;
-    editData(`/order/order-status/${id}`, { id, order_status: newStatus }).then((res) => {
-      if (res?.data?.error === false) {
-        context.openAlertBox("success", res?.data?.message);
-        setOrders((prevOrders) =>
-          prevOrders.map((o) =>
-            o._id === id ? { ...o, order_status: newStatus } : o
-          )
-        );
-      }
-    });
+  const handleProductClick = (productId) => {
+    if (productId) navigate(`/product/${productId}`);
   };
 
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "pending":
+        return "bg-red-100 text-red-700";
+      case "confirm":
+        return "bg-blue-100 text-blue-700";
+      case "shipped":
+        return "bg-orange-100 text-orange-700";
+      case "delivered":
+        return "bg-green-100 text-green-700";
+      default:
+        return "bg-gray-100 text-gray-700";
+    }
+  };
 
+  const getStatusTimeLeft = (createdAt) => {
+    if (!createdAt) return null;
 
-  // confirm dialog open
+    const orderTime = new Date(createdAt).getTime();
+    if (Number.isNaN(orderTime)) return null;
+
+    const remaining = 10 * 60 * 1000 - (Date.now() - orderTime);
+
+    if (remaining <= 0) return null;
+
+    const minutes = Math.floor(remaining / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+
+    return `${minutes}m ${seconds}s`;
+  };
+
+  // ==========================================
+  // ORDER STATUS TIMER
+  // ==========================================
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setOrders((previous) =>
+        previous.map((order) => ({
+          ...order,
+          statusTimeLeft: getStatusTimeLeft(order.createdAt),
+        }))
+      );
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // ==========================================
+  // CHANGE ORDER STATUS
+  // ==========================================
+
+  const handleChange = async (event, id) => {
+    const newStatus = event.target.value;
+
+    try {
+      const res = await editData(`/order/order-status/${id}`, {
+        id,
+        order_status: newStatus,
+      });
+
+      if (res?.data?.error === false) {
+        context.openAlertBox("success", res?.data?.message);
+
+        setOrders((previous) =>
+          previous.map((order) =>
+            order._id === id
+              ? { ...order, order_status: newStatus }
+              : order
+          )
+        );
+      } else {
+        context.openAlertBox(
+          "error",
+          res?.data?.message || "Status update failed"
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      context.openAlertBox("error", "Status update failed");
+    }
+  };
+
+  // ==========================================
+  // FETCH ORDERS
+  // ==========================================
+
+  const fetchOrders = useCallback(
+    async (pageNumber = 1) => {
+      const start = startDate
+        ? `&startDate=${startDate}`
+        : "";
+
+      const end = endDate
+        ? `&endDate=${endDate}`
+        : "";
+
+      try {
+        const res = await fetchDataFromApi(
+          `/order/order-list-admin?page=${pageNumber}&limit=8&search=${encodeURIComponent(
+            searchQuery
+          )}${start}${end}`
+        );
+
+        if (res?.error === false) {
+          setOrders(res?.data || []);
+          setTotalPages(res?.totalPages || 1);
+          setCurrentPage(res?.currentPage || pageNumber);
+        }
+      } catch (error) {
+        console.error("Order fetch error:", error);
+      }
+    },
+    [searchQuery, startDate, endDate]
+  );
+
+  useEffect(() => {
+    fetchOrders(currentPage);
+  }, [currentPage, fetchOrders]);
+
+  // Order count
+  useEffect(() => {
+    fetchDataFromApi("/order/count").then((res) => {
+      if (res?.error === false) {
+        setOrdersCount(res?.ordersCount || 0);
+      }
+    });
+  }, []);
+
+  const filteredOrders = (orders || []).filter((order) => {
+    const search = searchQuery.toLowerCase();
+
+    return (
+      order?.userId?.name?.toLowerCase().includes(search) ||
+      order?.orderId?.toLowerCase().includes(search) ||
+      String(order?.updatedAt || "").toLowerCase().includes(search) ||
+      String(order?.delivery_address?.mobile || "").includes(searchQuery) ||
+      String(order?.delivery_address?.city || "")
+        .toLowerCase()
+        .includes(search)
+    );
+  });
+
+  const handlePageChange = (event, value) => {
+    setCurrentPage(value);
+    setIsOpenOrderProduct(null);
+  };
+
+  const toggleOrderProduct = (index) => {
+    setIsOpenOrderProduct((previous) =>
+      previous === index ? null : index
+    );
+  };
+
+  // ==========================================
+  // PRODUCT FETCH
+  // ==========================================
+
+  const getProducts = async () => {
+    setLoading(true);
+
+    try {
+      const res = await fetchDataFromApi("/product/getAllProduct");
+
+      if (res?.error === false) {
+        const products = (res.products || [])
+          .map((product) => ({
+            ...product,
+            checked: false,
+          }))
+          .reverse();
+
+        setProductData(products);
+        setFilteredData(products);
+        setSortedIds([]);
+      }
+    } catch (error) {
+      console.error("Product fetch error:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    getProducts();
+  }, [context?.isOpenFullScreenPanel]);
+
+  // Product search
+  useEffect(() => {
+    const search = searchTerm.toLowerCase();
+
+    const filtered = productData.filter((product) => {
+      return (
+        product.name?.toLowerCase().includes(search) ||
+        product.brand?.toLowerCase().includes(search) ||
+        product.catName?.toLowerCase().includes(search) ||
+        product.subCat?.toLowerCase().includes(search)
+      );
+    });
+
+    setFilteredData(filtered);
+  }, [searchTerm, productData]);
+
+  // ==========================================
+  // PRODUCT CATEGORY FILTERS
+  // ==========================================
+
+  const fetchByCategory = async (url) => {
+    setLoading(true);
+
+    try {
+      const res = await fetchDataFromApi(url);
+
+      if (res?.error === false) {
+        const products = (res.products || []).map((product) => ({
+          ...product,
+          checked: false,
+        }));
+
+        setProductData(products.reverse());
+        setFilteredData(products.reverse());
+        setSortedIds([]);
+        setSearchTerm("");
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangeProductCat = async (event) => {
+    const value = event.target.value;
+    setProductCat(value);
+    setProductsubCat("");
+    setProductThirdLevelCat("");
+
+    if (value) {
+      await fetchByCategory(`/product/getAllProductByCatId/${value}`);
+    } else {
+      getProducts();
+    }
+  };
+
+  const handleChangeProductsubCat = async (event) => {
+    const value = event.target.value;
+    setProductsubCat(value);
+    setProductThirdLevelCat("");
+
+    if (value) {
+      await fetchByCategory(
+        `/product/getAllProductBySubCatId/${value}`
+      );
+    } else if (productCat) {
+      await fetchByCategory(
+        `/product/getAllProductByCatId/${productCat}`
+      );
+    } else {
+      getProducts();
+    }
+  };
+
+  const handleChangeProductThirdLevelCat = async (event) => {
+    const value = event.target.value;
+    setProductThirdLevelCat(value);
+
+    if (value) {
+      await fetchByCategory(
+        `/product/getAllProductByThirdCatId/${value}`
+      );
+    } else if (productsubCat) {
+      await fetchByCategory(
+        `/product/getAllProductBySubCatId/${productsubCat}`
+      );
+    } else if (productCat) {
+      await fetchByCategory(
+        `/product/getAllProductByCatId/${productCat}`
+      );
+    } else {
+      getProducts();
+    }
+  };
+
+  const handleRefresh = () => {
+    setSearchTerm("");
+    setProductCat("");
+    setProductsubCat("");
+    setProductThirdLevelCat("");
+    setPage(0);
+    getProducts();
+  };
+
+  // ==========================================
+  // PRODUCT SELECTION
+  // ==========================================
+
+  const handleSelectAll = (event) => {
+    const checked = event.target.checked;
+
+    const updated = filteredData.map((product) => ({
+      ...product,
+      checked,
+    }));
+
+    setFilteredData(updated);
+
+    setProductData((previous) =>
+      previous.map((product) => {
+        const selected = updated.find(
+          (item) => item._id === product._id
+        );
+
+        return selected
+          ? { ...product, checked }
+          : product;
+      })
+    );
+
+    setSortedIds(
+      checked
+        ? [
+            ...new Set([
+              ...sortedIds,
+              ...updated.map((product) => product._id),
+            ]),
+          ]
+        : sortedIds.filter(
+            (id) => !updated.some((product) => product._id === id)
+          )
+    );
+  };
+
+  const handleCheckedboxChange = (event, id) => {
+    const checked = event.target.checked;
+
+    setFilteredData((previous) =>
+      previous.map((product) =>
+        product._id === id ? { ...product, checked } : product
+      )
+    );
+
+    setProductData((previous) =>
+      previous.map((product) =>
+        product._id === id ? { ...product, checked } : product
+      )
+    );
+
+    setSortedIds((previous) =>
+      checked
+        ? [...new Set([...previous, id])]
+        : previous.filter((item) => item !== id)
+    );
+  };
+
+  // ==========================================
+  // DELETE PRODUCT
+  // ==========================================
+
   const handleOpenConfirm = (id = null, mode = "single") => {
     setDeleteId(id);
     setDeleteMode(mode);
     setOpenConfirm(true);
   };
 
+  const handleConfirmDelete = async () => {
+    try {
+      const ids =
+        deleteMode === "multiple"
+          ? sortedIds
+          : deleteId
+          ? [deleteId]
+          : [];
 
-    const handleConfirmDelete = async () => {
-      if (deleteMode === "single" && deleteId) {
-        await deleteData(`/product/${deleteId}`);
-        context.openAlertBox("success", "Product Deleted");
+      if (!ids.length) {
+        context.openAlertBox("warning", "No product selected");
+        return;
       }
-  
-      if (deleteMode === "multiple" && sortedIds.length > 0) {
-        for (let id of sortedIds) {
-          await deleteData(`/product/${id}`);
-        }
-        context.openAlertBox("success", "Selected products deleted");
-        setSortedIds([]);
+
+      for (const id of ids) {
+        await deleteData(`/product/${id}`);
       }
-  
-      getProducts();
+
+      context.openAlertBox("success", "Product deleted successfully");
+
+      setSortedIds([]);
       setOpenConfirm(false);
-    };
+      getProducts();
+    } catch (error) {
+      console.error(error);
+      context.openAlertBox("error", "Product delete failed");
+    }
+  };
 
+  // ==========================================
+  // CHARTS AND DASHBOARD DATA
+  // ==========================================
 
-useEffect(() => {
-  fetchOrders(currentPage);
-}, [currentPage, searchQuery, startDate, endDate]);
+  const getChartData = async () => {
+    try {
+      const [usersRes, salesRes] = await Promise.all([
+        fetchDataFromApi("/order/users"),
+        fetchDataFromApi("/order/sales"),
+      ]);
 
+      const usersData = usersRes?.totalUsers || [];
+      const salesData = salesRes?.monthlySales || [];
 
+      const mergedData = usersData.map((item, index) => ({
+        name: item.name,
+        TotalUsers: item.totalUsers || 0,
+        TotalSales: salesData[index]?.totalSales || 0,
+      }));
 
+      setChartData(mergedData);
+    } catch (error) {
+      console.error("Chart data error:", error);
+    }
+  };
 
+  useEffect(() => {
+    getChartData();
+
+    fetchDataFromApi("/auth/getAllUser").then((res) => {
+      if (res?.error === false) setUsers(res?.users || []);
+    });
+
+    fetchDataFromApi("/auth/getAllReviews").then((res) => {
+      if (res?.error === false) setAllReviews(res?.reviews || []);
+    });
+
+    fetchDataFromApi("/order/allSales").then((res) => {
+      if (res?.error === false) {
+        setAllSaleAmount(res?.totalSales || 0);
+      }
+    });
+  }, []);
+
+  // ==========================================
+  // ORDER MODAL
+  // ==========================================
 
   const handleViewOrderDetails = (order) => {
     setSelectedOrder(order);
@@ -220,7 +575,13 @@ useEffect(() => {
     setSelectedOrder(null);
   };
 
+  // ==========================================
+  // PDF INVOICE
+  // ==========================================
+
   const exportOrderInvoice = (order) => {
+    if (!order) return;
+
     const docDefinition = {
       pageSize: "A4",
       pageMargins: [40, 60, 40, 60],
@@ -231,12 +592,20 @@ useEffect(() => {
       content: [
         {
           columns: [
-            { image: companyLogo, width: 70 },
+            { image: companyLogo, width: 65 },
             {
               stack: [
                 { text: "EnaBazar.com", style: "companyName" },
-                { text: "IslamPur Road,Feni,3900", fontSize: 10, color: "#555" },
-                { text: "ফোন: 0167484746 | ইমেইল: EnaBazar@gmail.com", fontSize: 10, color: "#555" },
+                {
+                  text: "IslamPur Road, Feni, 3900",
+                  fontSize: 9,
+                  color: "#555",
+                },
+                {
+                  text: "ফোন: 0167484746 | EnaBazar@gmail.com",
+                  fontSize: 9,
+                  color: "#555",
+                },
               ],
               margin: [10, 0, 0, 0],
             },
@@ -247,23 +616,34 @@ useEffect(() => {
             },
           ],
         },
-        { canvas: [{ type: "line", x1: 0, y1: 5, x2: 515, y2: 5, lineWidth: 1 }] },
-        { text: "\n" },
         {
-          columns: [
-            { text: `অর্ডার আইডি: ${order?.orderId}`, bold: true },
+          canvas: [
             {
-              text: `তারিখ: ${order?.createdAt ? new Date(order.createdAt).toLocaleDateString() : "--"}`,
-              alignment: "right",
+              type: "line",
+              x1: 0,
+              y1: 5,
+              x2: 515,
+              y2: 5,
+              lineWidth: 1,
             },
           ],
         },
         { text: "\n" },
         {
-          style: "sectionHeader",
-          text: "গ্রাহকের তথ্য",
-          margin: [0, 0, 0, 6],
+          columns: [
+            { text: `অর্ডার আইডি: ${order?.orderId || "--"}`, bold: true },
+            {
+              text: `তারিখ: ${
+                order?.createdAt
+                  ? new Date(order.createdAt).toLocaleDateString()
+                  : "--"
+              }`,
+              alignment: "right",
+            },
+          ],
         },
+        { text: "\n" },
+        { text: "গ্রাহকের তথ্য", style: "sectionHeader" },
         {
           table: {
             widths: ["25%", "75%"],
@@ -271,19 +651,20 @@ useEffect(() => {
               ["নাম:", order?.userId?.name || "--"],
               ["ফোন:", order?.delivery_address?.mobile || "--"],
               ["ইমেইল:", order?.userId?.email || "--"],
-              ["ঠিকানা:", `${order?.delivery_address?.address_line || "--"}, ${order?.delivery_address?.city || "--"}, ${order?.delivery_address?.state || ""}`],
+              [
+                "ঠিকানা:",
+                `${order?.delivery_address?.address_line || "--"}, ${
+                  order?.delivery_address?.city || "--"
+                }, ${order?.delivery_address?.state || ""}`,
+              ],
               ["স্ট্যাটাস:", order?.order_status || "--"],
               ["পেমেন্ট:", order?.paymentId || "Cash on Delivery"],
             ],
           },
           layout: "noBorders",
-          margin: [0, 0, 0, 15],
+          margin: [0, 8, 0, 15],
         },
-        {
-          style: "sectionHeader",
-          text: "পণ্যের তালিকা",
-          margin: [0, 0, 0, 6],
-        },
+        { text: "পণ্যের তালিকা", style: "sectionHeader" },
         {
           table: {
             headerRows: 1,
@@ -295,11 +676,13 @@ useEffect(() => {
                 { text: "মূল্য", style: "tableHeader" },
                 { text: "সাবটোটাল", style: "tableHeader" },
               ],
-              ...order?.products?.map((item) => [
+              ...(order?.products || []).map((item) => [
                 item?.productTitle || "--",
                 item?.quantity || 0,
-                (item?.price || 0).toFixed(2),
-                ((item?.quantity || 0) * (item?.price || 0)).toFixed(2),
+                Number(item?.price || 0).toFixed(2),
+                (
+                  (item?.quantity || 0) * (item?.price || 0)
+                ).toFixed(2),
               ]),
             ],
           },
@@ -312,11 +695,11 @@ useEffect(() => {
               width: "auto",
               table: {
                 body: [
-                  ["সাবটোটাল:", `${order?.subTotalAmt || 0}`],
-                  ["ডেলিভারি চার্জ:", `${order?.delivery_charge || 0}`],
+                  ["সাবটোটাল:", `${order?.subTotalAmt || 0} ৳`],
+                  ["ডেলিভারি চার্জ:", `${order?.delivery_charge || 0} ৳`],
                   [
                     { text: "মোট:", bold: true },
-                    { text: `${order?.totalAmt || 0}`, bold: true },
+                    { text: `${order?.totalAmt || 0} ৳`, bold: true },
                   ],
                 ],
               },
@@ -326,1102 +709,1391 @@ useEffect(() => {
           margin: [0, 15, 0, 20],
         },
         {
-          columns: [
-            { text: "" },
-            {
-              stack: [
-                { text: "Authorized Signature", alignment: "right", margin: [0, 40, 0, 0], italics: true },
-                { canvas: [{ type: "line", x1: 350, y1: 0, x2: 515, y2: 0, lineWidth: 1 }] },
-              ],
-            },
-          ],
-        },
-        {
           text: "ধন্যবাদ আমাদের সাথে কেনাকাটা করার জন্য!",
-          style: "thankyou",
           alignment: "center",
-          margin: [0, 40, 0, 0],
+          color: "#16834b",
+          margin: [0, 30, 0, 0],
         },
       ],
       styles: {
-        companyName: { fontSize: 14, bold: true, color: "#2c3e50" },
-        invoiceTitle: { fontSize: 16, bold: true, color: "#e74c3c" },
-        sectionHeader: { fontSize: 13, bold: true, color: "#2980b9" },
+        companyName: {
+          fontSize: 14,
+          bold: true,
+          color: "#172554",
+        },
+        invoiceTitle: {
+          fontSize: 16,
+          bold: true,
+          color: "#e85d25",
+        },
+        sectionHeader: {
+          fontSize: 13,
+          bold: true,
+          color: "#1d4ed8",
+          margin: [0, 0, 0, 6],
+        },
         tableHeader: {
           bold: true,
-          fillColor: "#2980b9",
+          fillColor: "#1e40af",
           color: "white",
           alignment: "center",
         },
-        thankyou: { fontSize: 12, italics: true, color: "#27ae60" },
       },
     };
 
-    pdfMake.createPdf(docDefinition).download(`order-${order?._id}.pdf`);
+    pdfMake.createPdf(docDefinition).download(
+      `order-${order?._id || "invoice"}.pdf`
+    );
   };
 
-const exportAllOrderDetailsPdf = (orders) => {
-  const content = [];
+  // ==========================================
+  // EXPORT ALL ORDERS PDF
+  // ==========================================
 
-  content.push({
-    text: `সব অর্ডারের রিপোর্ট (${orders.length} টি অর্ডার)`,
-    style: "header",
-    margin: [0, 0, 0, 15],
-  });
-
-  const tableBody = [
-    [
-      { text: "অর্ডার ID", style: "tableHeader" },
-      { text: "নাম", style: "tableHeader" },
-      { text: "ফোন", style: "tableHeader" },
-      { text: "ঠিকানা", style: "tableHeader" },
-      { text: "স্ট্যাটাস", style: "tableHeader" },
-      { text: "তারিখ", style: "tableHeader" },
-      { text: "পেমেন্ট", style: "tableHeader" },
-      { text: "মোট টাকা", style: "tableHeader" },
-    ],
-  ];
-
-orders.forEach((order, index) => {
-  content.push(
-    { text: `অর্ডার #${index + 1}: ${order.orderId}`, style: "subHeader" },
-    {
-      table: {
-        widths: ["25%", "75%"],
-        body: [
-          ["নাম:", order?.userId?.name || "--"],
-          ["ফোন:", order?.delivery_address?.mobile || "--"],
-          ["ঠিকানা:", `${order?.delivery_address?.address_line || "--"}, ${order?.delivery_address?.city || ""}`],
-          ["স্ট্যাটাস:", order?.order_status || "--"],
-          ["তারিখ:", new Date(order?.createdAt).toLocaleDateString()],
-          ["পেমেন্ট:", order?.paymentId || "Cash on Delivery"],
-        ],
+  const exportAllOrderDetailsPdf = (orderList) => {
+    const content = [
+      {
+        text: `সব অর্ডারের রিপোর্ট (${orderList.length} টি অর্ডার)`,
+        fontSize: 16,
+        bold: true,
+        alignment: "center",
+        margin: [0, 0, 0, 20],
       },
-      layout: "noBorders",
-      margin: [0, 0, 0, 8],
-    },
-    {
-      table: {
-        headerRows: 1,
-        widths: ["*", "auto", "auto", "auto"],
-        body: [
-          [
-            { text: "প্রোডাক্ট", style: "tableHeader" },
-            { text: "পরিমাণ", style: "tableHeader" },
-            { text: "দাম", style: "tableHeader" },
-            { text: "সাবটোটাল", style: "tableHeader" },
-          ],
-          ...order.products.map((p) => [
-            p.productTitle || "--",
-            p.quantity || 0,
-            p.price?.toFixed(2) || "0.00",
-            (p.quantity * p.price)?.toFixed(2) || "0.00",
-          ]),
-        ],
-      },
-      layout: "lightHorizontalLines",
-    },
-    {
-      columns: [
-        { text: "" },
+    ];
+
+    orderList.forEach((order, index) => {
+      content.push(
         {
-          width: "auto",
+          text: `অর্ডার #${index + 1}: ${order?.orderId || "--"}`,
+          bold: true,
+          fontSize: 12,
+          color: "#1e40af",
+          margin: [0, 12, 0, 6],
+        },
+        {
           table: {
+            widths: ["25%", "75%"],
             body: [
-              ["Subtotal:", `${order?.subTotalAmt || 0}`],
-              ["Delivery Charge:", `${order?.delivery_charge || 0}`],
+              ["নাম:", order?.userId?.name || "--"],
+              ["ফোন:", order?.delivery_address?.mobile || "--"],
               [
-                { text: "মোট:", bold: true },
-                { text: `${order?.totalAmt || 0}`, bold: true },
+                "ঠিকানা:",
+                `${order?.delivery_address?.address_line || "--"}, ${
+                  order?.delivery_address?.city || ""
+                }`,
               ],
+              ["স্ট্যাটাস:", order?.order_status || "--"],
+              [
+                "তারিখ:",
+                order?.createdAt
+                  ? new Date(order.createdAt).toLocaleDateString()
+                  : "--",
+              ],
+              ["পেমেন্ট:", order?.paymentId || "Cash on Delivery"],
             ],
           },
           layout: "noBorders",
         },
-      ],
-      margin: [0, 10, 0, 20],
-    }
-  );
+        {
+          table: {
+            headerRows: 1,
+            widths: ["*", "auto", "auto", "auto"],
+            body: [
+              [
+                { text: "প্রোডাক্ট", style: "tableHeader" },
+                { text: "পরিমাণ", style: "tableHeader" },
+                { text: "দাম", style: "tableHeader" },
+                { text: "সাবটোটাল", style: "tableHeader" },
+              ],
+              ...(order?.products || []).map((product) => [
+                product?.productTitle || "--",
+                product?.quantity || 0,
+                Number(product?.price || 0).toFixed(2),
+                (
+                  (product?.quantity || 0) *
+                  (product?.price || 0)
+                ).toFixed(2),
+              ]),
+            ],
+          },
+          layout: "lightHorizontalLines",
+          margin: [0, 8, 0, 8],
+        },
+        {
+          text: `সাবটোটাল: ${order?.subTotalAmt || 0} ৳     ডেলিভারি: ${
+            order?.delivery_charge || 0
+          } ৳     মোট: ${order?.totalAmt || 0} ৳`,
+          bold: true,
+          alignment: "right",
+          margin: [0, 4, 0, 12],
+        }
+      );
+    });
 
-  // এখানে পেজ ব্রেক সরিয়ে দিলাম, আর কোনো কোড রাখলাম না
-  // if (index !== orders.length - 1) {
-  //   content.push({ text: "", pageBreak: "after" });
-  // }
-});
-
-
-  content.push({
-    table: {
-      headerRows: 1,
-      widths: ["*", "*", "*", "*", "*", "*", "*", "*"],
-      body: tableBody,
-    },
-    layout: "lightHorizontalLines",
-  });
-
-  const docDefinition = {
-    pageSize: "A4",
-    pageMargins: [20, 30, 20, 30],
-    defaultStyle: {
-      font: "NotoSansBangla",
-      fontSize: 9,
-    },
-    content,
-    styles: {
-      header: {
-        fontSize: 15,
-        bold: true,
-        alignment: "center",
-        color: "#2c3e50",
+    const docDefinition = {
+      pageSize: "A4",
+      pageMargins: [25, 30, 25, 30],
+      defaultStyle: {
+        font: "NotoSansBangla",
+        fontSize: 9,
       },
-      tableHeader: {
-        bold: true,
-        fillColor: "#393a3bff",
-        color: "white",
-        alignment: "center",
+      content,
+      styles: {
+        tableHeader: {
+          bold: true,
+          fillColor: "#1e40af",
+          color: "white",
+          alignment: "center",
+        },
+      },
+    };
+
+    pdfMake.createPdf(docDefinition).download("All_Orders_List.pdf");
+  };
+
+  // ==========================================
+  // DELIVERY LABEL
+  // ==========================================
+
+  const exportDeliveryLabel = (order) => {
+    if (!order) return;
+
+    const docDefinition = {
+      pageSize: { width: 300, height: 230 },
+      pageMargins: [15, 15, 15, 15],
+      defaultStyle: {
+        font: "NotoSansBangla",
         fontSize: 10,
       },
-    },
-  };
-
-  pdfMake.createPdf(docDefinition).download("All_Orders_List.pdf");
-};
-
-const exportDeliveryLabel = (order) => {
-  const docDefinition = {
-    pageSize: { width: 300, height: 230 },
-    pageMargins: [15, 15, 15, 15],
-    defaultStyle: { font: "NotoSansBangla", fontSize: 10 },
-    content: [
-      {
-        columns: [
-          { image: companyLogo, width: 40 },
-          {
-            stack: [
-              { text: "EnaBazar.com", bold: true, fontSize: 12 },
-              { text: "ঠিকানা: IslamPur Road, Feni, 3900", fontSize: 8, color: "#555" },
-              { text: "ফোন: 0167484746", fontSize: 8, color: "#555" },
-            ],
-            margin: [5, 0, 0, 0],
-          },
-        ],
-      },
-      { text: "\n" },
-      { text: "ডেলিভারি ঠিকানা ", style: "header", alignment: "center", bold: true, fontSize: 12, margin: [0, 0, 0, 10] },
-      {
-        table: {
-          widths: ["25%", "75%"],
-          body: [
-            ["নাম:", order?.userId?.name || "--"],
-            ["ফোন:", order?.delivery_address?.mobile || "--"],
-            ["ঠিকানা:", `${order?.delivery_address?.address_line || "--"}, ${order?.delivery_address?.city || ""}`],
-            ["পেমেন্ট:", order?.paymentId || "Cash on Delivery"],
-            ["মোট:", `${order?.totalAmt || 0} ৳`],
+      content: [
+        {
+          columns: [
+            { image: companyLogo, width: 40 },
+            {
+              stack: [
+                { text: "EnaBazar.com", bold: true, fontSize: 12 },
+                {
+                  text: "IslamPur Road, Feni, 3900",
+                  fontSize: 8,
+                  color: "#555",
+                },
+                {
+                  text: "ফোন: 0167484746",
+                  fontSize: 8,
+                  color: "#555",
+                },
+              ],
+              margin: [5, 0, 0, 0],
+            },
           ],
         },
-        layout: "noBorders",
-        margin: [0, 0, 0, 30], // footer এর জন্য extra space
-      },
+        { text: "\n" },
+        {
+          text: "ডেলিভারি ঠিকানা",
+          alignment: "center",
+          bold: true,
+          fontSize: 12,
+          margin: [0, 0, 0, 10],
+        },
+        {
+          table: {
+            widths: ["25%", "75%"],
+            body: [
+              ["নাম:", order?.userId?.name || "--"],
+              ["ফোন:", order?.delivery_address?.mobile || "--"],
+              [
+                "ঠিকানা:",
+                `${order?.delivery_address?.address_line || "--"}, ${
+                  order?.delivery_address?.city || ""
+                }`,
+              ],
+              ["পেমেন্ট:", order?.paymentId || "Cash on Delivery"],
+              ["মোট:", `${order?.totalAmt || 0} ৳`],
+            ],
+          },
+          layout: "noBorders",
+        },
+        {
+          text: "আপনার ক্রয়ের জন্য ধন্যবাদ!\nwww.enabazar.com",
+          fontSize: 8,
+          color: "#666",
+          alignment: "center",
+          margin: [0, 18, 0, 0],
+        },
+      ],
+    };
 
-      // ===== Footer manually placed =====
-   {
-  text: "আপনার ক্রয়ের জন্য ধন্যবাদ!\nwww.enabazar.com | সাপোর্ট: support@enabazar.com",
-  fontSize: 8,
-  color: "#666",
-  alignment: "center",
-  absolutePosition: { x: 15, y: 190 } // page bottom এর কাছাকাছি
-}
-
-    ],
-    styles: {
-      header: { fontSize: 12, bold: true },
-    },
+    pdfMake.createPdf(docDefinition).open();
   };
 
-  pdfMake.createPdf(docDefinition).open();
-};
+  // ==========================================
+  // PAGINATION
+  // ==========================================
 
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
 
-       const isShowOrderProduct=(index)=>{
-       if(isOpenOrderProduct===index){    
-        setIsOpenOrderProduct(null);
-       }else{
-        setIsOpenOrderProduct(index);       
-       }
-     } 
-       
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(Number(event.target.value));
+    setPage(0);
+  };
 
-       const toggleOrderProduct = (index) => {
-         if (isOpenOrderProduct === index) {
-           setIsOpenOrderProduct(null)
-         } else {
-           setIsOpenOrderProduct(index)
-         }
-       }
-       // Fetch orders
-  const fetchOrders = async (page = 1) => {
-    const start = startDate ? `&startDate=${startDate}` : "";
-    const end = endDate ? `&endDate=${endDate}` : "";
-  
-    fetchDataFromApi(
-      `/order/order-list-admin?page=${page}&limit=8&search=${searchQuery}${start}${end}`
-    ).then((res) => {
-      if (res?.error === false) {
-        setOrders(res?.data);
-        setTotalPages(res?.totalPages);
-        setCurrentPage(res?.currentPage);
-      }
+  const openAddProduct = () => {
+    context.setIsOpenFullScreenPanel({
+      open: true,
+      model: "Add Product",
     });
   };
-   
-         useEffect(() => {
-           
-         fetchOrders(currentPage);
-         fetchDataFromApi(`/order/count`).then((res)=>{
-       if (res?.error === false){
-       setOrdersCount(res?.ordersCount)
-       }
-       })
-       }, [currentPage, searchQuery]);
-   
-       useEffect(()=>{
-     
-      getChartData()
 
-  fetchDataFromApi("/auth/getAllUser").then((res)=>{
-  if (res?.error === false){
-    setUsers(res?.users)
-  }
-})
+  // ==========================================
+  // UI
+  // ==========================================
 
-fetchDataFromApi("/auth/getAllReviews").then((res)=>{
-  if (res?.error === false){
-    setAllReviews(res?.reviews)
-  }
-})
+  return (
+    <div className="w-full min-h-screen bg-[#f5f7fb] p-3 sm:p-5 lg:p-7 space-y-6">
 
-fetchDataFromApi("/order/allSales").then((res)=>{
-  if (res?.error === false){
-    setAllSaleAmount(res?.totalSales)
-  }
-})
+      {/* ================= HEADER ================= */}
 
-       },[])
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#102a56] via-[#17458b] to-[#2563eb] p-6 sm:p-8 text-white shadow-lg">
+        <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-white/10" />
+        <div className="absolute right-32 -bottom-24 h-48 w-48 rounded-full bg-white/10" />
 
- 
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div>
+            <p className="mb-2 text-sm font-medium text-blue-100">
+              ENABAZAR ADMINISTRATION
+            </p>
 
-       // Pagination
-       const handlePageChange = (event, value) => {
-         setCurrentPage(value);
-         setIsOpenOrderProduct(null); // পেজ বদলালে expand বন্ধ হবে
-       };
-     
-       // Filter orders on frontend (optional if backend search not implemented)
-       const filteredOrders = orders?.filter(order =>
-            
-         order?.userId?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-           order?.orderId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-             order?.updatedAt?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order?.delivery_address?.mobile?.includes(searchQuery) ||
-            order?.delivery_address?.city?.includes(searchQuery) ||
-             order?.delivery_address?.userId?.includes(searchQuery)
-       );
-     
-      const getProducts = async () => {
-           setLoading(true);
-           try {
-             const res = await fetchDataFromApi("/product/getAllProduct");
-             if (res?.error === false) {
-               const productArr = res.products.map(product => ({ ...product, checked: false })).reverse();
-               setProductData(productArr);
-               setFilteredData(productArr);
-             }
-           } catch (err) {
-             console.error(err);
-           } finally {
-             setLoading(false);
-           }
-         };
-         
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold">
+              স্বাগতম, {context?.userData?.name || "User"}!
+            </h1>
 
+            <p className="mt-3 max-w-xl text-sm text-blue-100">
+              আপনার অনলাইন স্টোরের সকল কার্যক্রম, অর্ডার এবং বিক্রয়ের
+              বিস্তারিত এক জায়গা থেকে পরিচালনা করুন।
+            </p>
 
-// filter products by searchTerm
-useEffect(() => {
-  if (!searchTerm) {
-    setFilteredData(productData);
-  } else {
-    const filtered = productData.filter((p) =>
-      p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.catName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.subCat?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredData(filtered);
-  }
-}, [searchTerm, productData]);
+            <Button
+              onClick={openAddProduct}
+              variant="contained"
+              startIcon={<FaPlus />}
+              sx={{
+                mt: 3,
+                backgroundColor: "#ffffff",
+                color: "#17458b",
+                fontWeight: 700,
+                borderRadius: "10px",
+                px: 3,
+                py: 1.2,
+                "&:hover": {
+                  backgroundColor: "#eaf1ff",
+                },
+              }}
+            >
+              Add New Product
+            </Button>
+          </div>
 
+          <div className="hidden md:flex items-center justify-center">
+            <img
+              src="/logo.png"
+              alt="EnaBazar"
+              className="w-40 lg:w-52 object-contain drop-shadow-xl"
+            />
+          </div>
+        </div>
+      </div>
 
-           useEffect(() => {
-             getProducts();
-           }, [context?.isOpenFullScreenPanel]);
-           
-         // Reset filters and reload
-  const handleRefresh = () => {
-    setSearchTerm('');
-    setProductCat('');
-    setProductsubCat('');
-    setProductThirdLevelCat('');
-    getProducts();
-  };
+      {/* ================= STATISTICS ================= */}
 
-  const handleSelectAll = (e) => {
-    const isChecked = e.target.checked;
-    const updated = filteredData.map(p => ({ ...p, checked: isChecked }));
-    setFilteredData(updated);
-    setSortedIds(isChecked ? updated.map(p => p._id).sort() : []);
-  };
+      <div className="rounded-2xl">
+        <DashboardBoxes
+          orders={ordersCount}
+          products={productData?.length || 0}
+          totalsSalesAmount={allSaleAmount}
+          users={users?.length || 0}
+          reviews={allReviews?.length || 0}
+          category={context?.catData?.length || 0}
+        />
+      </div>
 
-     const [page, setPage] = React.useState(0);
-     const [rowsPerPage, setRowsPerPage] = React.useState(10);
-   
-     const handleChangePage = (event, newPage) => {
-       setPage(newPage);
-     };
-     
-     const [categoryFilterVal, setcategoryFilterVal] = React.useState(``);
-     const handleChangeCatFilter = (event) => {
-      setcategoryFilterVal(event.target.value);
-    };
-     
-   const [chart1Data,setChart1Data] = useState([
-     
-    {
-      name: 'JAN',
-      TotalSale: 4000,
-      TotalUser: 2400,
-      amt: 2400,
-    },
-    {
-      name: 'FEB',
-      TotalSale: 3000,
-      TotalUser: 1398,
-      amt: 2210,
-    },
-    {
-      name: 'MAR',
-      TotalSale: 2000,
-      TotalUser: 9800,
-      amt: 2290,
-    },
-    {
-      name: 'APL',
-      TotalSale: 2780,
-      TotalUser: 3908,
-      amt: 2000,
-    },
-    {
-      name: 'MAY',
-      TotalSale: 1890,
-      TotalUser: 4800,
-      amt: 2181,
-    },
-    {
-      name: 'Jun',
-      TotalSale: 2390,
-      TotalUser: 3800,
-      amt: 2500,
-    },
-    {
-      name: 'JUL',
-      TotalSale: 3490,
-      TotalUser: 4300,
-      amt: 2100,
-    },
-    {
-      name: 'AGUS',
-      TotalSale: 2000,
-      TotalUser: 9800,
-      amt: 2290,
-    },
-    {
-      name: 'SEP',
-      TotalSale: 2780,
-      TotalUser: 3908,
-      amt: 2000,
-    },
-    {
-      name: 'OCT',
-      TotalSale: 1890,
-      TotalUser: 4800,
-      amt: 2181,
-    },
-    {
-      name: 'NOV',
-      TotalSale: 2390,
-      TotalUser: 3800,
-      amt: 2500,
-    },
-    {
-      name: 'DEC',
-      TotalSale: 3490,
-      TotalUser: 4300,
-      amt: 2100,
-    },
-   ])
-   
-   
-     const handleChangeRowsPerPage = (event) => {
-       setRowsPerPage(+event.target.value);
-       setPage(0);
-     };
-     
+      {/* ================= PRODUCT SECTION ================= */}
 
-  const handleChangeProductCat = (e) => fetchByCategory(`/product/getAllProductByCatId/${e.target.value}`, setProductCat);
-  const handleChangeProductsubCat = (e) => fetchByCategory(`/product/getAllProductBySubCatId/${e.target.value}`, setProductsubCat);
-  const handleChangeProductThirdLevelCat = (e) => fetchByCategory(`/product/getAllProductByThirdCatId/${e.target.value}`, setProductThirdLevelCat); 
-  
-    const fetchByCategory = async (url, setter) => {
-      setLoading(true);
-      try {
-        const res = await fetchDataFromApi(url);
-        if (res?.error === false) {
-          const products = res.products.map(p => ({ ...p, checked: false })).reverse();
-          setProductData(products);
-          setFilteredData(products);
-          setter(url.split('/').pop());
-        }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
- 
-    const handleCheckedboxChange = (e, id) => {
-      const updated = filteredData.map(p => p._id === id ? { ...p, checked: !p.checked } : p);
-      setFilteredData(updated);
-      setSortedIds(updated.filter(p => p.checked).map(p => p._id).sort());
-    };
-  
-    const deleteProduct = async (id) => {
-      await deleteData(`/product/${id}`);
-      getProducts();
-      context.openAlertBox("success", "Product Deleted");
-    };
-  
-    const deleteMultiplePoduct = async () => {
-      if (sortedIds.length === 0) return context.openAlertBox("warning", "No product selected");
-      for (let id of sortedIds) {
-        await deleteData(`/product/${id}`);
-      }
-      context.openAlertBox("success", "Selected products deleted");
-      getProducts();
-      setSortedIds([]);
-    };
-  
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
 
-const getChartData = async () => {
-  try {
-    // একসাথে API কল
-    const [usersRes, salesRes] = await Promise.all([
-      fetchDataFromApi("/order/users"),
-      fetchDataFromApi("/order/sales")
-    ]);
+        <div className="flex flex-col gap-4 border-b border-gray-100 p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
+                <FaBox size={19} />
+              </div>
+              <h2 className="text-xl font-bold text-gray-800">
+                Product Management
+              </h2>
+            </div>
+            <p className="mt-2 text-sm text-gray-500">
+              আপনার স্টোরের সকল পণ্য পরিচালনা করুন।
+            </p>
+          </div>
 
-    const usersData = usersRes?.totalUsers || [];
-    const salesData = salesRes?.monthlySales || [];
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={handleRefresh}
+              variant="outlined"
+              startIcon={<IoMdRefresh />}
+              sx={{ borderRadius: "9px", textTransform: "none" }}
+            >
+              Refresh
+            </Button>
 
-    // মাসের নাম অনুযায়ী merge করা
-    const mergedData = usersData.map((userMonth, index) => ({
-      name: userMonth.name,
-      TotalUsers: userMonth.totalUsers || 0,
-      TotalSales: salesData[index]?.totalSales || 0
-    }));
+            {sortedIds.length > 0 && (
+              <Button
+                onClick={() => handleOpenConfirm(null, "multiple")}
+                color="error"
+                variant="outlined"
+                startIcon={<GoTrash />}
+                sx={{ borderRadius: "9px", textTransform: "none" }}
+              >
+                Delete ({sortedIds.length})
+              </Button>
+            )}
 
-    setChartData(mergedData);
-    console.log("Merged Chart Data:", mergedData);
-  } catch (error) {
-    console.error("Error fetching chart data:", error);
-  }
-};
+            <Button
+              onClick={openAddProduct}
+              variant="contained"
+              startIcon={<IoMdAdd />}
+              sx={{
+                borderRadius: "9px",
+                textTransform: "none",
+                backgroundColor: "#2563eb",
+              }}
+            >
+              Add Product
+            </Button>
+          </div>
+        </div>
 
-return ( 
-        <> 
- <div className='w-full py-2 bg-[#f1faff] px-5 border border-[rgba(0,0,0,0.2)] flex items-center gap-8 mb-5 justify-between rounded-md'>
- <div className='info'>
-<h1 className='text-[30px] font-bold leading-10 mb-3'>
-স্বাগতম ALL<br/>
-<span className='text-blue-500 !ml-auto'> {context?.userData?.name || "User"}</span> 
-</h1>
-  <p>Here`s what happning on your store today.See the statistics at once.</p>
-  <br/>
-  <Button className='btn-blue !capitalize'
-  onClick={()=>context.setIsOpenFullScreenPanel({
-    open:true,
-    model:"Add Product"
-   })}
-  ><FaPlus/>Add Product</Button>
- </div>
- <img src="/logo.png" className='w-[250px] hidden lg:block'/>
- </div>         
+        {/* PRODUCT FILTERS */}
 
+        <div className="grid grid-cols-1 gap-4 bg-gray-50/70 p-5 sm:grid-cols-2 xl:grid-cols-4">
 
-{
-  productData?.length !== 0 && users?.length !== 0 && allReviews?.length !== 0 && 
-  <DashboardBoxes orders={ordersCount} products={productData?.length} 
-  totalsSalesAmount={allSaleAmount} users={users?.length}
-  reviews={allReviews?.length} category={context?.catData?.length} 
-  /> 
-}
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">
+              Category
+            </label>
+            <Select
+              fullWidth
+              size="small"
+              value={productCat}
+              onChange={handleChangeProductCat}
+              displayEmpty
+              sx={{ backgroundColor: "white", borderRadius: "9px" }}
+            >
+              <MenuItem value="">All Categories</MenuItem>
+              {context.catData?.map((cat) => (
+                <MenuItem key={cat._id} value={cat._id}>
+                  {cat.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </div>
 
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">
+              Sub Category
+            </label>
+            <Select
+              fullWidth
+              size="small"
+              value={productsubCat}
+              onChange={handleChangeProductsubCat}
+              displayEmpty
+              sx={{ backgroundColor: "white", borderRadius: "9px" }}
+            >
+              <MenuItem value="">All Sub Categories</MenuItem>
+              {context.catData?.flatMap((cat) =>
+                cat.children?.map((sub) => (
+                  <MenuItem key={sub._id} value={sub._id}>
+                    {sub.name}
+                  </MenuItem>
+                ))
+              )}
+            </Select>
+          </div>
 
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">
+              Third Level Category
+            </label>
+            <Select
+              fullWidth
+              size="small"
+              value={productThirdLevelCat}
+              onChange={handleChangeProductThirdLevelCat}
+              displayEmpty
+              sx={{ backgroundColor: "white", borderRadius: "9px" }}
+            >
+              <MenuItem value="">All Third Categories</MenuItem>
+              {context.catData?.flatMap((cat) =>
+                cat.children?.flatMap((sub) =>
+                  sub.children?.map((third) => (
+                    <MenuItem key={third._id} value={third._id}>
+                      {third.name}
+                    </MenuItem>
+                  ))
+                )
+              )}
+            </Select>
+          </div>
 
-<div className='card my-5 shadow-md mt-9 sm:rounded-lg backdrop-blur-md bg-#f2f2f2 '>
- 
-<div className='flex flex-col md:flex-row items-start md:items-center justify-between py-0 mt-3 gap-3'>
-  {/* Title */}
-  <h2 className='text-[18px] md:text-[20px] font-[600]'>
-    Product{" "}
-    <span className='text-[12px] font-[600]'>(Material UI Table)</span>
-  </h2>
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">
+              Search Product
+            </label>
+            <div className="relative">
+              <FaSearch className="absolute left-3 top-3 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search product..."
+                value={searchTerm}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setPage(0);
+                }}
+                className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+          </div>
+        </div>
 
-  {/* Action Buttons */}
-  <div className='w-full md:w-auto flex items-center gap-2 justify-start md:justify-end overflow-x-auto'>
-    <Button
-      onClick={handleRefresh}
-      variant="outlined"
-      className='btn-sm whitespace-nowrap'
-      size="small"
-      startIcon={<IoMdRefresh />}
-    >
-      Refresh
-    </Button>
+        {/* PRODUCT TABLE */}
 
-    {sortedIds.length !== 0 && (
-      <Button
-        variant="contained"
-        className='btn-sm whitespace-nowrap'
-        size="small"
-        color="error"
-        onClick={deleteMultiplePoduct}
-      >
-        Delete
-      </Button>
-    )}
+        {loading ? (
+          <div className="flex justify-center py-16">
+            <CircularProgress />
+          </div>
+        ) : (
+          <>
+            <TableContainer sx={{ maxHeight: 500 }}>
+              <Table stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell
+                      sx={{
+                        backgroundColor: "#f8fafc",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <Checkbox
+                        size="small"
+                        checked={
+                          filteredData.length > 0 &&
+                          filteredData.every((item) => item.checked)
+                        }
+                        indeterminate={
+                          filteredData.some((item) => item.checked) &&
+                          !filteredData.every((item) => item.checked)
+                        }
+                        onChange={handleSelectAll}
+                      />
+                    </TableCell>
 
-    <Button className='!bg-green-600 btn-sm !text-white whitespace-nowrap'>
-      Export
-    </Button>
+                    {columns.map((column) => (
+                      <TableCell
+                        key={column.id}
+                        sx={{
+                          minWidth: column.minWidth,
+                          backgroundColor: "#f8fafc",
+                          fontWeight: 700,
+                          color: "#475569",
+                          fontSize: "11px",
+                          letterSpacing: ".5px",
+                        }}
+                      >
+                        {column.label}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
 
-    <Button
-      className='btn-blue btn-sm !text-white whitespace-nowrap'
-      onClick={() =>
-        context.setIsOpenFullScreenPanel({ open: true, model: 'Add Product' })
-      }
-    >
-      <IoMdAdd className='text-white text-[20px]' />
-      Add Product
-    </Button>
-  </div>
-</div>
-
-
-
-        <div className='card my-5 shadow-md sm:rounded-lg bg-white'>
-        <div className='flex flex-wrap w-full px-5 gap-4 md:gap-6'>
-  {/* Category Selectors */}
-  <div className='w-full sm:w-[48%] lg:w-[17%] min-w-[140px]'>
-    <h4 className='text-[14px] font-[600] mb-2'>Category By</h4>
-    <Select
-      className='w-full h-[30px]'
-      size='small'
-      value={productCat}
-      onChange={handleChangeProductCat}
-      displayEmpty
-    >
-      <MenuItem value="">All</MenuItem>
-      {context.catData?.map(cat => (
-        <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
-      ))}
-    </Select>
-  </div>
-
-  {/* Sub Category */}
-  <div className='w-full sm:w-[48%] lg:w-[17%] min-w-[140px]'>
-    <h4 className='text-[14px] font-[600] mb-2'>Sub Category By</h4>
-    <Select
-      className='w-full h-[30px]'
-      size='small'
-      value={productsubCat}
-      onChange={handleChangeProductsubCat}
-      displayEmpty
-    >
-      <MenuItem value="">All</MenuItem>
-      {context.catData?.flatMap(cat =>
-        cat.children?.map(sub => (
-          <MenuItem key={sub._id} value={sub._id}>{sub.name}</MenuItem>
-        ))
-      )}
-    </Select>
-  </div>
-
-  {/* Third Level Category */}
-  <div className='w-full sm:w-[48%] lg:w-[17%] min-w-[140px]'>
-    <h4 className='text-[14px] font-[600] mb-2'>Third Level Category By</h4>
-    <Select
-      className='w-full h-[30px]'
-      size='small'
-      value={productThirdLevelCat}
-      onChange={handleChangeProductThirdLevelCat}
-      displayEmpty
-    >
-      <MenuItem value="">All</MenuItem>
-      {context.catData?.flatMap(cat =>
-        cat.children?.flatMap(sub =>
-          sub.children?.map(third => (
-            <MenuItem key={third._id} value={third._id}>{third.name}</MenuItem>
-          ))
-        )
-      )}
-    </Select>
-  </div> 
-
-  {/* Search Box */}
-  <div className='w-full sm:w-[48%] lg:w-[30%] lg:ml-auto mt-5'>
-    <h4 className='text-[14px] font-[600] mb-2 block lg:hidden'>Search</h4>
-    <input
-      type="text"
-      placeholder="Search..."
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-      className="w-full p-2 border border-gray-300 rounded-md"
-    />
-  </div>
-</div>
-
-
-          <br />
-
-          {loading ? (
-            <div className="text-center py-10"><CircularProgress /></div>
-          ) : (
-            <>
-              <TableContainer sx={{ maxHeight: 440 }}>
-                <Table stickyHeader>
-                  <TableHead>
+                <TableBody>
+                  {filteredData.length === 0 ? (
                     <TableRow>
-                      <TableCell><Checkbox {...label} size='small' onChange={handleSelectAll} checked={filteredData.length > 0 && filteredData.every(item => item.checked)} /></TableCell>
-                      {columns.map((column) => (
-                        <TableCell key={column.id} className='!font-[600] !py-2' style={{ minWidth: column.minWidth }}>{column.label}</TableCell>
-                      ))}
+                      <TableCell colSpan={8} align="center">
+                        <div className="py-12 text-gray-400">
+                          <FaBox className="mx-auto mb-3 text-4xl" />
+                          <p className="font-semibold">No Products Found</p>
+                          <p className="mt-1 text-xs">
+                            নতুন পণ্য যোগ করুন অথবা সার্চ পরিবর্তন করুন।
+                          </p>
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredData.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="text-center">No Products Found</TableCell></TableRow>
-                    ) : (
-                      filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map(product => (
-                        <TableRow key={product._id}>
-                          <TableCell><Checkbox {...label} size='small' checked={product.checked} onChange={(e) => handleCheckedboxChange(e, product._id)} /></TableCell>
+                  ) : (
+                    filteredData
+                      .slice(
+                        page * rowsPerPage,
+                        page * rowsPerPage + rowsPerPage
+                      )
+                      .map((product) => (
+                        <TableRow
+                          key={product._id}
+                          hover
+                          sx={{
+                            "&:hover": {
+                              backgroundColor: "#f8fbff",
+                            },
+                          }}
+                        >
                           <TableCell>
-                            <div className='flex items-center gap-4 w-[300px]'>
-                            <div className='img rounded-md overflow-hidden group'>
-                            <Link to={`/product/${product._id}`}><LazyLoadImage className='w-full h-[65px] group-hover:scale-105' alt="product" effect="blur" src={product?.images?.[0] || '/placeholder.jpg'} /></Link>
-                            </div>
-                            <div className='info w-[75%]'>
-                            <h3 className='font-[600] text-[12px] leading-4 hover:text-blue-700'><Link to={`/product/${product._id}`}>{product.name}</Link></h3>
-                            <span className='text-[12px]'>{product.brand}</span>
-                            </div>
+                            <Checkbox
+                              size="small"
+                              checked={Boolean(product.checked)}
+                              onChange={(event) =>
+                                handleCheckedboxChange(
+                                  event,
+                                  product._id
+                                )
+                              }
+                            />
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex w-[240px] items-center gap-3">
+                              <Link
+                                to={`/product/${product._id}`}
+                                className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-50"
+                              >
+                                <LazyLoadImage
+                                  src={
+                                    product?.images?.[0] ||
+                                    "/placeholder.jpg"
+                                  }
+                                  alt={product.name}
+                                  effect="blur"
+                                  className="h-full w-full object-cover"
+                                />
+                              </Link>
+
+                              <div className="min-w-0">
+                                <Link
+                                  to={`/product/${product._id}`}
+                                  className="line-clamp-2 text-sm font-semibold text-gray-800 hover:text-blue-600"
+                                >
+                                  {product.name}
+                                </Link>
+                                <p className="mt-1 text-xs text-gray-400">
+                                  {product.brand || "No brand"}
+                                </p>
+                              </div>
                             </div>
                           </TableCell>
-                          <TableCell>{product.catName}</TableCell>
-                          <TableCell>{product.subCat}</TableCell>
+
                           <TableCell>
-                            <div className='flex flex-col gap-1'><span className='line-through text-[15px] font-[600]'>&#2547; {product.price}</span><span
-                             className='text-blue-700 text-[15px] font-[600]'>&#2547; {product.oldPrice}</span></div>
+                            <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                              {product.catName || "--"}
+                            </span>
                           </TableCell>
-                          <TableCell><span className='text-[14px]'><span className='font-[600]'>{product.sale}</span> sale</span></TableCell>
-                              <TableCell><Rating name='half-rating' size='small' defaultValue={product.Rating} 
-                          
-                              /></TableCell>
-                          
-                          
-                          
+
+                          <TableCell className="text-sm text-gray-600">
+                            {product.subCat || "--"}
+                          </TableCell>
+
                           <TableCell>
-                            <div className='flex items-center gap-1'>
-                              <Button className='!w-[35px] !h-[35px] !bg-[#f1f1f1] !rounded-full' onClick={() => context.setIsOpenFullScreenPanel({ open: true, model: 'Edit Product', id: product._id })}><AiOutlineEdit /></Button>
-                              <Link to={`/product/${product._id}`}><Button className='!w-[35px] !h-[35px] !bg-[#f1f1f1] !rounded-full'><FaRegEye /></Button></Link>
-                              <Button className='!w-[35px] !h-[35px] !bg-[#f1f1f1] !rounded-full' onClick={() => handleOpenConfirm(product._id, "single")}><GoTrash className='text-red-500' /></Button>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs text-gray-400 line-through">
+                                {money(product.price)}
+                              </span>
+                              <span className="text-sm font-bold text-blue-700">
+                                {money(product.oldPrice)}
+                              </span>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <span className="text-sm font-semibold text-gray-700">
+                              {product.sale || 0}
+                            </span>
+                            <span className="ml-1 text-xs text-gray-400">
+                              sales
+                            </span>
+                          </TableCell>
+
+                          <TableCell>
+                            <Rating
+                              size="small"
+                              value={Number(product.Rating || 0)}
+                              readOnly
+                            />
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <button
+                                title="Edit Product"
+                                onClick={() =>
+                                  context.setIsOpenFullScreenPanel({
+                                    open: true,
+                                    model: "Edit Product",
+                                    id: product._id,
+                                  })
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition hover:bg-blue-600 hover:text-white"
+                              >
+                                <AiOutlineEdit size={17} />
+                              </button>
+
+                              <Link
+                                title="View Product"
+                                to={`/product/${product._id}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-600 transition hover:bg-green-600 hover:text-white"
+                              >
+                                <FaRegEye size={15} />
+                              </Link>
+
+                              <button
+                                title="Delete Product"
+                                onClick={() =>
+                                  handleOpenConfirm(
+                                    product._id,
+                                    "single"
+                                  )
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500 transition hover:bg-red-500 hover:text-white"
+                              >
+                                <GoTrash size={16} />
+                              </button>
                             </div>
                           </TableCell>
                         </TableRow>
                       ))
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-              <TablePagination rowsPerPageOptions={[5,25,100]} component="div" count={filteredData.length} rowsPerPage={rowsPerPage} page={page} onPageChange={handleChangePage} onRowsPerPageChange={handleChangeRowsPerPage} />
-            </>
-          )}
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            <TablePagination
+              rowsPerPageOptions={[5, 10, 25, 50, 100]}
+              component="div"
+              count={filteredData.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+            />
+          </>
+        )}
+      </section>
+
+      {/* ================= RECENT ORDERS ================= */}
+
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+
+        <div className="flex flex-col gap-4 border-b border-gray-100 p-5 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="rounded-xl bg-orange-50 p-2.5 text-orange-600">
+                <MdOutlineShoppingBag size={22} />
+              </div>
+              <h2 className="text-xl font-bold text-gray-800">
+                Recent Orders
+              </h2>
+            </div>
+
+            <p className="mt-2 text-sm text-gray-500">
+              এই পৃষ্ঠায় মোট{" "}
+              <span className="font-bold text-blue-600">
+                {filteredOrders.length}
+              </span>{" "}
+              টি অর্ডার রয়েছে।
+            </p>
+          </div>
+
+          <div className="w-full xl:w-80">
+            <SearchBox
+              searchQuery={searchQuery}
+              setSearchQuery={(value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              }}
+              resetPage={(value) => setCurrentPage(value)}
+            />
+          </div>
         </div>
-      </div>
 
+        {/* ORDER FILTERS */}
 
+        <div className="flex flex-col gap-3 bg-gray-50/70 p-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div>
+              <label className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-500">
+                <MdOutlineDateRange />
+                START DATE
+              </label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(event) => {
+                  setStartDate(event.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
 
+            <div>
+              <label className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-500">
+                <MdOutlineDateRange />
+                END DATE
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(event) => {
+                  setEndDate(event.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
 
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setStartDate("");
+                setEndDate("");
+                setCurrentPage(1);
+              }}
+              sx={{
+                height: "40px",
+                borderRadius: "9px",
+                textTransform: "none",
+              }}
+            >
+              Clear Filters
+            </Button>
+          </div>
 
+          <Button
+            variant="contained"
+            startIcon={<FaFilePdf />}
+            onClick={() => exportAllOrderDetailsPdf(orders)}
+            sx={{
+              height: "40px",
+              borderRadius: "9px",
+              backgroundColor: "#dc2626",
+              textTransform: "none",
+            }}
+          >
+            Export Orders PDF
+          </Button>
+        </div>
 
+        {/* ORDER TABLE */}
 
-  <div className="card my-4 shadow-md sm:rounded-lg bg-white">
-     <div className="flex flex-col gap-4 px-5 py-3">
-  {/* Title and Order Count */}
-  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-    <div>
-      <h2 className="text-lg font-semibold">Recent Orders</h2>
-      <p className="text-[12px] text-gray-600">
-        There are <span className="font-bold text-[#ff5252]">{filteredOrders?.length}</span> orders in this page
-      </p>
-    </div>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[1100px] text-left text-sm">
+            <thead className="bg-[#f8fafc] text-[11px] uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="px-4 py-4">Details</th>
+                <th className="px-4 py-4">Order ID</th>
+                <th className="px-4 py-4">Payment</th>
+                <th className="px-4 py-4">Customer</th>
+                <th className="px-4 py-4">Phone</th>
+                <th className="px-4 py-4">Subtotal</th>
+                <th className="px-4 py-4">Delivery</th>
+                <th className="px-4 py-4">Total</th>
+                <th className="px-4 py-4">Status</th>
+                <th className="px-4 py-4">Date</th>
+                <th className="px-4 py-4">Action</th>
+              </tr>
+            </thead>
 
-    {/* Search Box */}
-    <div className="w-full sm:w-[300px]">
-      <SearchBox
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        resetPage={(page) => setCurrentPage(page)}
-      />
-    </div>
-  </div>
-
-  {/* Date Filters + Buttons */}
-  <div className="flex flex-col sm:flex-row sm:items-center flex-wrap gap-2 sm:gap-4 w-full">
-    {/* Start Date */}
-    <div className="w-full sm:w-auto">
-      <input
-        type="date"
-        value={startDate}
-        onChange={(e) => {
-          setStartDate(e.target.value);
-          setCurrentPage(1);
-        }}
-        className="border px-3 py-2 rounded-md w-full"
-      />
-    </div>
-
-    {/* Separator */}
-    <div className="text-gray-500 text-center sm:text-left">to</div>
-
-    {/* End Date */}
-    <div className="w-full sm:w-auto">
-      <input
-        type="date"
-        value={endDate}
-        onChange={(e) => {
-          setEndDate(e.target.value);
-          setCurrentPage(1);
-        }}
-        className="border px-3 py-2 rounded-md w-full"
-      />
-    </div>
-
-    {/* Action Buttons */}
-    <div className="flex flex-col sm:flex-row gap-2 w-full !mt-3 sm:w-auto">
-      <Button
-        variant="contained"
-        color="primary"
-     onClick={() => exportAllOrderDetailsPdf(orders)}
-        className="w-full sm:w-auto"
-      >
-        Export PDF
-      </Button>
-
-      <button
-        className="px-4 py-2 bg-gray-300 text-black  rounded-md w-full sm:w-auto"
-        onClick={() => {
-          setStartDate("");
-          setEndDate("");
-          fetchOrders(1);
-        }}
-      >
-        Clear
-      </button>
-    </div>
-  </div>
-</div>
-
-
-      <div className="relative overflow-x-auto max-h-[600px] pr-2 mb-4 mt-5">
-        <table className="w-full text-[10px] text-left">
-          <thead className="uppercase bg-[rgba(0,0,0,0.1)] border-b-[gray]">
-            <tr className="!text-[12px]">
-              <th className="px-3 py-2">&nbsp;</th>
-              <th className="px-3 py-2 whitespace-nowrap">Order Id</th>
-              <th className="px-3 py-2">Payment</th>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2 hidden sm:table-cell">Phone</th>
-              <th className="px-3 py-2 hidden lg:table-cell">Address</th>
-      
-              <th className="px-3 py-2">Subtotal</th>
-              <th className="px-3 py-2 hidden sm:table-cell">D.Charge</th>
-              <th className="px-3 py-2">Total</th>
-   
-       
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2 hidden sm:table-cell">Date</th>
-              <th className="px-3 py-2">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOrders?.map((order, index) => (
-              <React.Fragment key={order?.orderId}>
-
-                <tr className="bg-white border-b border-[rgba(0,0,0,0.1)]">
-                  <td className="px-3 py-2">
-                    <Button
-                      className="!w-[30px] !h-[30px] !min-w-[30px] !rounded-full !bg-[#f1f1f1]"
-                      onClick={() => toggleOrderProduct(index)}
-                    >
-                      {isOpenOrderProduct === index ? <FaAngleUp /> : <FaAngleDown />}
-                    </Button>
-                  </td>
-                  <td className="px-3 py-2 text-[#ff5252]">{order?.orderId}</td>
-                  <td className="px-3 py-2">{order?.paymentId || "Cash on Delivery"}</td>
-                  <td className="px-3 py-2">{order?.userId?.name}</td>
-                  <td className="px-3 py-2 hidden sm:table-cell">{order?.userId?.mobile || "--"}</td>
-                  <td className="px-3 py-2 hidden lg:table-cell">{order?.delivery_address?.address_line}</td>
-               
-                  <td className="px-3 py-2">{order?.subTotalAmt}</td>
-                  <td className="px-3 py-2 hidden sm:table-cell">{order?.delivery_charge}</td>
-                  <td className="px-3 py-2">{order?.totalAmt}</td>
-         
-                  <td className="px-3 py-2">
-      {order.statusTimeLeft && (
-    <p className="text-[8px] text-red-500 mb-1">
-    change after: {order.statusTimeLeft}
-    </p>
-  )}               
-  <div className="flex items-center gap-2">
-    {/* Round Status Indicator */}
-  <span
-    className={`!w-[18px] !h-[15px] rounded-full  ${getStatusColor(
-      order?.order_status
-    )}`}
-  ></span>   
-<Select
-  value={order?.order_status || ""}
-  onChange={(e) => handleChange(e, order?._id)}
-  className={`!w-[80%] h-[25px] !text-[12px] ${getStatusColor(order?.order_status)}`}
-  disabled={
-    order?.order_status === "delivered" ||
-    new Date() - new Date(order?.createdAt) < 10 * 60 * 1000
-  }
->
-  <MenuItem value={"pending"}>Pending</MenuItem>
-  <MenuItem value={"confirm"}>Confirm</MenuItem>
-  <MenuItem value={"shipped"}>Shipped</MenuItem>
-  <MenuItem value={"delivered"}>Delivered</MenuItem>
-</Select>
-</div>
-</td>
- <td className="px-3 py-2 hidden sm:table-cell">
-                       {new Date(order.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Button variant="outlined" size="small" onClick={() => handleViewOrderDetails(order)}>View</Button>
+            <tbody className="divide-y divide-gray-100">
+              {filteredOrders.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan="11"
+                    className="py-14 text-center text-gray-400"
+                  >
+                    <MdOutlineShoppingBag className="mx-auto mb-3 text-4xl" />
+                    কোনো অর্ডার পাওয়া যায়নি।
                   </td>
                 </tr>
-{isOpenOrderProduct === index && (
-                  <tr>
-                    <td colSpan="15" className="pl-4 bg-[#fafafa] overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead className="capitalize bg-[rgba(0,0,0,0.1)] border-b-[gray]">
-                          <tr>
-                            <th className="px-3 py-2 w-[150px]">Product Id</th>
-                            <th className="px-3 py-2 w-[150px]">Product Name</th>
-                            <th className="px-3 py-2">Image</th>
-                            <th className="px-3 py-2">Quantity</th>
-                            <th className="px-3 py-2">Price</th>
-                            <th className="px-3 py-2">Sub Total</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {order?.products?.map((item) => (
-                            <tr key={item?.productId?._id} className="bg-white border-b border-[rgba(0,0,0,0.2)]">
-                              <td className="px-3 py-2 text-[#ff5252]">{item?.productId}</td>
-                                                      <td
-  className="px-3 py-2 whitespace-nowrap text-blue-600 cursor-pointer hover:underline"
-  onClick={() => handleProductClick(item?.productId)}
->
-  {item?.productTitle}
-</td>
-                              <td className="px-3 py-2">
-  <img
-    src={item?.image || '/no-image.png'}
-    alt={item?.productTitle}
-    className="w-[50px] h-[50px] object-cover rounded-md cursor-pointer"
-    onClick={() => handleProductClick(item?.productId)}
-  />
-</td>
-                              <td className="px-3 py-2">{item?.quantity}</td>
-                              <td className="px-3 py-2">{item?.price}</td>
-                              <td className="px-3 py-2">{item?.quantity * item?.price}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                )}
+              ) : (
+                filteredOrders.map((order, index) => (
+                  <React.Fragment key={order?._id || order?.orderId}>
+                    <tr className="transition hover:bg-blue-50/40">
+                      <td className="px-4 py-4">
+                        <button
+                          onClick={() => toggleOrderProduct(index)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition hover:bg-blue-600 hover:text-white"
+                        >
+                          {isOpenOrderProduct === index ? (
+                            <FaAngleUp />
+                          ) : (
+                            <FaAngleDown />
+                          )}
+                        </button>
+                      </td>
 
+                      <td className="px-4 py-4 font-bold text-blue-600">
+                        {order?.orderId || "--"}
+                      </td>
 
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      <td className="px-4 py-4 text-xs text-gray-600">
+                        {order?.paymentId || "Cash on Delivery"}
+                      </td>
 
-      <div className="flex justify-end py-4">
-        <Pagination count={totalPages} page={currentPage} onChange={handlePageChange} color="primary" size="small" />
-      </div>
+                      <td className="px-4 py-4 font-semibold text-gray-800">
+                        {order?.userId?.name || "--"}
+                      </td>
 
-      {/* ========= ORDER DETAILS MODAL ========= */}
-      <Dialog open={openModal} onClose={handleCloseModal} maxWidth="md" fullWidth>
-        <DialogTitle>অর্ডারের বিস্তারিত</DialogTitle>
+                      <td className="px-4 py-4 text-gray-600">
+                        {order?.delivery_address?.mobile ||
+                          order?.userId?.mobile ||
+                          "--"}
+                      </td>
+
+                      <td className="px-4 py-4 text-gray-600">
+                        {money(order?.subTotalAmt)}
+                      </td>
+
+                      <td className="px-4 py-4 text-gray-600">
+                        {money(order?.delivery_charge)}
+                      </td>
+
+                      <td className="px-4 py-4 font-bold text-gray-900">
+                        {money(order?.totalAmt)}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <div className="min-w-[125px]">
+                          {order.statusTimeLeft && (
+                            <p className="mb-1 text-[10px] font-semibold text-red-500">
+                              Change after {order.statusTimeLeft}
+                            </p>
+                          )}
+
+                          <Select
+                            size="small"
+                            fullWidth
+                            value={order?.order_status || "pending"}
+                            onChange={(event) =>
+                              handleChange(event, order?._id)
+                            }
+                            disabled={
+                              order?.order_status === "delivered" ||
+                              Date.now() -
+                                new Date(order?.createdAt).getTime() <
+                                10 * 60 * 1000
+                            }
+                            sx={{
+                              fontSize: "11px",
+                              borderRadius: "8px",
+                              backgroundColor:
+                                order?.order_status === "pending"
+                                  ? "#fef2f2"
+                                  : order?.order_status === "confirm"
+                                  ? "#eff6ff"
+                                  : order?.order_status === "shipped"
+                                  ? "#fff7ed"
+                                  : "#f0fdf4",
+                              "& fieldset": {
+                                border: "none",
+                              },
+                            }}
+                          >
+                            <MenuItem value="pending">Pending</MenuItem>
+                            <MenuItem value="confirm">Confirm</MenuItem>
+                            <MenuItem value="shipped">Shipped</MenuItem>
+                            <MenuItem value="delivered">Delivered</MenuItem>
+                          </Select>
+                        </div>
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-500">
+                        {order?.createdAt
+                          ? new Date(order.createdAt).toLocaleDateString()
+                          : "--"}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          onClick={() => handleViewOrderDetails(order)}
+                          sx={{
+                            borderRadius: "8px",
+                            textTransform: "none",
+                          }}
+                        >
+                          View
+                        </Button>
+                      </td>
+                    </tr>
+
+                    {/* EXPANDED PRODUCTS */}
+
+                    {isOpenOrderProduct === index && (
+                      <tr>
+                        <td colSpan="11" className="bg-slate-50 p-4">
+                          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+                            <table className="w-full min-w-[700px] text-left text-xs">
+                              <thead className="bg-gray-100 text-gray-600">
+                                <tr>
+                                  <th className="px-4 py-3">Product ID</th>
+                                  <th className="px-4 py-3">Product</th>
+                                  <th className="px-4 py-3">Image</th>
+                                  <th className="px-4 py-3">Quantity</th>
+                                  <th className="px-4 py-3">Price</th>
+                                  <th className="px-4 py-3">Subtotal</th>
+                                </tr>
+                              </thead>
+
+                              <tbody className="divide-y divide-gray-100">
+                                {(order?.products || []).map(
+                                  (item, itemIndex) => (
+                                    <tr key={item?._id || itemIndex}>
+                                      <td className="px-4 py-3 text-blue-600">
+                                        {String(
+                                          item?.productId?._id ||
+                                            item?.productId ||
+                                            "--"
+                                        )}
+                                      </td>
+
+                                      <td
+                                        className="cursor-pointer px-4 py-3 font-semibold text-gray-700 hover:text-blue-600"
+                                        onClick={() =>
+                                          handleProductClick(
+                                            item?.productId?._id ||
+                                              item?.productId
+                                          )
+                                        }
+                                      >
+                                        {item?.productTitle || "--"}
+                                      </td>
+
+                                      <td className="px-4 py-3">
+                                        <img
+                                          src={
+                                            item?.image || "/no-image.png"
+                                          }
+                                          alt={item?.productTitle || "Product"}
+                                          className="h-12 w-12 cursor-pointer rounded-lg border object-cover"
+                                          onClick={() =>
+                                            handleProductClick(
+                                              item?.productId?._id ||
+                                                item?.productId
+                                            )
+                                          }
+                                        />
+                                      </td>
+
+                                      <td className="px-4 py-3">
+                                        {item?.quantity || 0}
+                                      </td>
+
+                                      <td className="px-4 py-3">
+                                        {money(item?.price)}
+                                      </td>
+
+                                      <td className="px-4 py-3 font-bold">
+                                        {money(
+                                          (item?.quantity || 0) *
+                                            (item?.price || 0)
+                                        )}
+                                      </td>
+                                    </tr>
+                                  )
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex justify-end border-t border-gray-100 p-4">
+          <Pagination
+            count={totalPages}
+            page={currentPage}
+            onChange={handlePageChange}
+            color="primary"
+            size="medium"
+          />
+        </div>
+      </section>
+
+      {/* ================= ORDER DETAILS MODAL ================= */}
+
+      <Dialog
+        open={openModal}
+        onClose={handleCloseModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: "18px",
+            overflow: "hidden",
+          },
+        }}
+      >
+        <DialogTitle className="!bg-slate-50 !font-bold">
+          <div className="flex items-center justify-between">
+            <span>অর্ডারের বিস্তারিত</span>
+            <span className="text-sm font-semibold text-blue-600">
+              {selectedOrder?.orderId || ""}
+            </span>
+          </div>
+        </DialogTitle>
+
         <DialogContent dividers>
           {selectedOrder && (
-            <div className="space-y-4 text-[14px]">
-              <p><strong>নাম:</strong> {selectedOrder?.userId?.name}</p>
-              <p><strong>ফোন:</strong> {selectedOrder?.delivery_address?.mobile}</p>
-              <p><strong>ঠিকানা:</strong> {selectedOrder?.delivery_address?.address_line}, {selectedOrder?.delivery_address?.city}</p>
-              <p><strong>স্ট্যাটাস:</strong> {selectedOrder?.order_status}</p>
+            <div className="space-y-5 py-2 text-sm">
+
+              <div className="grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs text-gray-400">CUSTOMER NAME</p>
+                  <p className="mt-1 font-bold text-gray-800">
+                    {selectedOrder?.userId?.name || "--"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">PHONE</p>
+                  <p className="mt-1 font-bold text-gray-800">
+                    {selectedOrder?.delivery_address?.mobile || "--"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">DELIVERY ADDRESS</p>
+                  <p className="mt-1 font-semibold text-gray-800">
+                    {selectedOrder?.delivery_address?.address_line || "--"},{" "}
+                    {selectedOrder?.delivery_address?.city || ""}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">ORDER STATUS</p>
+                  <span
+                    className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-bold ${getStatusColor(
+                      selectedOrder?.order_status
+                    )}`}
+                  >
+                    {selectedOrder?.order_status || "--"}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">PAYMENT</p>
+                  <p className="mt-1 font-semibold">
+                    {selectedOrder?.paymentId || "Cash on Delivery"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-gray-400">ORDER DATE</p>
+                  <p className="mt-1 font-semibold">
+                    {selectedOrder?.createdAt
+                      ? new Date(
+                          selectedOrder.createdAt
+                        ).toLocaleString()
+                      : "--"}
+                  </p>
+                </div>
+              </div>
 
               <div>
-                <strong>পণ্য:</strong>
-                <table className="w-full mt-2 border text-sm">
-                  <thead className="bg-gray-100">
-                    <tr>
-                      <th className="border px-2 py-1">প্রোডাক্ট</th>
-                      <th className="border px-2 py-1">পরিমাণ</th>
-                      <th className="border px-2 py-1">দাম</th>
-                      <th className="border px-2 py-1">সাবটোটাল</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedOrder.products.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="border px-2 py-1">{item.productTitle}</td>
-                        <td className="border px-2 py-1">{item.quantity}</td>
-                        <td className="border px-2 py-1">{item.price}</td>
-                        <td className="border px-2 py-1">{item.quantity * item.price}</td>
+                <h3 className="mb-3 font-bold text-gray-800">
+                  অর্ডারকৃত পণ্য
+                </h3>
+
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full min-w-[500px] text-left text-xs">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-3 py-3">প্রোডাক্ট</th>
+                        <th className="px-3 py-3">পরিমাণ</th>
+                        <th className="px-3 py-3">দাম</th>
+                        <th className="px-3 py-3">সাবটোটাল</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+
+                    <tbody className="divide-y">
+                      {(selectedOrder?.products || []).map(
+                        (item, index) => (
+                          <tr key={item?._id || index}>
+                            <td className="px-3 py-3 font-medium">
+                              {item?.productTitle || "--"}
+                            </td>
+                            <td className="px-3 py-3">
+                              {item?.quantity || 0}
+                            </td>
+                            <td className="px-3 py-3">
+                              {money(item?.price)}
+                            </td>
+                            <td className="px-3 py-3 font-bold">
+                              {money(
+                                (item?.quantity || 0) *
+                                  (item?.price || 0)
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="ml-auto max-w-xs space-y-2 rounded-xl bg-slate-50 p-4">
+                <div className="flex justify-between text-gray-500">
+                  <span>Subtotal</span>
+                  <span>{money(selectedOrder?.subTotalAmt)}</span>
+                </div>
+                <div className="flex justify-between text-gray-500">
+                  <span>Delivery Charge</span>
+                  <span>{money(selectedOrder?.delivery_charge)}</span>
+                </div>
+                <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-bold text-blue-700">
+                  <span>Total</span>
+                  <span>{money(selectedOrder?.totalAmt)}</span>
+                </div>
               </div>
             </div>
           )}
-
         </DialogContent>
 
+        <DialogActions className="!flex-wrap !gap-2 !p-4">
+          <Button onClick={handleCloseModal} color="inherit">
+            বন্ধ করুন
+          </Button>
 
-      
-        <DialogActions>
-  <Button onClick={handleCloseModal} color="inherit">বন্ধ করুন</Button>
-
-  {/* Delivery Label Print */}
-  <Button variant="contained" color="primary" onClick={() => {
-    exportDeliveryLabel(selectedOrder);
-  }}>
-    ডেলিভারি লেবেল
-  </Button>
-
-  {/* Invoice Download */}
-  <Button variant="contained" color="secondary" onClick={() => {
-    exportOrderInvoice(selectedOrder);
-    handleCloseModal();
-  }}>
-    ডাউনলোড ইনভয়েস
-  </Button>
-</DialogActions>
-
-      </Dialog>
-    </div>
-
-
-
-
-
-<div className='card my-4 shadow-md sm:rounded-lg bg-white'>
-  {/* Section Header */}
-  <div className='flex items-center justify-between px-5 py-5 pb-0'>
-    <h2 className='text-[18px] font-[600]'>Total User's & Total Sales</h2>
-  </div>
-
-  {/* Cards Container */}
-  <div className='grid grid-cols-1 md:grid-cols-2 gap-4 px-5 py-5'>
-
-    {/* Total Users Card */}
-    <div className='card bg-white shadow-md sm:rounded-lg p-5 w-full'>
-      <h2 className='text-[18px] font-[600] mb-3'>Total Users</h2>
-      {chartData?.length > 0 ? (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart
-            data={chartData}
-            margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
+          <Button
+            variant="outlined"
+            onClick={() => exportDeliveryLabel(selectedOrder)}
           >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 12 }} />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="TotalUsers" fill="#0858f7" />
-          </BarChart>
-        </ResponsiveContainer>
-      ) : (
-        <p>No users data available</p>
-      )}
-    </div>
+            ডেলিভারি লেবেল
+          </Button>
 
-    {/* Total Sales Card */}
-    <div className='card bg-white shadow-md sm:rounded-lg p-5 w-full'>
-      <h2 className='text-[18px] font-[600] mb-3'>Total Sales</h2>
-      {chartData?.length > 0 ? (
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart
-            data={chartData}
-            margin={{ top: 5, right: 10, left: 0, bottom: 5 }}
+          <Button
+            variant="contained"
+            onClick={() => {
+              exportOrderInvoice(selectedOrder);
+              handleCloseModal();
+            }}
           >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 12 }} />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="TotalSales" fill="#16a34a" />
-          </BarChart>
-        </ResponsiveContainer>
-      ) : (
-        <p>No sales data available</p>
-      )}
-    </div>
-
-  </div>
-</div>
-
-      {/* 🔹 Delete Confirmation Dialog */}
-      <Dialog open={openConfirm} onClose={() => setOpenConfirm(false)}>
-        <DialogTitle>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <DialogContentText className='text-[12px]'>
-            আপনি কি নিশ্চিত {deleteMode === "multiple" ? "নির্বাচিত সব প্রোডাক্ট" : "এই প্রোডাক্ট"} ডিলিট করতে চান?
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenConfirm(false)}>Cancel</Button>
-          <Button onClick={handleConfirmDelete} color="error" variant="contained">Delete</Button>
+            ডাউনলোড ইনভয়েস
+          </Button>
         </DialogActions>
       </Dialog>
 
-</> 
-  )
-}
+      {/* ================= ANALYTICS ================= */}
+
+      <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+
+        <div className="border-b border-gray-100 p-5">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-purple-50 p-3 text-purple-600">
+              <FaChartLine size={20} />
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold text-gray-800">
+                Store Analytics
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Monthly users and sales performance
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-2">
+
+          {/* USERS CHART */}
+
+          <div className="rounded-xl border border-gray-100 p-4">
+            <div className="mb-5 flex items-center gap-2">
+              <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
+                <FaUsers />
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-800">
+                  Total Users
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Monthly user statistics
+                </p>
+              </div>
+            </div>
+
+            {chartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart
+                  data={chartData}
+                  margin={{
+                    top: 5,
+                    right: 10,
+                    left: -15,
+                    bottom: 5,
+                  }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#e9eef5"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="TotalUsers"
+                    name="Users"
+                    fill="#2563eb"
+                    radius={[5, 5, 0, 0]}
+                    barSize={28}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-[260px] items-center justify-center text-sm text-gray-400">
+                No users data available
+              </div>
+            )}
+          </div>
+
+          {/* SALES CHART */}
+
+          <div className="rounded-xl border border-gray-100 p-4">
+            <div className="mb-5 flex items-center gap-2">
+              <div className="rounded-lg bg-green-50 p-2 text-green-600">
+                <FaChartLine />
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-800">
+                  Total Sales
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Monthly sales performance
+                </p>
+              </div>
+            </div>
+
+            {chartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart
+                  data={chartData}
+                  margin={{
+                    top: 5,
+                    right: 10,
+                    left: -15,
+                    bottom: 5,
+                  }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#e9eef5"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="TotalSales"
+                    name="Sales"
+                    fill="#16a34a"
+                    radius={[5, 5, 0, 0]}
+                    barSize={28}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-[260px] items-center justify-center text-sm text-gray-400">
+                No sales data available
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= DELETE CONFIRMATION ================= */}
+
+      <Dialog
+        open={openConfirm}
+        onClose={() => setOpenConfirm(false)}
+        PaperProps={{
+          sx: {
+            borderRadius: "16px",
+            maxWidth: "400px",
+          },
+        }}
+      >
+        <DialogTitle className="!font-bold">
+          Confirm Delete
+        </DialogTitle>
+
+        <DialogContent>
+          <DialogContentText className="!text-sm">
+            আপনি কি নিশ্চিত যে{" "}
+            {deleteMode === "multiple"
+              ? "নির্বাচিত সব প্রোডাক্ট"
+              : "এই প্রোডাক্ট"}{" "}
+            ডিলিট করতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions className="!p-4">
+          <Button
+            onClick={() => setOpenConfirm(false)}
+            color="inherit"
+          >
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+            sx={{ borderRadius: "8px" }}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+    </div>
+  );
+};
+
 export default Dashboard;

@@ -67,6 +67,7 @@ const initialFields = {
   countInStock: "",
   rating: "",
   isFeatured: false,
+  isFreeDelivery: false,
   discount: "",
   productRam: [],
   size: [],
@@ -584,6 +585,7 @@ const EditProduct = () => {
           rating: product.rating ?? "",
           brand: product.brand || "",
           isFeatured: Boolean(product.isFeatured),
+          isFreeDelivery: Boolean(product.isFreeDelivery),
 
           productRam: product.productRam || [],
           size: product.size || [],
@@ -1302,10 +1304,7 @@ const response = await editData(
 // আর সরাসরি data এলে সেটাই ব্যবহার করবে।
 const res = response?.data || response;
 
-console.log("UPDATE RESPONSE:", response);
-console.log("UPDATE RESPONSE DATA:", res);
-console.log("UPDATE PRODUCT PAYLOAD:", productPayload);
-
+console.log("UPDATED PRODUCT:", response);
 if (
   res?.success === true ||
   res?.error === false
@@ -1545,6 +1544,36 @@ if (
                     <MenuItem value="true">Yes</MenuItem>
                   </Select>
                 </div>
+
+<div className="flex items-center justify-between border border-orange-200 bg-orange-50 rounded-xl p-4">
+  <div>
+    <h4 className="text-sm font-bold text-slate-800">
+      Free Delivery
+    </h4>
+
+    <p className="text-xs text-slate-500 mt-1">
+      এই Product কিনলে Free Delivery সুবিধা থাকবে
+    </p>
+  </div>
+
+  <Switch
+    checked={Boolean(formFields.isFreeDelivery)}
+    onChange={(event) =>
+      setFormFields((prev) => ({
+        ...prev,
+        isFreeDelivery: event.target.checked,
+      }))
+    }
+    sx={{
+      "& .MuiSwitch-switchBase.Mui-checked": {
+        color: "#FC8934",
+      },
+      "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
+        backgroundColor: "#FC8934",
+      },
+    }}
+  />
+</div>
 
                 <div>
                   <label className={labelClass}>

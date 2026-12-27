@@ -383,6 +383,7 @@ console.log("YOUTUBE VIDEO VALUE:", product?.youtubeVideo);
       oldprice: currentOldPrice,
       discount: currentDiscount,
       brand: product.brand || "",
+      isFreeDelivery: product.isFreeDelivery === true,
       quantity,
       subTotal: currentPrice * quantity,
       countInStock: currentStock,

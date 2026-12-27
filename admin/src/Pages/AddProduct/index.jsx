@@ -143,6 +143,7 @@ const AddProduct = () => {
     countInStock: "",
     rating: "",
     isFeatured: false,
+    isFreeDelivery: false,
     discount: "",
     productRam: [],
     size: [],
@@ -492,6 +493,16 @@ const AddProduct = () => {
       isDisplayOnHomeBanner: checked,
     }));
   };
+
+// Free Delivery
+const handleFreeDeliverySwitch = (event) => {
+  const checked = event.target.checked;
+
+  setFormFields((prev) => ({
+    ...prev,
+    isFreeDelivery: checked,
+  }));
+};
 
   // Main Images Upload
   const setPreviewsFun = (previewsArr) => {
@@ -1563,6 +1574,44 @@ console.log("PRODUCT RESPONSE:", res);
               </div>
             </Paper>
 
+{/* Free Delivery */}
+<Paper
+  elevation={0}
+  className="!rounded-xl !border !border-orange-200 !p-4"
+>
+  <div className="flex items-center justify-between gap-3">
+    <div>
+      <h3 className="font-bold text-slate-800">
+        Free Delivery
+      </h3>
+
+      <p className="text-xs text-slate-500 mt-1">
+        এই Product-এর জন্য ফ্রি ডেলিভারি চালু করুন
+      </p>
+    </div>
+
+    <Switch
+      checked={Boolean(formFields.isFreeDelivery)}
+      onChange={handleFreeDeliverySwitch}
+      color="warning"
+    />
+  </div>
+
+  <Divider className="!my-3" />
+
+  <div
+    className={`text-sm font-semibold ${
+      formFields.isFreeDelivery
+        ? "text-green-600"
+        : "text-slate-500"
+    }`}
+  >
+    {formFields.isFreeDelivery
+      ? "Free Delivery Enabled"
+      : "Free Delivery Disabled"}
+  </div>
+</Paper>
+
             {/* Home Banner */}
             <Paper
               elevation={0}
@@ -1687,6 +1736,26 @@ console.log("PRODUCT RESPONSE:", res);
 
                 <Divider />
 
+
+
+
+<div className="flex justify-between">
+  <span className="text-slate-500">
+    Free Delivery
+  </span>
+
+  <b
+    className={
+      formFields.isFreeDelivery
+        ? "text-green-600"
+        : "text-slate-500"
+    }
+  >
+    {formFields.isFreeDelivery ? "Enabled" : "Disabled"}
+  </b>
+</div>
+
+<Divider />
                 <div className="flex justify-between">
                   <span className="text-slate-500">
                     Banner

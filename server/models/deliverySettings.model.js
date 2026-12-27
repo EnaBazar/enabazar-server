@@ -9,6 +9,14 @@ const deliverySettingsSchema = new mongoose.Schema(
       unique: true,
     },
 
+    // Global Free Delivery
+    globalFreeDelivery: {
+      enabled: {
+        type: Boolean,
+        default: false,
+      },
+    },
+
     // Minimum order amount for free delivery
     minimumOrderFreeDelivery: {
       enabled: {

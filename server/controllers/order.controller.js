@@ -3,45 +3,375 @@ import ordermodel from "../models/order.model.js";
 import productmodel from "../models/product.model.js";
 import usermodel from "../models/User.js";
 import sendSMSorder from "../utils/sendSMSorder.js";
-
+import AddressModel from "../models/address.model.js";
+import deliverySettingsModel from "../models/deliverySettings.model.js";
 // Create Order Controller
 // ------------------------
-export async function createOrderController(request, response) {
-  try {
 
+
+
+export async function createOrderController(request, response) {
+  let stockUpdates = [];
+
+  try {
+    const userId = request.userId;
+
+    if (!userId) {
+      return response.status(401).json({
+        success: false,
+        error: true,
+        message: "Unauthorized user",
+      });
+    }
+
+    const { products, delivery_address, paymentId, payment_status } =
+      request.body;
+
+    if (!Array.isArray(products) || products.length === 0) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "Your cart is empty",
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(delivery_address)) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "Invalid delivery address",
+      });
+    }
+
+    const address = await AddressModel.findOne({
+      _id: delivery_address,
+      userId,
+    });
+
+    if (!address) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "Invalid delivery address",
+      });
+    }
+
+    const productIds = [
+      ...new Set(products.map((item) => String(item.productId))),
+    ];
+
+    if (productIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "Invalid product ID",
+      });
+    }
+
+    const dbProducts = await productmodel.find({
+      _id: { $in: productIds },
+    });
+
+    const productMap = new Map(
+      dbProducts.map((item) => [item._id.toString(), item])
+    );
+
+    if (productMap.size !== productIds.length) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "One or more products are unavailable",
+      });
+    }
+
+    let subTotalAmt = 0;
+    let hasFreeDeliveryProduct = false;
+
+    const verifiedProducts = [];
+    const usedVariants = new Set();
+
+    for (const item of products) {
+      const dbProduct = productMap.get(String(item.productId));
+
+      const quantity = Number(item.quantity);
+
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return response.status(400).json({
+          success: false,
+          error: true,
+          message: "Invalid product quantity",
+        });
+      }
+
+      let price = Number(dbProduct.price);
+      let stock = Number(dbProduct.countInStock);
+      let image = dbProduct.images?.[0] || "";
+      let variantStockId = null;
+
+      // নতুন Variant Price ও Stock
+      if (dbProduct.variants?.length > 0) {
+
+
+        
+        const variant = dbProduct.variants.find(
+          (v) =>
+            v._id.toString() === String(item.variantId) &&
+            v.isActive !== false
+        );
+
+        if (!variant) {
+          return response.status(400).json({
+            success: false,
+            error: true,
+            message: `${dbProduct.name}: Invalid product variant`,
+          });
+        }
+
+        if (variant.attributes?.length > 0) {
+          const optionsMatch = variant.attributes.every((attribute) => {
+            const selectedValue =
+              item.selectedOptions?.[attribute.name];
+
+            return (
+              String(selectedValue || "").trim().toLowerCase() ===
+              String(attribute.value).trim().toLowerCase()
+            );
+          });
+
+          if (!optionsMatch) {
+            return response.status(400).json({
+              success: false,
+              error: true,
+              message: "Product variant selection mismatch",
+            });
+          }
+        }
+
+        price = Number(variant.price);
+        stock = Number(variant.stock);
+        image = variant.images?.[0] || image;
+        variantStockId = variant._id.toString();
+      }
+
+      // পুরোনো Variant Price
+      else if (dbProduct.variantPrices?.length > 0) {
+        const variantType =
+          dbProduct.enabledVariants?.length === 1
+            ? dbProduct.enabledVariants[0]
+            : dbProduct.variantType;
+
+        const selectedValue =
+          item.selectedOptions?.[variantType];
+
+        const oldVariant = dbProduct.variantPrices.find(
+          (v) =>
+            String(v.value).trim().toLowerCase() ===
+            String(selectedValue || "").trim().toLowerCase()
+        );
+
+        if (!oldVariant) {
+          return response.status(400).json({
+            success: false,
+            error: true,
+            message: "Invalid product option",
+          });
+        }
+
+        price = Number(oldVariant.price);
+      }
+
+      if (!Number.isFinite(price) || price < 0) {
+        return response.status(400).json({
+          success: false,
+          error: true,
+          message: "Invalid product price",
+        });
+      }
+
+      if (!Number.isFinite(stock) || stock < quantity) {
+        return response.status(400).json({
+          success: false,
+          error: true,
+          message: `${dbProduct.name} is out of stock`,
+        });
+      }
+
+      const stockKey = `${dbProduct._id}-${variantStockId || "main"}`;
+
+      if (usedVariants.has(stockKey)) {
+        return response.status(400).json({
+          success: false,
+          error: true,
+          message: "Duplicate product variant in cart",
+        });
+      }
+
+      usedVariants.add(stockKey);
+
+      const subTotal = price * quantity;
+      subTotalAmt += subTotal;
+
+      // Database-এর Product Free Delivery যাচাই
+      if (dbProduct.isFreeDelivery === true) {
+        hasFreeDeliveryProduct = true;
+      }
+
+      verifiedProducts.push({
+        productId: dbProduct._id,
+        productTitle: dbProduct.name,
+        quantity,
+        price,
+        image,
+        subTotal,
+      });
+
+      stockUpdates.push({
+        productId: dbProduct._id,
+        variantStockId,
+        quantity,
+      });
+    }
+
+    // Delivery Settings
+    const settings = await deliverySettingsModel.findOne({
+      key: "main",
+    });
+
+    let isFreeDelivery = false;
+    let freeDeliveryReason = "";
+
+    // Priority 1: Global Free Delivery
+    if (settings?.globalFreeDelivery?.enabled === true) {
+      isFreeDelivery = true;
+      freeDeliveryReason = "global";
+    }
+
+    // Priority 2: Product-wise Free Delivery
+    else if (hasFreeDeliveryProduct) {
+      isFreeDelivery = true;
+      freeDeliveryReason = "product";
+    }
+
+    // Priority 3: Minimum Order Free Delivery
+    else if (
+      settings?.minimumOrderFreeDelivery?.enabled === true &&
+      subTotalAmt >=
+        Number(settings.minimumOrderFreeDelivery.minimumAmount || 0)
+    ) {
+      isFreeDelivery = true;
+      freeDeliveryReason = "minimum-order";
+    }
+
+    // Priority 4: Special Day Free Delivery
+    else if (settings?.specialDay?.enabled === true) {
+      const now = Date.now();
+
+      const startDate = settings.specialDay.startDate
+        ? new Date(settings.specialDay.startDate).getTime()
+        : null;
+
+      const endDate = settings.specialDay.endDate
+        ? new Date(settings.specialDay.endDate).getTime()
+        : null;
+
+      const campaignActive =
+        startDate !== null &&
+        endDate !== null &&
+        Number.isFinite(startDate) &&
+        Number.isFinite(endDate) &&
+        now >= startDate &&
+        now <= endDate;
+
+      const minimumAmount = Number(
+        settings.specialDay.minimumAmount || 0
+      );
+
+      if (campaignActive && subTotalAmt >= minimumAmount) {
+        isFreeDelivery = true;
+        freeDeliveryReason = "special-day";
+      }
+    }
+
+    // Normal Delivery Charge
+    const normalDeliveryCharge = Number(address.deliverylocation);
+
+    if (
+      !isFreeDelivery &&
+      (!Number.isFinite(normalDeliveryCharge) || normalDeliveryCharge < 0)
+    ) {
+      return response.status(400).json({
+        success: false,
+        error: true,
+        message: "Invalid delivery charge",
+      });
+    }
+
+    const deliveryCharge = isFreeDelivery
+      ? 0
+      : normalDeliveryCharge;
+
+    // Server নিজে Total হিসাব করবে
+    const totalAmt = subTotalAmt + deliveryCharge;
+
+    // Stock Update
+    for (const item of stockUpdates) {
+      let updatedProduct;
+
+      if (item.variantStockId) {
+        updatedProduct = await productmodel.findOneAndUpdate(
+          {
+            _id: item.productId,
+            variants: {
+              $elemMatch: {
+                _id: item.variantStockId,
+                stock: { $gte: item.quantity },
+                isActive: { $ne: false },
+              },
+            },
+          },
+          {
+            $inc: {
+              "variants.$.stock": -item.quantity,
+            },
+          },
+          { new: true }
+        );
+      } else {
+        updatedProduct = await productmodel.findOneAndUpdate(
+          {
+            _id: item.productId,
+            countInStock: { $gte: item.quantity },
+          },
+          {
+            $inc: {
+              countInStock: -item.quantity,
+            },
+          },
+          { new: true }
+        );
+      }
+
+      if (!updatedProduct) {
+        throw new Error("Product stock changed. Please try again.");
+      }
+    }
+
+    // Order Create
     let order = new ordermodel({
-      userId: new mongoose.Types.ObjectId(request.body.userId),
-      products: request.body.products,
-      paymentId: request.body.paymentId,
-      payment_status: request.body.payment_status,
-      delivery_address: new mongoose.Types.ObjectId(request.body.delivery_address),
-      subTotalAmt: request.body.subTotalAmt,
-      delivery_charge: request.body.delivery_charge,
-      totalAmt: request.body.totalAmt,
-      date: new Date().toISOString()
+      userId: new mongoose.Types.ObjectId(userId),
+      products: verifiedProducts,
+      paymentId: paymentId || "",
+      payment_status: payment_status || "Cash On Delivery",
+      delivery_address: address._id,
+      subTotalAmt,
+      delivery_charge: String(deliveryCharge),
+      totalAmt,
     });
 
     order = await order.save();
 
-    // ✅ এখন _id পাওয়া যাবে
-    const orderId = `${order._id.toString().slice(-6).toUpperCase()}`;
-
-    // update order with orderId
-    order.orderId = orderId;
+    order.orderId = order._id.toString().slice(-6).toUpperCase();
     await order.save();
-
-    // Stock update...
-    for (let i = 0; i < request.body.products.length; i++) {
-      await productmodel.findByIdAndUpdate(
-        request.body.products[i].productId,
-        {
-          countInStock:
-            parseInt(request.body.products[i].countInStock) -
-            request.body.products[i].quantity,
-        },
-        { new: true }
-      );
-    }
 
     order = await ordermodel
       .findById(order._id)
@@ -53,9 +383,47 @@ export async function createOrderController(request, response) {
       success: true,
       message: "Order Placed Successfully",
       order,
+      deliveryInfo: {
+        isFreeDelivery,
+        freeDeliveryReason,
+        deliveryCharge,
+        subTotalAmt,
+        totalAmt,
+      },
     });
-
   } catch (error) {
+    console.error("Create Order Error:", error);
+
+    // কোনো সমস্যা হলে আগে কমানো Stock ফিরিয়ে দেওয়া
+    for (const previous of [...stockUpdates].reverse()) {
+      try {
+        if (previous.variantStockId) {
+          await productmodel.updateOne(
+            {
+              _id: previous.productId,
+              "variants._id": previous.variantStockId,
+            },
+            {
+              $inc: {
+                "variants.$.stock": previous.quantity,
+              },
+            }
+          );
+        } else {
+          await productmodel.updateOne(
+            { _id: previous.productId },
+            {
+              $inc: {
+                countInStock: previous.quantity,
+              },
+            }
+          );
+        }
+      } catch (rollbackError) {
+        console.error("Stock Rollback Error:", rollbackError);
+      }
+    }
+
     return response.status(500).json({
       message: error.message || error,
       error: true,
@@ -63,6 +431,8 @@ export async function createOrderController(request, response) {
     });
   }
 }
+
+
 
 // Get Order Details (User Specific with Pagination)
 // ------------------------

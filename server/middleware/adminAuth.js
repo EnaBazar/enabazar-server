@@ -1,6 +1,6 @@
 
 const adminAuth = (req, res, next) => {
-  if (req.userRole !== "admin") {
+  if (req.userRole !== "ADMIN") {
     return res.status(403).json({
       message: "Admin access required",
       error: true,

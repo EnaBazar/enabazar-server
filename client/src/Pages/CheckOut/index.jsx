@@ -30,11 +30,35 @@ const CheckOut = () => {
   const [selectedAddress, setSelectedAddress] = useState("");
   const [selecteddelivery, setSelecteddelivery] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [deliverySettings, setDeliverySettings] = useState(null);
+
+  // Load Delivery Settings
+  useEffect(() => {
+    const getDeliverySettings = async () => {
+      try {
+        const res = await fetchDataFromApi("/delivery-settings");
+
+        const settings =
+          res?.data?.settings ||
+          res?.data ||
+          res?.settings ||
+          res;
+
+        setDeliverySettings(settings);
+      } catch (error) {
+        console.error("Delivery settings error:", error);
+      }
+    };
+
+    getDeliverySettings();
+  }, []);
 
   const addresses = context?.userData?.address_details || [];
   const cartItems = context?.cartData || [];
 
-  // Calculate subtotal from cart data
+
+
+  // Calculate Subtotal
   const subTotalAmount = useMemo(() => {
     return cartItems.reduce((sum, item) => {
       const itemSubtotal =
@@ -45,19 +69,101 @@ const CheckOut = () => {
     }, 0);
   }, [cartItems]);
 
-  const totalAmount =
-    Number(subTotalAmount) + Number(selecteddelivery || 0);
+  // Free Delivery Calculation
+  // Priority: Global > Product > Minimum Order > Special Day > Normal
+  const freeDeliveryInfo = useMemo(() => {
 
+    // Priority 1: Global Free Delivery
+    if (deliverySettings?.globalFreeDelivery?.enabled === true) {
+      return {
+        isFree: true,
+        reason: "global",
+      };
+    }
+
+    // Priority 2: Product-wise Free Delivery
+    const hasFreeDeliveryProduct = cartItems.some(
+      (item) => item?.isFreeDelivery === true
+    );
+
+    if (hasFreeDeliveryProduct) {
+      return {
+        isFree: true,
+        reason: "product",
+      };
+    }
+
+    // Priority 3: Minimum Order Free Delivery
+    const minimumSettings =
+      deliverySettings?.minimumOrderFreeDelivery;
+
+    if (
+      minimumSettings?.enabled === true &&
+      subTotalAmount >= Number(minimumSettings?.minimumAmount || 0)
+    ) {
+      return {
+        isFree: true,
+        reason: "minimum",
+      };
+    }
+
+    // Priority 4: Special Day Free Delivery
+    const specialDay = deliverySettings?.specialDay;
+
+    const now = Date.now();
+
+    const startDate = specialDay?.startDate
+      ? new Date(specialDay.startDate).getTime()
+      : null;
+
+    const endDate = specialDay?.endDate
+      ? new Date(specialDay.endDate).getTime()
+      : null;
+
+    if (
+      specialDay?.enabled === true &&
+      startDate !== null &&
+      endDate !== null &&
+      Number.isFinite(startDate) &&
+      Number.isFinite(endDate) &&
+      now >= startDate &&
+      now <= endDate &&
+      subTotalAmount >= Number(specialDay?.minimumAmount || 0)
+    ) {
+      return {
+        isFree: true,
+        reason: "specialDay",
+      };
+    }
+
+    // Priority 5: Normal Delivery Charge
+    return {
+      isFree: false,
+      reason: "",
+    };
+
+  }, [cartItems, deliverySettings, subTotalAmount]);
+
+  // Final Delivery Charge
+  const finalDeliveryCharge = freeDeliveryInfo.isFree
+    ? 0
+    : Number(selecteddelivery || 0);
+
+  // Final Total
+  const totalAmount = subTotalAmount + finalDeliveryCharge;
+
+  // Total Quantity
   const totalQuantity = cartItems.reduce(
     (sum, item) => sum + Number(item?.quantity || 0),
     0
   );
 
+  // Scroll to top
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Default delivery address
+  // Default Delivery Address
   useEffect(() => {
     if (addresses.length > 0 && !selectedAddress) {
       const address = addresses[0];
@@ -70,20 +176,20 @@ const CheckOut = () => {
   const formatPrice = (amount) =>
     Number(amount || 0).toLocaleString("en-BD");
 
-  // Edit address
+  // Edit Address
   const editAddress = (id) => {
     context?.setAddressMode("edit");
     context?.setAddressId(id);
     context?.setOpenAddressPanel(true);
   };
 
-  // Add address
+  // Add Address
   const addAddress = () => {
     context?.setAddressMode("add");
     context?.setOpenAddressPanel(true);
   };
 
-  // Remove address
+  // Remove Address
   const removeAddress = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this address?"
@@ -111,7 +217,7 @@ const CheckOut = () => {
     }
   };
 
-  // Select address
+  // Select Address
   const handleChange = async (address) => {
     setSelectedAddress(address?._id || "");
     setSelecteddelivery(Number(address?.deliverylocation || 0));
@@ -167,7 +273,7 @@ const CheckOut = () => {
       payment_status: "Cash On Delivery",
       delivery_address: selectedAddress,
       subTotalAmt: subTotalAmount,
-      delivery_charge: selecteddelivery,
+      delivery_charge: finalDeliveryCharge,
       totalAmt: totalAmount,
       date: new Date().toLocaleString("en-US", {
         month: "short",
@@ -188,7 +294,7 @@ const CheckOut = () => {
         return;
       }
 
-      // Empty cart after successful order
+      // Empty Cart after successful order
       try {
         await deleteData(`/cart/emptycart/${user?._id}`);
       } catch (cartError) {
@@ -202,13 +308,16 @@ const CheckOut = () => {
         res?.message || "Order placed successfully!"
       );
 
-      // Send SMS - SMS failure will not cancel the order
+      // Send SMS
       try {
         await postData("/sms/order-confirm", {
           mobile: user?.mobile,
           name: user?.name,
           orderId: res?.order?.orderId,
-          total: totalAmount,
+          total:
+            res?.deliveryInfo?.totalAmt ??
+            res?.order?.totalAmt ??
+            totalAmount,
           products: cartItems,
           address: selectedAddressData?.address_line,
         });
@@ -364,8 +473,18 @@ const CheckOut = () => {
 
                           <div className="flex items-center gap-2 mt-3 text-xs text-gray-500">
                             <MdLocalShipping className="text-[#FC8934] text-base" />
-                            Delivery Charge: ৳
-                            {formatPrice(address?.deliverylocation)}
+
+                            Delivery Charge:{" "}
+
+                            {freeDeliveryInfo.isFree ? (
+                              <span className="text-green-600 font-bold">
+                                FREE
+                              </span>
+                            ) : (
+                              <span className="font-semibold">
+                                ৳{formatPrice(address?.deliverylocation)}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -528,9 +647,15 @@ const CheckOut = () => {
                     Delivery Charge
                   </span>
 
-                  <span className="font-semibold text-gray-800">
-                    ৳{formatPrice(selecteddelivery)}
-                  </span>
+                  {freeDeliveryInfo.isFree ? (
+                    <span className="font-bold text-green-600">
+                      FREE
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-gray-800">
+                      ৳{formatPrice(finalDeliveryCharge)}
+                    </span>
+                  )}
                 </div>
 
                 <div className="border-t border-dashed border-gray-200 pt-4 flex items-center justify-between">
