@@ -38,12 +38,12 @@ const features = [
 ];
 
 const links = [
-  { label: "ডেলিভারি তথ্য", to: "/delivery" },
-  { label: "লগইন", to: "/login" },
-  { label: "লিগ্যাল নোটিশ", to: "/ligalNotice" },
-  { label: "নিরাপদ পেমেন্ট", to: "/securePayment" },
-  { label: "শর্তাবলি", to: "/Terms_Conditions" },
-  { label: "আমাদের সম্পর্কে", to: "/aboutUs" },
+  { label: "Delivery Information", to: "/delivery" },
+  { label: "Login", to: "/login" },
+  { label: "Legal Notice", to: "/ligalNotice" },
+  { label: "Secure Payment", to: "/securePayment" },
+  { label: "Terms & Conditions", to: "/Terms_Conditions" },
+  { label: "About Us", to: "/aboutUs" },
 ];
 
 const socials = [
@@ -155,25 +155,25 @@ const Footer = () => {
 
         </div>
 
-        {/* Quick Links */}
-        <div className="lg:col-span-2">
-          <h3 className="mb-4 text-sm font-bold text-gray-900">
-            কুইক লিংক
-          </h3>
+{/* Quick Links */}
+<div className="lg:col-span-2">
+  <h3 className="mb-3 text-xs font-bold text-gray-900">
+    Quick Links
+  </h3>
 
-          <ul className="space-y-3">
-            {links.map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className="text-xs sm:text-sm text-gray-500 transition-colors hover:text-[#F47B2A]"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+  <ul className="space-y-2">
+    {links.map((item) => (
+      <li key={item.to}>
+        <Link
+          to={item.to}
+          className="text-[11px] sm:text-xs text-gray-500 transition-colors hover:text-[#F47B2A]"
+        >
+          {item.label}
+        </Link>
+      </li>
+    ))}
+  </ul>
+</div>
 
         {/* Contact */}
         <div className="lg:col-span-3">

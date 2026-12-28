@@ -199,23 +199,21 @@ const Header = () => {
 
           {/* LOGIN REGISTER */}
           {!context?.isLogin ? (
-            <li className="flex items-center whitespace-nowrap">
-              <button
-                onClick={() => context?.setOpenLoginPanel(true)}
-                className="px-1.5 py-2 text-[11px] font-semibold text-gray-700 hover:text-[#FC8934] sm:px-3 sm:text-[14px]"
-              >
-                Login
-              </button>
+         <li className="flex flex-col items-center justify-center whitespace-nowrap leading-tight">
+  <button
+    onClick={() => context?.setOpenLoginPanel(true)}
+    className="py-1 text-[11px] font-semibold text-gray-700 hover:text-[#FC8934] sm:px-3 sm:text-[14px]"
+  >
+    Login
+  </button>
 
-              <span className="text-gray-300">|</span>
-
-              <button
-                onClick={() => context?.setOpenRegisterPanel(true)}
-                className="px-1.5 py-2 text-[11px] font-semibold text-[#FC8934] hover:text-orange-600 sm:px-3 sm:text-[14px]"
-              >
-                Register
-              </button>
-            </li>
+  <button
+    onClick={() => context?.setOpenRegisterPanel(true)}
+    className="py-1 text-[11px] font-semibold text-[#FC8934] hover:text-orange-600 sm:px-3 sm:text-[14px]"
+  >
+    Register
+  </button>
+</li>
           ) : (
             <li>
               <Button
@@ -397,10 +395,12 @@ const Header = () => {
 
         {/* DESKTOP NAVIGATION */}
 {/* NAVIGATION */}
-<Navigation
-  setisOpenCatPanel={setIsOpenCatPanel}
-  isOpenCatPanel={isOpenCatPanel}
-/>
+<div className="w-full flex !justify-start">
+  <Navigation
+    setisOpenCatPanel={setIsOpenCatPanel}
+    isOpenCatPanel={isOpenCatPanel}
+  />
+</div>
       </header>
 
       {/* MOBILE FIXED BOTTOM MENU */}

@@ -2,3 +2,170 @@
 @import "tailwindcss";
 
 
+
+/* =====================================
+   ENABAZAR PREMIUM ADMIN DASHBOARD
+===================================== */
+
+.dashboard-premium {
+  color: #172033;
+  font-family: inherit;
+}
+
+/* Premium Sections */
+.dashboard-premium section {
+  border: 1px solid #e9edf5;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 5px 25px rgba(15, 23, 42, 0.035);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.dashboard-premium section:hover {
+  box-shadow: 0 10px 35px rgba(15, 23, 42, 0.065);
+}
+
+/* Section Headings */
+.dashboard-premium h2 {
+  letter-spacing: -0.4px;
+  color: #172033;
+}
+
+.dashboard-premium h3 {
+  letter-spacing: -0.2px;
+}
+
+/* Product Table */
+.dashboard-premium .MuiTable-root {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dashboard-premium .MuiTableHead-root .MuiTableCell-root {
+  background: #f8faff !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #e9edf5;
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.dashboard-premium .MuiTableBody-root .MuiTableCell-root {
+  border-bottom: 1px solid #f0f2f7;
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+.dashboard-premium .MuiTableBody-root .MuiTableRow-root {
+  transition: background 0.2s ease;
+}
+
+.dashboard-premium .MuiTableBody-root .MuiTableRow-root:hover {
+  background: #fffaf6 !important;
+}
+
+/* Table Pagination */
+.dashboard-premium .MuiTablePagination-root {
+  border-top: 1px solid #edf0f5;
+  background: #fafbfe;
+}
+
+/* Select Fields */
+.dashboard-premium .MuiOutlinedInput-root {
+  border-radius: 10px;
+}
+
+.dashboard-premium .MuiOutlinedInput-root.Mui-focused fieldset {
+  border-color: #f97316;
+  border-width: 1.5px;
+}
+
+/* Inputs */
+.dashboard-premium input:not([type="checkbox"]):not([type="date"]) {
+  transition: all 0.2s ease;
+}
+
+.dashboard-premium input:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.09);
+}
+
+/* Buttons */
+.dashboard-premium .MuiButton-root {
+  font-weight: 700;
+  letter-spacing: 0;
+  transition: all 0.2s ease;
+}
+
+.dashboard-premium .MuiButton-contained {
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.13);
+}
+
+.dashboard-premium .MuiButton-contained:hover {
+  transform: translateY(-1px);
+}
+
+/* Order Tables */
+.dashboard-premium table:not(.MuiTable-root) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dashboard-premium table:not(.MuiTable-root) thead th {
+  background: #f8faff;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #e9edf5;
+  white-space: nowrap;
+}
+
+.dashboard-premium table:not(.MuiTable-root) tbody td {
+  border-bottom: 1px solid #f0f2f7;
+}
+
+.dashboard-premium table:not(.MuiTable-root) tbody tr {
+  transition: background 0.2s ease;
+}
+
+.dashboard-premium table:not(.MuiTable-root) tbody tr:hover {
+  background-color: #fffaf6;
+}
+
+/* Order Status */
+.dashboard-premium .MuiSelect-select {
+  font-weight: 700;
+}
+
+/* Dialog */
+.MuiDialog-paper {
+  border-radius: 18px !important;
+  box-shadow: 0 20px 70px rgba(15, 23, 42, 0.18) !important;
+}
+
+.MuiDialogTitle-root {
+  font-weight: 800 !important;
+}
+
+/* Dashboard Responsive */
+@media (max-width: 640px) {
+  .dashboard-premium {
+    padding: 12px;
+  }
+
+  .dashboard-premium section {
+    border-radius: 14px;
+  }
+
+  .dashboard-premium h2 {
+    font-size: 18px;
+  }
+
+  .dashboard-premium .MuiTableCell-root {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}

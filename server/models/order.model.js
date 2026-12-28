@@ -1,56 +1,118 @@
-import mongoose from 'mongoose';
 
-const orderSchema = new mongoose.Schema({
+import mongoose from "mongoose";
+
+const orderSchema = new mongoose.Schema(
+  {
     orderId: {
-    type: String,
-    unique: true
-  },
-  userId: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'user',
-  },
+      type: String,
+      unique: true,
+    },
 
-  products: [
-    {
-     productId:{
- type: mongoose.Schema.Types.ObjectId,
- ref:"Product"
-  },
-      productTitle: { type: String },
-      quantity: { type: Number },
-      price: { type: Number },
-      image: { type: String },
-      subTotal: { type: Number },
-    }
-  ],
+    userId: {
+      type: mongoose.Schema.ObjectId,
+      ref: "user",
+    },
 
-  paymentId: {
-    type: String,
-    default: "",
-  },
-  payment_status: {
-    type: String,
-    default: "",
-  },
-  order_status: {
-    type: String,
-    default: "pending",
-  },
-  delivery_address: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'address',
-  },
-  subTotalAmt: { type: Number },
-  delivery_charge: { type: String }, // 🔴 এখানে ref: 'address' থাকার দরকার নেই
-  totalAmt: { type: Number },
+    products: [
+      {
+        productId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+        },
 
-  // 🔴 Notification এর জন্য নতুন field
-  isRead: {
-    type: Boolean,
-    default: false,   // নতুন order আসলে unread থাকবে
+        productTitle: {
+          type: String,
+        },
+
+        quantity: {
+          type: Number,
+        },
+
+        price: {
+          type: Number,
+        },
+
+        image: {
+          type: String,
+        },
+
+        subTotal: {
+          type: Number,
+        },
+
+        // Product Variant Information
+        variantId: {
+          type: String,
+          default: null,
+        },
+
+        variantValue: {
+          type: String,
+          default: "",
+        },
+
+        selectedOptions: {
+          type: mongoose.Schema.Types.Mixed,
+          default: {},
+        },
+      },
+    ],
+
+    paymentId: {
+      type: String,
+      default: "",
+    },
+
+    payment_status: {
+      type: String,
+      default: "",
+    },
+
+    order_status: {
+      type: String,
+      default: "pending",
+    },
+
+    delivery_address: {
+      type: mongoose.Schema.ObjectId,
+      ref: "address",
+    },
+
+    subTotalAmt: {
+      type: Number,
+    },
+
+    delivery_charge: {
+      type: String,
+    },
+
+    // Delivery Information
+    delivery_type: {
+      type: String,
+      default: "Regular Delivery",
+    },
+
+    isFreeDelivery: {
+      type: Boolean,
+      default: false,
+    },
+
+    totalAmt: {
+      type: Number,
+    },
+
+    // Notification
+    isRead: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: true,
   }
+);
 
-}, { timestamps: true });
+const ordermodel =
+  mongoose.models.Order || mongoose.model("Order", orderSchema);
 
-const ordermodel = mongoose.model("Order", orderSchema);
 export default ordermodel;

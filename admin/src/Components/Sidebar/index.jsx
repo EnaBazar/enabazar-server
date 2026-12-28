@@ -14,7 +14,7 @@ import { IoBagCheckOutline } from "react-icons/io5";
 import { FaAngleDown } from "react-icons/fa6";
 import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
 import { TbTruckDelivery } from "react-icons/tb";
-import { MyContext } from "../../App";
+import { MyContext } from "../../Context/MyContext";
 import { fetchDataFromApi } from "../../utils/api";
 
 // Reusable menu group

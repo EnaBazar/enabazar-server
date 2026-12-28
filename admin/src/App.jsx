@@ -1,6 +1,8 @@
 import './App.css';
 import './responsive.css';
-import React, { createContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { MyContext } from './Context/MyContext';
+export { MyContext } from './Context/MyContext';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 import Dialog from "@mui/material/Dialog";
@@ -39,7 +41,7 @@ import BannerV3List from './Pages/Banners3/BannerV3List';
 import EditProduct from './Pages/AddProduct/editProduct';
 import DeliverySettings from "./Pages/DeliverySettings";
 
-export const MyContext = createContext();
+
 
 function App() {
   const [userData, setUserData] = useState(null);

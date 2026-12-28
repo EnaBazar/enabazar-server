@@ -140,13 +140,13 @@ const EditProduct = () => {
   const context = useContext(MyContext);
   const navigate = useNavigate();
   const params = useParams();
-
-  const productId =
-    params.id ||
-    params.productId ||
-    params.product_id ||
-    params._id ||
-    "";
+const productId =
+  params.id ||
+  params.productId ||
+  params.product_id ||
+  params._id ||
+  context?.isOpenFullScreenPanel?.id ||
+  "";
 
   const [html, setHtml] = useState("");
 

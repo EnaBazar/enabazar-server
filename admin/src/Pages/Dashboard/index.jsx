@@ -173,39 +173,46 @@ const Dashboard = () => {
   }, []);
 
   // ==========================================
-  // CHANGE ORDER STATUS
-  // ==========================================
+const handleChange = async (event, id) => {
+  const newStatus = event.target.value;
 
-  const handleChange = async (event, id) => {
-    const newStatus = event.target.value;
+  try {
+    const res = await editData(`/order/order-status/${id}`, {
+      id,
+      order_status: newStatus,
+    });
 
-    try {
-      const res = await editData(`/order/order-status/${id}`, {
-        id,
-        order_status: newStatus,
-      });
+    console.log("STATUS UPDATE RESPONSE:", res);
 
-      if (res?.data?.error === false) {
-        context.openAlertBox("success", res?.data?.message);
+    if (res?.error === false && res?.success === true) {
+      context.openAlertBox("success", res?.message);
 
-        setOrders((previous) =>
-          previous.map((order) =>
-            order._id === id
-              ? { ...order, order_status: newStatus }
-              : order
-          )
-        );
-      } else {
-        context.openAlertBox(
-          "error",
-          res?.data?.message || "Status update failed"
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      context.openAlertBox("error", "Status update failed");
+      setOrders((previous) =>
+        previous.map((order) =>
+          order._id === id
+            ? { ...order, order_status: newStatus }
+            : order
+        )
+      );
+
+      await fetchOrders(currentPage);
+
+    } else {
+      context.openAlertBox(
+        "error",
+        res?.message || "Status update failed"
+      );
     }
-  };
+  } catch (error) {
+    console.log("STATUS UPDATE ERROR:", error);
+    context.openAlertBox(
+      "error",
+      error?.response?.data?.message || "Status update failed"
+    );
+  }
+};
+
+
 
   // ==========================================
   // FETCH ORDERS
@@ -229,43 +236,90 @@ const Dashboard = () => {
         );
 
         if (res?.error === false) {
-          setOrders(res?.data || []);
+          const orderList = Array.isArray(res.data)
+            ? res.data
+            : [];
+
+          setOrders(orderList);
           setTotalPages(res?.totalPages || 1);
-          setCurrentPage(res?.currentPage || pageNumber);
+
+          console.log("Dashboard Orders:", orderList);
+        } else {
+          console.error("Order API Error:", res);
+          setOrders([]);
         }
       } catch (error) {
-        console.error("Order fetch error:", error);
+        console.error("Dashboard order fetch error:", error);
+        setOrders([]);
       }
     },
     [searchQuery, startDate, endDate]
   );
 
+  // প্রথমবার এবং পেজ পরিবর্তনে Fetch
   useEffect(() => {
     fetchOrders(currentPage);
   }, [currentPage, fetchOrders]);
 
-  // Order count
+  // প্রতি ১৫ সেকেন্ডে অর্ডার Refresh
   useEffect(() => {
-    fetchDataFromApi("/order/count").then((res) => {
+    const interval = setInterval(() => {
+      fetchOrders(currentPage);
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [fetchOrders, currentPage]);
+
+  // ==========================================
+  // ORDER COUNT
+  // ==========================================
+
+  const fetchOrderCount = useCallback(async () => {
+    try {
+      const res = await fetchDataFromApi("/order/count");
+
       if (res?.error === false) {
-        setOrdersCount(res?.ordersCount || 0);
+        setOrdersCount(Number(res?.ordersCount || 0));
       }
-    });
+    } catch (error) {
+      console.error("Order count error:", error);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchOrderCount();
+
+    const interval = setInterval(() => {
+      fetchOrderCount();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [fetchOrderCount]);
+
+  // ==========================================
+  // FILTER ORDERS
+  // ==========================================
+
   const filteredOrders = (orders || []).filter((order) => {
-    const search = searchQuery.toLowerCase();
+    const search = String(searchQuery || "").toLowerCase();
 
     return (
-      order?.userId?.name?.toLowerCase().includes(search) ||
-      order?.orderId?.toLowerCase().includes(search) ||
+      String(order?.userId?.name || "").toLowerCase().includes(search) ||
+      String(order?.orderId || "").toLowerCase().includes(search) ||
       String(order?.updatedAt || "").toLowerCase().includes(search) ||
-      String(order?.delivery_address?.mobile || "").includes(searchQuery) ||
+      String(order?.delivery_address?.mobile || "").includes(search) ||
+      String(order?.delivery_address?.address_line || "")
+        .toLowerCase()
+        .includes(search) ||
       String(order?.delivery_address?.city || "")
         .toLowerCase()
         .includes(search)
     );
   });
+
+  // ==========================================
+  // ORDER PAGINATION
+  // ==========================================
 
   const handlePageChange = (event, value) => {
     setCurrentPage(value);
@@ -277,6 +331,10 @@ const Dashboard = () => {
       previous === index ? null : index
     );
   };
+
+
+
+
 
   // ==========================================
   // PRODUCT FETCH
@@ -900,7 +958,12 @@ const Dashboard = () => {
             widths: ["25%", "75%"],
             body: [
               ["নাম:", order?.userId?.name || "--"],
-              ["ফোন:", order?.delivery_address?.mobile || "--"],
+[
+  "ফোন:",
+  order?.delivery_address?.mobile ||
+  order?.userId?.mobile ||
+  "--"
+],
               [
                 "ঠিকানা:",
                 `${order?.delivery_address?.address_line || "--"}, ${
@@ -914,7 +977,7 @@ const Dashboard = () => {
           layout: "noBorders",
         },
         {
-          text: "আপনার ক্রয়ের জন্য ধন্যবাদ!\nwww.enabazar.com",
+          text: "আপনার ক্রয়ের জন্য ধন্যবাদ!",
           fontSize: 8,
           color: "#666",
           alignment: "center",
@@ -951,11 +1014,10 @@ const Dashboard = () => {
   // ==========================================
 
   return (
-    <div className="w-full min-h-screen bg-[#f5f7fb] p-3 sm:p-5 lg:p-7 space-y-6">
-
+<div className="dashboard-premium w-full min-h-screen bg-[#f6f8fc] p-3 sm:p-5 lg:p-7 space-y-7">
       {/* ================= HEADER ================= */}
 
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#102a56] via-[#17458b] to-[#2563eb] p-6 sm:p-8 text-white shadow-lg">
+<div className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#172554] via-[#1e40af] to-[#2563eb] p-6 sm:p-9 text-white shadow-[0_15px_40px_rgba(37,99,235,0.16)]">
         <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-white/10" />
         <div className="absolute right-32 -bottom-24 h-48 w-48 rounded-full bg-white/10" />
 
@@ -1519,6 +1581,7 @@ const Dashboard = () => {
                   </td>
                 </tr>
               ) : (
+                
                 filteredOrders.map((order, index) => (
                   <React.Fragment key={order?._id || order?.orderId}>
                     <tr className="transition hover:bg-blue-50/40">
@@ -1768,7 +1831,9 @@ const Dashboard = () => {
                 <div>
                   <p className="text-xs text-gray-400">PHONE</p>
                   <p className="mt-1 font-bold text-gray-800">
-                    {selectedOrder?.delivery_address?.mobile || "--"}
+                  {selectedOrder?.delivery_address?.mobile ||
+ selectedOrder?.userId?.mobile ||
+ "--"}
                   </p>
                 </div>
 
@@ -1814,43 +1879,62 @@ const Dashboard = () => {
                 <h3 className="mb-3 font-bold text-gray-800">
                   অর্ডারকৃত পণ্য
                 </h3>
+{/* Product Information */}
+<div className="overflow-x-auto rounded-xl border">
+  <table className="w-full min-w-[650px] text-left text-xs">
+    <thead className="bg-slate-100">
+      <tr>
+        <th className="p-3">প্রোডাক্ট</th>
+        <th className="p-3">Variant</th>
+        <th className="p-3">পরিমাণ</th>
+        <th className="p-3">দাম</th>
+        <th className="p-3">সাবটোটাল</th>
+      </tr>
+    </thead>
 
-                <div className="overflow-x-auto rounded-xl border border-gray-200">
-                  <table className="w-full min-w-[500px] text-left text-xs">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-3 py-3">প্রোডাক্ট</th>
-                        <th className="px-3 py-3">পরিমাণ</th>
-                        <th className="px-3 py-3">দাম</th>
-                        <th className="px-3 py-3">সাবটোটাল</th>
-                      </tr>
-                    </thead>
+    <tbody className="divide-y">
+      {(selectedOrder.products || []).map((item, index) => (
+        <tr key={index}>
+          <td className="p-3">
+            <div className="font-semibold">
+              {item.productTitle || "--"}
+            </div>
+          </td>
 
-                    <tbody className="divide-y">
-                      {(selectedOrder?.products || []).map(
-                        (item, index) => (
-                          <tr key={item?._id || index}>
-                            <td className="px-3 py-3 font-medium">
-                              {item?.productTitle || "--"}
-                            </td>
-                            <td className="px-3 py-3">
-                              {item?.quantity || 0}
-                            </td>
-                            <td className="px-3 py-3">
-                              {money(item?.price)}
-                            </td>
-                            <td className="px-3 py-3 font-bold">
-                              {money(
-                                (item?.quantity || 0) *
-                                  (item?.price || 0)
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      )}
-                    </tbody>
-                  </table>
+          <td className="p-3">
+            <div className="font-semibold text-orange-700">
+              {item.variantValue ||
+                Object.values(item.selectedOptions || {})
+                  .filter(Boolean)
+                  .join(", ") ||
+                "--"}
+            </div>
+
+            {Object.entries(item.selectedOptions || {}).map(
+              ([key, value]) => (
+                <div key={key} className="mt-1 text-gray-500">
+                  {key}: {String(value)}
                 </div>
+              )
+            )}
+          </td>
+
+          <td className="p-3">{item.quantity || 0}</td>
+
+          <td className="p-3">{money(item.price)}</td>
+
+          <td className="p-3 font-semibold">
+            {money(
+              Number(item.quantity || 0) *
+              Number(item.price || 0)
+            )}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+             
               </div>
 
               <div className="ml-auto max-w-xs space-y-2 rounded-xl bg-slate-50 p-4">

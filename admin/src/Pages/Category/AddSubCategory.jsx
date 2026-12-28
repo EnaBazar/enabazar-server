@@ -1,160 +1,320 @@
-import React, { useContext, useState } from 'react';
-import Button from '@mui/material/Button';
-import { FaCloudUploadAlt } from 'react-icons/fa';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
-import { CircularProgress } from '@mui/material';
-import { MyContext } from '../../App';
-import { postData } from '../../utils/api';
-import { useNavigate } from 'react-router-dom';
 
-const CategoryFormBlock = ({ level, catData, isThirdLevel = false, onSubmit }) => {
+import React, { useContext, useState } from "react";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
+import { CircularProgress } from "@mui/material";
+
+import { FaCloudUploadAlt } from "react-icons/fa";
+import { MdCategory, MdOutlineAccountTree } from "react-icons/md";
+
+import { MyContext } from "../../App";
+import { postData } from "../../utils/api";
+import { useNavigate } from "react-router-dom";
+
+const CategoryFormBlock = ({
+  level,
+  catData,
+  isThirdLevel = false,
+  onSubmit,
+}) => {
   const [formFields, setFormFields] = useState({
-    name: '',
+    name: "",
     parentCatName: null,
-    parentId: ''
+    parentId: "",
   });
+
   const [isLoading, setIsLoading] = useState(false);
+
   const context = useContext(MyContext);
   const navigate = useNavigate();
 
-  const handleCatChange = (event, catName) => {
-    setFormFields(prev => ({
+  const handleCatChange = (event) => {
+    const selectedId = event.target.value;
+
+    let selectedItem;
+
+    if (isThirdLevel) {
+      selectedItem = catData
+        ?.flatMap((cat) => cat?.children || [])
+        .find((child) => child?._id === selectedId);
+    } else {
+      selectedItem = catData?.find(
+        (cat) => cat?._id === selectedId
+      );
+    }
+
+    setFormFields((prev) => ({
       ...prev,
-      parentId: event.target.value,
-      parentCatName: catName
+      parentId: selectedId,
+      parentCatName: selectedItem?.name || "",
     }));
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormFields(prev => ({
+
+    setFormFields((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
 
-    if (!formFields.name) {
-      onSubmit('error', 'Please enter Category Name');
-      setIsLoading(false);
+    if (!formFields.name.trim()) {
+      onSubmit("error", "Please enter Category Name");
       return;
     }
 
     if (!formFields.parentId) {
-      onSubmit('error', 'Please select a Category');
-      setIsLoading(false);
+      onSubmit("error", "Please select a Category");
       return;
     }
 
-    try {
-      const res = await postData('/category/create', formFields, { withCredentials: true });
-      if (!res?.error) {
-        setFormFields({ name: '', parentCatName: null, parentId: '' });
+    setIsLoading(true);
 
-        setTimeout(() => {
-          setIsLoading(false);
-          onSubmit('success', res?.message, true);
-          context.setIsOpenFullScreenPanel({ open: false });
-          context?.getCat();
-          navigate("/SubCategorylist");
-        }, 2000);
+    try {
+      const res = await postData(
+        "/category/create",
+        {
+          ...formFields,
+          name: formFields.name.trim(),
+        },
+        { withCredentials: true }
+      );
+
+      if (!res?.error) {
+        onSubmit(
+          "success",
+          res?.message || "Category successfully created"
+        );
+
+        setFormFields({
+          name: "",
+          parentCatName: null,
+          parentId: "",
+        });
+
+        await context?.getCat();
+
+        context.setIsOpenFullScreenPanel({ open: false });
+
+        navigate("/SubCategorylist");
       } else {
-        onSubmit('error', res?.message);
-        setIsLoading(false);
+        onSubmit(
+          "error",
+          res?.message || "Category create হয়নি"
+        );
       }
     } catch (err) {
-      onSubmit('error', 'Something went wrong');
+      onSubmit(
+        "error",
+        err?.response?.data?.message || "Something went wrong"
+      );
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <form className='form py-3 px-4 sm:px-6 md:px-12' onSubmit={handleSubmit}>
-      <h4 className='font-semibold text-lg'>{level}</h4>
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
-      <div className='scroll max-h-[70vh] sm:max-h-[80vh] md:max-h-[90vh] overflow-y-auto pr-2 sm:pr-4 mt-4'>
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-5 mb-3'>
-          {/* Category */}
-          <div>
-            <h3 className='text-sm sm:text-[16px] font-semibold'>
-              Category<span className='text-red-400'> *</span>
-            </h3>
-            <Select
-              className='w-full h-[35px] mt-2'
-              size='small'
-              value={formFields.parentId}
-              onChange={(e) => {
-                const selectedItem = isThirdLevel
-                  ? catData.flatMap(cat => cat?.children || []).find(child => child._id === e.target.value)
-                  : catData.find(cat => cat._id === e.target.value);
-                handleCatChange(e, selectedItem?.name || '');
-              }}
-            >
-              {isThirdLevel
-                ? catData?.flatMap(cat => (cat.children || []).map(child => (
-                    <MenuItem key={child._id} value={child._id}>{child.name}</MenuItem>
-                  )))
-                : catData?.map(cat => (
-                    <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
-                  ))}
-            </Select>
-          </div>
+      {/* CARD HEADER */}
+      <div className="flex items-center gap-3 p-4 sm:p-5 border-b border-gray-100 bg-orange-50/50">
+        <div className="w-11 h-11 rounded-xl bg-orange-100 flex items-center justify-center shrink-0">
+          {isThirdLevel ? (
+            <MdOutlineAccountTree className="text-[#ff6b00] text-2xl" />
+          ) : (
+            <MdCategory className="text-[#ff6b00] text-2xl" />
+          )}
+        </div>
 
-          {/* Sub Category Name */}
-          <div>
-            <h3 className='text-sm sm:text-[16px] font-semibold'>
-              Sub Category Name<span className='text-red-400'> *</span>
-            </h3>
-            <input
-              type='text'
-              className='w-full h-[35px] border mt-2 border-[rgba(0,0,0,0.2)] 
-                focus:outline-none focus:border-[rgba(0,0,0,0.4)] hover:border-[rgba(0,0,0,0.4)] rounded-sm text-sm sm:text-base'
-              name='name'
-              value={formFields.name}
-              onChange={handleInputChange}
-            />
-          </div>
+        <div>
+          <h3 className="font-bold text-gray-800 text-base sm:text-lg">
+            {level}
+          </h3>
+
+          <p className="text-xs text-gray-500 mt-1">
+            Create and manage category
+          </p>
         </div>
       </div>
 
-      <div className='mt-5 w-full sm:w-[250px] md:w-[350px]'>
-        <Button type='submit' className='btn-blue btn-sm flex gap-2 sm:gap-4 justify-center w-full'>
-          <FaCloudUploadAlt className='text-[20px]' />
-          {isLoading ? <CircularProgress color='inherit' size={20} /> : 'Publish and View'}
-        </Button>
-      </div>
-    </form>
+      {/* FORM */}
+      <form
+        className="p-4 sm:p-5"
+        onSubmit={handleSubmit}
+      >
+        <div className="space-y-5">
+
+          {/* PARENT CATEGORY */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              {isThirdLevel ? "Select Sub Category" : "Select Category"}
+              <span className="text-red-500 ml-1">*</span>
+            </label>
+
+            <Select
+              className="w-full"
+              size="small"
+              displayEmpty
+              value={formFields.parentId}
+              onChange={handleCatChange}
+              disabled={isLoading}
+              renderValue={(selected) => {
+                if (!selected) {
+                  return (
+                    <span className="text-gray-400">
+                      Select Category
+                    </span>
+                  );
+                }
+
+                return formFields.parentCatName;
+              }}
+              sx={{
+                borderRadius: "9px",
+                backgroundColor: "#fff",
+                fontSize: "14px",
+                height: "42px",
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#e5e7eb",
+                },
+                "&:hover .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#ff6b00",
+                },
+                "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#ff6b00",
+                },
+              }}
+            >
+              {isThirdLevel ? (
+                catData?.flatMap((cat) =>
+                  (cat?.children || []).map((child) => (
+                    <MenuItem
+                      key={child?._id}
+                      value={child?._id}
+                    >
+                      {child?.name}
+                    </MenuItem>
+                  ))
+                )
+              ) : (
+                catData?.map((cat) => (
+                  <MenuItem
+                    key={cat?._id}
+                    value={cat?._id}
+                  >
+                    {cat?.name}
+                  </MenuItem>
+                ))
+              )}
+            </Select>
+          </div>
+
+          {/* CATEGORY NAME */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              {isThirdLevel ? "Third Level Category Name" : "Sub Category Name"}
+              <span className="text-red-500 ml-1">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="name"
+              value={formFields.name}
+              onChange={handleInputChange}
+              disabled={isLoading}
+              placeholder={
+                isThirdLevel
+                  ? "Enter third level category name"
+                  : "Enter sub category name"
+              }
+              className="w-full h-[42px] px-4 rounded-lg border border-gray-200 bg-white text-sm outline-none transition-all focus:border-[#ff6b00] focus:ring-2 focus:ring-orange-100 hover:border-orange-300"
+            />
+          </div>
+        </div>
+
+        {/* SUBMIT BUTTON */}
+        <div className="mt-7 pt-5 border-t border-gray-100">
+          <Button
+            type="submit"
+            disabled={isLoading}
+            className="!w-full !h-11 !rounded-lg !bg-[#ff6b00] hover:!bg-[#e85f00] !text-white !normal-case !font-semibold !shadow-md"
+          >
+            {isLoading ? (
+              <>
+                <CircularProgress
+                  color="inherit"
+                  size={19}
+                  className="!mr-2"
+                />
+                Publishing...
+              </>
+            ) : (
+              <>
+                <FaCloudUploadAlt className="text-lg mr-2" />
+                Publish and View
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 };
 
 const AddSubCategory = () => {
   const context = useContext(MyContext);
 
-  const handleResponse = (type, message, shouldClose = false) => {
+  const handleResponse = (type, message) => {
     context.openAlertBox(type, message);
-    if (shouldClose) {
-      context.setIsOpenFullScreenPanel({ open: false });
-      context?.getCat();
-    }
   };
 
   return (
-    <section className='p-5 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8'>
-      <CategoryFormBlock
-        level='Add Sub Category'
-        catData={context?.catData || []}
-        onSubmit={handleResponse}
-      />
-      <CategoryFormBlock
-        level='Add Third Level Category'
-        catData={context?.catData || []}
-        isThirdLevel={true}
-        onSubmit={handleResponse}
-      />
+    <section className="min-h-screen bg-[#f8f9fc] p-3 sm:p-5 md:p-8">
+
+      {/* PAGE HEADER */}
+      <div className="max-w-7xl mx-auto">
+
+        <div className="mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-orange-100 flex items-center justify-center">
+              <MdOutlineAccountTree className="text-[#ff6b00] text-2xl" />
+            </div>
+
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
+                Add Sub Categories
+              </h2>
+
+              <p className="text-sm text-gray-500 mt-1">
+                Create sub categories and third level categories
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* FORMS */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+
+          <CategoryFormBlock
+            level="Add Sub Category"
+            catData={context?.catData || []}
+            onSubmit={handleResponse}
+          />
+
+          <CategoryFormBlock
+            level="Add Third Level Category"
+            catData={context?.catData || []}
+            isThirdLevel={true}
+            onSubmit={handleResponse}
+          />
+
+        </div>
+      </div>
     </section>
   );
 };

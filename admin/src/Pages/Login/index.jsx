@@ -1,258 +1,427 @@
-import React from 'react'
-import { Link, NavLink,useNavigate } from 'react-router-dom';
-import {CgLogIn} from "react-icons/cg"
-import {FaRegUser} from "react-icons/fa6"
-import {IoMdEye} from 'react-icons/io';
-import {IoMdEyeOff} from 'react-icons/io';
-import { FormControlLabel} from '@mui/material';
-import Checkbox from '@mui/material/Checkbox';
-import { useContext } from 'react';
-import { MyContext } from '../../App';
-import  CircularProgress  from '@mui/material/CircularProgress';
-import { postData } from '../../utils/api';
-import { useState } from 'react';
-import { TextField, Button } from "@mui/material";
 
-
-
+import React, { useContext, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { CgLogIn } from "react-icons/cg";
+import { FaRegUser } from "react-icons/fa6";
+import {
+  MdOutlinePhoneAndroid,
+  MdOutlinePerson,
+  MdArrowForward,
+  MdVerifiedUser,
+} from "react-icons/md";
+import { MyContext } from "../../App";
+import CircularProgress from "@mui/material/CircularProgress";
+import { postData } from "../../utils/api";
+import {
+  TextField,
+  Button,
+  Checkbox,
+  FormControlLabel,
+} from "@mui/material";
 
 const Login = () => {
-    const context = useContext(MyContext)
-  const [isLoading,setIsLoading]= useState(false);
-  const [IsShowPassword,setIsShowPassword] = useState(false);
-  const [mobile, setMobile] = useState("");
-  const [loading, setLoading] = useState(false);
-  const bdMobileRegex = /^01[3-9]\d{8}$/;
+  const context = useContext(MyContext);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [formFields, setFormFields] = useState({
+    mobile: "",
+    name: "",
+  });
 
   const [errors, setErrors] = useState({
     name: "",
     mobile: "",
   });
-  const [formFields,setFormFields]= useState({       
-       mobile:"",
-       name:"" 
-      });
- const history = useNavigate();
-      
-  
-  const onchangeInput  = (e) => {
-  const { name, value } = e.target;
 
-  if (name === "mobile") {
-    const numericValue = value.replace(/\D/g, "").slice(0, 11);
-    setFormFields((prev) => ({
-      ...prev,
-      mobile: numericValue,
-    }));
+  const [rememberMe, setRememberMe] = useState(true);
 
-    if (!bdMobileRegex.test(numericValue)) {
-      setErrors((prev) => ({
+  const bdMobileRegex = /^01[3-9]\d{8}$/;
+
+  const onchangeInput = (e) => {
+    const { name, value } = e.target;
+
+    if (name === "mobile") {
+      const numericValue = value.replace(/\D/g, "").slice(0, 11);
+
+      setFormFields((prev) => ({
         ...prev,
-        mobile: "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন",
+        mobile: numericValue,
       }));
-    } else {
+
       setErrors((prev) => ({
         ...prev,
-        mobile: "",
+        mobile: numericValue && !bdMobileRegex.test(numericValue)
+          ? "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন"
+          : "",
       }));
     }
 
-  } else if (name === "name") {
-
-    setFormFields((prev) => ({ ...prev, name: value }));
-
-    if (value.trim().length < 3) {
-      setErrors((prev) => ({
+    if (name === "name") {
+      setFormFields((prev) => ({
         ...prev,
-        name: "নাম কমপক্ষে ৩ অক্ষরের হতে হবে",
+        name: value,
       }));
-    } else {
+
       setErrors((prev) => ({
         ...prev,
-        name: "",
+        name: value.trim().length > 0 && value.trim().length < 3
+          ? "নাম কমপক্ষে ৩ অক্ষরের হতে হবে"
+          : "",
       }));
     }
+  };
 
-  } 
-};
-    
-const valideValue = Object.values(formFields).every(el => el)  
+  const valideValue =
+    formFields.name.trim().length >= 3 &&
+    bdMobileRegex.test(formFields.mobile) &&
+    !errors.name &&
+    !errors.mobile;
 
-const handleSubmit = (e) => {
-  e.preventDefault();
-  setIsLoading(true);  // লোডিং শুরু
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  // মোবাইল নাম্বার চেক করা হচ্ছে
-  if (formFields.mobile === "") {
-    context.openAlertBox("error", "Please enter your mobile number");
-    setIsLoading(false); // লোডিং বন্ধ
-    return false;
-  }
+    if (!formFields.mobile) {
+      context.openAlertBox("error", "Please enter your mobile number");
+      return;
+    }
 
-  // নাম চেক করা হচ্ছে
-  if (formFields.name === "") {
-    context.openAlertBox("error", "Please enter your name");
-    setIsLoading(false); // লোডিং বন্ধ
-    return false;
-  }
+    if (!bdMobileRegex.test(formFields.mobile)) {
+      context.openAlertBox("error", "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন");
+      return;
+    }
 
-  postData("/auth/loginotp", formFields, { withCredentials: true })
-    .then((res) => {
+    if (formFields.name.trim().length < 3) {
+      context.openAlertBox("error", "Please enter your name correctly");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      const res = await postData(
+        "/auth/loginotp",
+        {
+          ...formFields,
+          name: formFields.name.trim(),
+        },
+        { withCredentials: true }
+      );
+
       if (res?.error !== true) {
         if (res?.message === "আপনাকে প্রবেশের জন্য অনুমতি নিতে হবে") {
-          // এই মেসেজ যদি আসে, তাহলে লোডিং বন্ধ করে আলার্ট দেখান
-          context.openAlertBox("error", res?.message);
-          setIsLoading(false); // লোডিং বন্ধ
+          context.openAlertBox("error", res.message);
           return;
         }
 
-        // OTP successfully sent, OTP প্যানেল খুলুন
         context.openAlertBox("success", "OTP পাঠানো হয়েছে");
+
         context.openOtpPanel({
           mobile: formFields.mobile,
-          type: "login"
+          type: "login",
         });
-
-        setIsLoading(false);  // লোডিং বন্ধ
       } else {
-        context.openAlertBox("error", res?.message);
-        setIsLoading(false);  // লোডিং বন্ধ
+        context.openAlertBox(
+          "error",
+          res?.message || "Login failed"
+        );
       }
-    })
-    .catch((err) => {
-      // কোনো সার্ভার বা নেটওয়ার্ক সমস্যা হলে
-      context.openAlertBox("error", "Something went wrong. Please try again later.");
-      console.error("Error:", err);
-      setIsLoading(false); // লোডিং বন্ধ
-    });
-};
-    
+    } catch (err) {
+      console.error("Login Error:", err);
+
+      context.openAlertBox(
+        "error",
+        err?.response?.data?.message ||
+          "Something went wrong. Please try again later."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    
-    <section className=' bg-[#f1f1f1 w-full '>
-    <header className='w-full static lg:fixed top-0 left-0 px-4 py-5 flex items-center  justify-center
-    sm:justify-between z-50'>
-    
-     <div className="col1 w-[50%] lg:w-[10%] flex items-center 
-     justify-end ">
+    <section className="min-h-screen w-full bg-[#fff8f3] relative overflow-hidden flex flex-col">
 
-    <img src="/logo.png"/>
- 
-</div>
-      
-       
- <div className='hidden sm:flex items-center gap-0 '>
- <NavLink to="/login" exact="true" activeclassname="isActive">
- <Button className='!rounded-full !text-[rgba(0,0,0,0.8)]
-  !px-4 flex gap-1'>
- <CgLogIn className='text-[18px]'/>Login here
- </Button>
- 
- </NavLink>
+      {/* BACKGROUND DECORATION */}
+      <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-orange-200/30 blur-3xl pointer-events-none"></div>
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-orange-300/20 blur-3xl pointer-events-none"></div>
 
- <NavLink to="/sign-up" exact="true" activeclassname="isActive">
- <Button className='!rounded-full !text-[rgba(0,0,0,0.8)]
-  !px-4 flex gap-1'>
- <FaRegUser className='text-[14px]'/>SignUp here
- </Button>
- </NavLink>
- </div>
-    </header>
-   
-   
-   <div className='loginBox card w-full md:w-[600px] h-[auto] pb-25 mx-auto pt-0 lg:pt-20 relative z-50'>
-  
-       
-   
-       
-       <br/>
-       
-       <div className='w-full flex items-center justify-center gap-3'>
-     <h1 className='text-center text-[18px] !px-10 sm:text-[30px] font-[800] mt-4'>আপনার মোবাইল নাম্বার দিয়ে প্রবেশ করুন!</h1>
-       
-   
-       </div>
-       
-       <br/><br/>
-       
-       <form className='w-full !px-10 ' onSubmit={handleSubmit}>
-<div className='form-group w-full !mb-5 relative'>
-<TextField 
-type='text'
-id="name"
- label="আপনার নাম"
-  name='name'
-value={formFields.name}
-disabled={isLoading===true ? true : false}
-onChange={onchangeInput}
-  variant="outlined"
-  className='w-full'   
-  />
-<Button  className='!absolute !top-[10px] !right-[10px] z-50 !w-[35x]
- !h-[35px] !min-w-[35px] !rounded-full 
- !text-black' onClick={()=>{setIsShowPassword(!IsShowPassword)}}>
- {
-    IsShowPassword===true ?  <IoMdEye className="text-[20px] opacity-75"/> :  <IoMdEyeOff className="text-[20px] opacity-75"/>
- }
-</Button>
-</div>
-<div className='form-group w-full !mb-5'>
-<TextField 
-type='number'
-id="mobile"
-name="mobile"
-value={formFields.mobile}
-disabled={isLoading===true ? true : false}
-onChange={onchangeInput}
- label="মোবাইল নাম্বার"
-  variant="outlined"
-  className='w-full' 
+      {/* HEADER */}
+      <header className="relative z-10 w-full px-5 md:px-10 py-5 flex items-center justify-between">
 
-  />
+        <Link to="/login" className="flex items-center">
+          <img
+            src="/logo.png"
+            alt="InaBazar Logo"
+            className="w-[125px] md:w-[155px] h-auto object-contain"
+          />
+        </Link>
 
-</div>
-       
-       
-           
-       <div className='form-group mb-4 w-full flex items-center justify-between'>
-       <FormControlLabel 
-       control={<Checkbox defaultChecked/>}
-       label="Remember Me"
-       />
-       
-    
-       </div>
+        <div className="flex items-center gap-2">
 
-       <div className='flex items-center justify-between mb-3'>
-<span className='text-[13px]'>আগের রেজিস্ট্রোেশন সা থাকলে ?</span>
-      <Link to="/sign-up"
-    
-       className='text-blue-600 
-       text-[14px] font-[700] hover: cursor-pointer'>
-     Sign Up
-     </Link>
+          <NavLink to="/login">
+            <Button
+              startIcon={<CgLogIn />}
+              sx={{
+                color: "#ea580c",
+                textTransform: "none",
+                fontWeight: 700,
+                borderRadius: "30px",
+                px: 2,
+              }}
+            >
+              Login
+            </Button>
+          </NavLink>
 
-       </div>
-       
-<Button type='submit' disabled={!valideValue} className='btn-blue btn-lg w-full cursor-pointer flex gap-3'>
-{
-  
-  isLoading === true ? <CircularProgress color="inherit"/>
-  
-  :
-  'Login'
-}
+          <NavLink to="/sign-up">
+            <Button
+              startIcon={<FaRegUser />}
+              variant="outlined"
+              sx={{
+                color: "#ea580c",
+                borderColor: "#fed7aa",
+                textTransform: "none",
+                fontWeight: 700,
+                borderRadius: "30px",
+                px: 2,
+                "&:hover": {
+                  borderColor: "#ea580c",
+                  background: "#fff7ed",
+                },
+              }}
+            >
+              Sign Up
+            </Button>
+          </NavLink>
 
-</Button>
-       </form>
-       
-       
-   </div>
-   
-   
-   </section>
+        </div>
+      </header>
 
+      {/* LOGIN CONTENT */}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
+
+        <div className="w-full max-w-[460px]">
+
+          {/* LOGIN CARD */}
+          <div className="bg-white rounded-2xl md:rounded-3xl border border-orange-100 shadow-[0_15px_60px_rgba(234,88,12,0.08)] overflow-hidden">
+
+            {/* TOP ORANGE AREA */}
+            <div className="bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-7 md:py-9 text-center relative overflow-hidden">
+
+              <div className="absolute w-32 h-32 bg-white/10 rounded-full -top-12 -right-8"></div>
+              <div className="absolute w-24 h-24 bg-white/10 rounded-full -bottom-12 -left-5"></div>
+
+              <div className="relative z-10">
+
+                <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center mx-auto mb-3">
+                  <MdOutlinePhoneAndroid className="text-white text-3xl" />
+                </div>
+
+                <h1 className="text-xl md:text-2xl font-bold text-white">
+                  স্বাগতম!
+                </h1>
+
+                <p className="text-sm text-orange-50 mt-2">
+                  আপনার মোবাইল নাম্বার দিয়ে প্রবেশ করুন
+                </p>
+
+              </div>
+            </div>
+
+            {/* FORM */}
+            <div className="p-5 sm:p-7 md:p-8">
+
+              <div className="mb-6">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Login to Your Account
+                </h2>
+
+                <p className="text-xs text-gray-400 mt-1">
+                  আপনার তথ্য দিয়ে লগইন করুন এবং OTP ভেরিফাই করুন।
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+
+                {/* NAME INPUT */}
+                <div className="mb-5">
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    আপনার নাম
+                  </label>
+
+                  <TextField
+                    fullWidth
+                    type="text"
+                    name="name"
+                    placeholder="আপনার নাম লিখুন"
+                    value={formFields.name}
+                    disabled={isLoading}
+                    onChange={onchangeInput}
+                    error={!!errors.name}
+                    helperText={errors.name}
+                    InputProps={{
+                      startAdornment: (
+                        <MdOutlinePerson className="text-gray-400 text-xl mr-2" />
+                      ),
+                    }}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: "10px",
+                        background: "#fff",
+                        fontSize: "14px",
+                        "&.Mui-focused fieldset": {
+                          borderColor: "#f97316",
+                        },
+                      },
+                      "& .MuiInputLabel-root.Mui-focused": {
+                        color: "#f97316",
+                      },
+                    }}
+                  />
+
+                </div>
+
+                {/* MOBILE INPUT */}
+                <div className="mb-4">
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    মোবাইল নাম্বার
+                  </label>
+
+                  <TextField
+                    fullWidth
+                    type="tel"
+                    name="mobile"
+                    placeholder="01XXXXXXXXX"
+                    value={formFields.mobile}
+                    disabled={isLoading}
+                    onChange={onchangeInput}
+                    error={!!errors.mobile}
+                    helperText={errors.mobile}
+                    inputProps={{
+                      maxLength: 11,
+                      inputMode: "numeric",
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <MdOutlinePhoneAndroid className="text-gray-400 text-xl mr-2" />
+                      ),
+                    }}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: "10px",
+                        background: "#fff",
+                        fontSize: "14px",
+                        "&.Mui-focused fieldset": {
+                          borderColor: "#f97316",
+                        },
+                      },
+                    }}
+                  />
+
+                </div>
+
+                {/* REMEMBER ME */}
+                <div className="flex items-center justify-between mb-5">
+
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        sx={{
+                          color: "#d1d5db",
+                          "&.Mui-checked": {
+                            color: "#f97316",
+                          },
+                        }}
+                      />
+                    }
+                    label={
+                      <span className="text-xs text-gray-500">
+                        Remember Me
+                      </span>
+                    }
+                  />
+
+                  <div className="flex items-center gap-1 text-green-600">
+                    <MdVerifiedUser />
+                    <span className="text-[11px] font-semibold">
+                      Secure Login
+                    </span>
+                  </div>
+
+                </div>
+
+                {/* SIGNUP LINK */}
+                <div className="flex items-center justify-between gap-2 mb-6 bg-orange-50 rounded-lg px-3 py-3">
+
+                  <span className="text-xs text-gray-600">
+                    নতুন অ্যাকাউন্ট প্রয়োজন?
+                  </span>
+
+                  <Link
+                    to="/sign-up"
+                    className="text-sm font-bold text-orange-600 hover:text-orange-700"
+                  >
+                    Sign Up
+                  </Link>
+
+                </div>
+
+                {/* LOGIN BUTTON */}
+                <Button
+                  type="submit"
+                  fullWidth
+                  disabled={!valideValue || isLoading}
+                  endIcon={!isLoading && <MdArrowForward />}
+                  sx={{
+                    height: "49px",
+                    borderRadius: "10px",
+                    background: "linear-gradient(90deg,#f97316,#ea580c)",
+                    color: "#fff",
+                    fontSize: "15px",
+                    fontWeight: 700,
+                    textTransform: "none",
+                    boxShadow: "0 5px 15px rgba(234,88,12,0.20)",
+                    "&:hover": {
+                      background: "linear-gradient(90deg,#ea580c,#c2410c)",
+                    },
+                    "&.Mui-disabled": {
+                      background: "#fed7aa",
+                      color: "#fff",
+                    },
+                  }}
+                >
+                  {isLoading ? (
+                    <CircularProgress size={23} color="inherit" />
+                  ) : (
+                    "Login with OTP"
+                  )}
+                </Button>
+
+              </form>
+
+              {/* FOOTER */}
+              <div className="text-center mt-6">
+                <p className="text-[11px] text-gray-400">
+                  Your information is protected and secure.
+                </p>
+              </div>
+
+            </div>
+          </div>
+
+          <p className="text-center text-xs text-gray-400 mt-6">
+            © {new Date().getFullYear()} InaBazar. All rights reserved.
+          </p>
+
+        </div>
+      </main>
+
+    </section>
   );
 };
+
 export default Login;

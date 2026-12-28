@@ -2,7 +2,7 @@
 import React, { useContext } from "react";
 import Header from "../../Components/Header";
 import Sidebar from "../../Components/Sidebar";
-import { MyContext } from "../../App";
+import { MyContext } from "../../Context/MyContext";
 
 const Layout = ({ children }) => {
   const context = useContext(MyContext);

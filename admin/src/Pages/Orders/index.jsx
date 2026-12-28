@@ -191,49 +191,69 @@ const Orders = () => {
     }
   };
 
-  const changeOrderStatus = async (order, newStatus) => {
-    if (!order?._id || !newStatus) return;
-    if (isTimeLocked(order)) {
-      context.openAlertBox("error", "অর্ডার তৈরির ১০ মিনিট পূর্ণ হয়নি");
-      return;
-    }
-    if (!(STATUS_FLOW[order.order_status] || []).includes(newStatus)) {
-      context.openAlertBox("error", "এই Status পরিবর্তন করা যাবে না");
-      return;
-    }
-    if (newStatus === "confirm" && order?.userId?.isBlocked) {
-      context.openAlertBox("error", "এই গ্রাহকের অ্যাকাউন্ট Block করা");
-      return;
-    }
 
-    try {
-      const res = await editData(`/order/order-status/${order._id}`, {
-        id: order._id,
-        order_status: newStatus,
-      });
-      if (res?.data?.error === false) {
-        setOrders((previous) =>
-          previous.map((item) =>
-            item._id === order._id ? { ...item, order_status: newStatus } : item
-          )
-        );
-        context.openAlertBox("success", res?.data?.message || "Order status updated");
-        const phone = order?.delivery_address?.mobile || order?.userId?.mobile;
-        if (phone) {
-          try {
-            await sendSMSCustomer(phone, `Your InaBazar order ${order.orderId} status changed to ${newStatus}.`);
-          } catch (smsError) {
-            console.error("Status SMS error:", smsError);
-          }
+const changeOrderStatus = async (order, newStatus) => {
+  if (!order?._id || !newStatus) return;
+
+  if (isTimeLocked(order)) {
+    context.openAlertBox("error", "অর্ডার তৈরির ১০ মিনিট পূর্ণ হয়নি");
+    return;
+  }
+
+  if (!(STATUS_FLOW[order.order_status] || []).includes(newStatus)) {
+    context.openAlertBox("error", "এই Status পরিবর্তন করা যাবে না");
+    return;
+  }
+
+  if (newStatus === "confirm" && order?.userId?.isBlocked) {
+    context.openAlertBox("error", "এই গ্রাহকের অ্যাকাউন্ট Block করা");
+    return;
+  }
+
+  try {
+    const res = await editData(`/order/order-status/${order._id}`, {
+      id: order._id,
+      order_status: newStatus,
+    });
+
+    // API response সরাসরি পরীক্ষা
+    if (res?.error === false && res?.success === true) {
+      // সঙ্গে সঙ্গে UI আপডেট
+      setOrders((previousOrders) =>
+        previousOrders.map((item) =>
+          item._id === order._id
+            ? { ...item, order_status: newStatus }
+            : item
+        )
+      );
+
+      context.openAlertBox("success", "Order status updated successfully");
+
+      const phone =
+        order?.delivery_address?.mobile || order?.userId?.mobile;
+
+      if (phone) {
+        try {
+          await sendSMSCustomer(
+            phone,
+            `Your InaBazar order ${order.orderId} status changed to ${newStatus}.`
+          );
+        } catch (smsError) {
+          console.error("SMS Error:", smsError);
         }
-      } else {
-        context.openAlertBox("error", res?.data?.message || "Status update হয়নি");
       }
-    } catch (error) {
-      console.error("Status update error:", error);
-      context.openAlertBox("error", "Status update করা যায়নি");
+    } else {
+      context.openAlertBox(
+        "error",
+        res?.message || "Status update হয়নি"
+      );
     }
-  };
+  } catch (error) {
+    console.error("Status update error:", error);
+    context.openAlertBox("error", "Status update করা যায়নি");
+  }
+};
+
 
   const handleProductClick = (productId) => {
     if (productId) navigate(`/product/${productId}`);
@@ -704,50 +724,159 @@ const Orders = () => {
         </section>
       </div>
 
-      {/* Order details dialog */}
-      <Dialog open={openModal} onClose={closeOrderDetails} maxWidth="md" fullWidth>
-        <DialogTitle className="!font-bold">অর্ডারের বিস্তারিত</DialogTitle>
-        <DialogContent dividers>
-          {selectedOrder && (
-            <div className="space-y-4 text-sm">
-              <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
-                <p><b>Order ID:</b> {selectedOrder.orderId}</p>
-                <p><b>তারিখ:</b> {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : "--"}</p>
-                <p><b>নাম:</b> {selectedOrder?.userId?.name || "--"}</p>
-                <p><b>ফোন:</b> {selectedOrder?.delivery_address?.mobile || selectedOrder?.userId?.mobile || "--"}</p>
-                <p className="sm:col-span-2"><b>ঠিকানা:</b> {selectedOrder?.delivery_address?.address_line || "--"}, {selectedOrder?.delivery_address?.upazila || ""}, {selectedOrder?.delivery_address?.city || ""}</p>
-                <p><b>স্ট্যাটাস:</b> {selectedOrder.order_status}</p>
-                <p><b>পেমেন্ট:</b> {selectedOrder.paymentId || "Cash on Delivery"}</p>
-              </div>
-              <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full min-w-[500px] text-left text-xs">
-                  <thead className="bg-slate-100"><tr><th className="p-3">প্রোডাক্ট</th><th className="p-3">পরিমাণ</th><th className="p-3">দাম</th><th className="p-3">সাবটোটাল</th></tr></thead>
-                  <tbody className="divide-y">
-                    {(selectedOrder.products || []).map((item, index) => (
-                      <tr key={index}>
-                        <td className="p-3">{item.productTitle || "--"}</td>
-                        <td className="p-3">{item.quantity || 0}</td>
-                        <td className="p-3">{money(item.price)}</td>
-                        <td className="p-3">{money(Number(item.quantity || 0) * Number(item.price || 0))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="ml-auto max-w-xs space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
-                <div className="flex justify-between"><span>Subtotal</span><b>{money(selectedOrder.subTotalAmt)}</b></div>
-                <div className="flex justify-between"><span>Delivery</span><b>{Number(selectedOrder.delivery_charge || 0) === 0 ? "FREE" : money(selectedOrder.delivery_charge)}</b></div>
-                <div className="flex justify-between border-t pt-2 text-base"><span>Total</span><b>{money(selectedOrder.totalAmt)}</b></div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-        <DialogActions className="!flex-wrap !p-4">
-          <Button onClick={closeOrderDetails} color="inherit">বন্ধ করুন</Button>
-          <Button variant="contained" onClick={() => exportDeliveryLabel(selectedOrder)}><FaTruck className="mr-2" /> ডেলিভারি লেবেল</Button>
-          <Button variant="contained" color="secondary" onClick={() => exportOrderInvoice(selectedOrder)}><FaFilePdf className="mr-2" /> ইনভয়েস PDF</Button>
-        </DialogActions>
-      </Dialog>
+  
+{/* Order details dialog */}
+<Dialog open={openModal} onClose={closeOrderDetails} maxWidth="md" fullWidth>
+  <DialogTitle className="!font-bold">
+    অর্ডারের বিস্তারিত
+  </DialogTitle>
+
+  <DialogContent dividers>
+    {selectedOrder && (
+      <div className="space-y-4 text-sm">
+
+        {/* Customer Information */}
+        <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+          <p><b>Order ID:</b> {selectedOrder.orderId}</p>
+
+          <p>
+            <b>তারিখ:</b>{" "}
+            {selectedOrder.createdAt
+              ? new Date(selectedOrder.createdAt).toLocaleString()
+              : "--"}
+          </p>
+
+          <p><b>নাম:</b> {selectedOrder?.userId?.name || "--"}</p>
+
+          <p>
+            <b>ফোন:</b>{" "}
+            {selectedOrder?.delivery_address?.mobile ||
+              selectedOrder?.userId?.mobile || "--"}
+          </p>
+
+          <p className="sm:col-span-2">
+            <b>ঠিকানা:</b>{" "}
+            {selectedOrder?.delivery_address?.address_line || "--"},
+            {selectedOrder?.delivery_address?.upazila || ""},
+            {selectedOrder?.delivery_address?.city || ""}
+          </p>
+
+          <p><b>স্ট্যাটাস:</b> {selectedOrder.order_status}</p>
+
+          <p>
+            <b>পেমেন্ট:</b>{" "}
+            {selectedOrder.payment_status || selectedOrder.paymentId || "Cash on Delivery"}
+          </p>
+
+          <p>
+            <b>Delivery Type:</b>{" "}
+            <span className={selectedOrder.isFreeDelivery
+              ? "font-bold text-emerald-600"
+              : "font-bold text-orange-600"}>
+              {selectedOrder.delivery_type || "Regular Delivery"}
+            </span>
+          </p>
+        </div>
+
+        {/* Product Information */}
+        <div className="overflow-x-auto rounded-xl border">
+          <table className="w-full min-w-[600px] text-left text-xs">
+            <thead className="bg-slate-100">
+              <tr>
+                <th className="p-3">প্রোডাক্ট</th>
+                <th className="p-3">Variant</th>
+                <th className="p-3">পরিমাণ</th>
+                <th className="p-3">দাম</th>
+                <th className="p-3">সাবটোটাল</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y">
+              {(selectedOrder.products || []).map((item, index) => (
+                <tr key={index}>
+                  <td className="p-3">
+                    <div className="font-semibold">
+                      {item.productTitle || "--"}
+                    </div>
+                  </td>
+
+                  <td className="p-3">
+                    <div className="font-semibold text-orange-700">
+                      {item.variantValue ||
+                        Object.values(item.selectedOptions || {}).filter(Boolean).join(", ") ||
+                        "--"}
+                    </div>
+
+                    {Object.entries(item.selectedOptions || {}).map(
+                      ([key, value]) => (
+                        <div key={key} className="mt-1 text-gray-500">
+                          {key}: {String(value)}
+                        </div>
+                      )
+                    )}
+                  </td>
+
+                  <td className="p-3">{item.quantity || 0}</td>
+
+                  <td className="p-3">{money(item.price)}</td>
+
+                  <td className="p-3 font-semibold">
+                    {money(Number(item.quantity || 0) * Number(item.price || 0))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Order Total */}
+        <div className="ml-auto max-w-xs space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <b>{money(selectedOrder.subTotalAmt)}</b>
+          </div>
+
+          <div className="flex justify-between">
+            <span>Delivery</span>
+            <b>
+              {Number(selectedOrder.delivery_charge || 0) === 0
+                ? "FREE"
+                : money(selectedOrder.delivery_charge)}
+            </b>
+          </div>
+
+          <div className="flex justify-between border-t pt-2 text-base">
+            <span>Total</span>
+            <b>{money(selectedOrder.totalAmt)}</b>
+          </div>
+        </div>
+
+      </div>
+    )}
+  </DialogContent>
+
+  <DialogActions className="!flex-wrap !p-4">
+    <Button onClick={closeOrderDetails} color="inherit">
+      বন্ধ করুন
+    </Button>
+
+    <Button
+      variant="contained"
+      onClick={() => exportDeliveryLabel(selectedOrder)}
+    >
+      <FaTruck className="mr-2" /> ডেলিভারি লেবেল
+    </Button>
+
+    <Button
+      variant="contained"
+      color="secondary"
+      onClick={() => exportOrderInvoice(selectedOrder)}
+    >
+      <FaFilePdf className="mr-2" /> ইনভয়েস PDF
+    </Button>
+  </DialogActions>
+</Dialog>
+
     </main>
   );
 };

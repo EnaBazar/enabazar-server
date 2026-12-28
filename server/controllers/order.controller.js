@@ -10,10 +10,13 @@ import deliverySettingsModel from "../models/deliverySettings.model.js";
 
 
 
+
 export async function createOrderController(request, response) {
-  let stockUpdates = [];
+  const stockUpdates = [];
+  const completedStockUpdates = [];
 
   try {
+   
     const userId = request.userId;
 
     if (!userId) {
@@ -24,8 +27,12 @@ export async function createOrderController(request, response) {
       });
     }
 
-    const { products, delivery_address, paymentId, payment_status } =
-      request.body;
+    const {
+      products,
+      delivery_address,
+      paymentId,
+      payment_status,
+    } = request.body;
 
     if (!Array.isArray(products) || products.length === 0) {
       return response.status(400).json({
@@ -56,6 +63,7 @@ export async function createOrderController(request, response) {
       });
     }
 
+    // Get Product IDs
     const productIds = [
       ...new Set(products.map((item) => String(item.productId))),
     ];
@@ -68,6 +76,7 @@ export async function createOrderController(request, response) {
       });
     }
 
+    // Fetch Products from Database
     const dbProducts = await productmodel.find({
       _id: { $in: productIds },
     });
@@ -90,8 +99,26 @@ export async function createOrderController(request, response) {
     const verifiedProducts = [];
     const usedVariants = new Set();
 
+    // Verify Every Cart Product
     for (const item of products) {
       const dbProduct = productMap.get(String(item.productId));
+
+
+
+
+console.log("========== PRODUCT VARIANT CHECK ==========");
+console.log("Product Name:", dbProduct.name);
+console.log("Product ID:", dbProduct._id);
+console.log("Cart Variant ID:", item.variantId);
+console.log("Selected Options:", item.selectedOptions);
+console.log("New Variants:", JSON.stringify(dbProduct.variants, null, 2));
+console.log("Old Variant Prices:", JSON.stringify(dbProduct.variantPrices, null, 2));
+console.log("Enabled Variants:", dbProduct.enabledVariants);
+console.log("Variant Type:", dbProduct.variantType);
+console.log("Product Weight:", dbProduct.productWeight);
+console.log("============================================");
+
+
 
       const quantity = Number(item.quantity);
 
@@ -106,13 +133,15 @@ export async function createOrderController(request, response) {
       let price = Number(dbProduct.price);
       let stock = Number(dbProduct.countInStock);
       let image = dbProduct.images?.[0] || "";
+
       let variantStockId = null;
+      let variantValue = "";
 
-      // নতুন Variant Price ও Stock
+      // =================================
+      // NEW VARIANT SYSTEM
+      // =================================
+
       if (dbProduct.variants?.length > 0) {
-
-
-        
         const variant = dbProduct.variants.find(
           (v) =>
             v._id.toString() === String(item.variantId) &&
@@ -127,6 +156,7 @@ export async function createOrderController(request, response) {
           });
         }
 
+        // Verify Selected Options
         if (variant.attributes?.length > 0) {
           const optionsMatch = variant.attributes.every((attribute) => {
             const selectedValue =
@@ -150,10 +180,21 @@ export async function createOrderController(request, response) {
         price = Number(variant.price);
         stock = Number(variant.stock);
         image = variant.images?.[0] || image;
+
         variantStockId = variant._id.toString();
+
+        variantValue =
+          variant.value ||
+          variant.attributes
+            ?.map((attribute) => attribute.value)
+            .join(", ") ||
+          "";
       }
 
-      // পুরোনো Variant Price
+      // =================================
+      // OLD VARIANT SYSTEM
+      // =================================
+
       else if (dbProduct.variantPrices?.length > 0) {
         const variantType =
           dbProduct.enabledVariants?.length === 1
@@ -178,8 +219,12 @@ export async function createOrderController(request, response) {
         }
 
         price = Number(oldVariant.price);
+
+        variantValue =
+          oldVariant.value || String(selectedValue || "");
       }
 
+      // Validate Price
       if (!Number.isFinite(price) || price < 0) {
         return response.status(400).json({
           success: false,
@@ -188,6 +233,7 @@ export async function createOrderController(request, response) {
         });
       }
 
+      // Validate Stock
       if (!Number.isFinite(stock) || stock < quantity) {
         return response.status(400).json({
           success: false,
@@ -196,7 +242,9 @@ export async function createOrderController(request, response) {
         });
       }
 
-      const stockKey = `${dbProduct._id}-${variantStockId || "main"}`;
+      // Prevent Duplicate Variant
+      const stockKey =
+        `${dbProduct._id}-${variantStockId || "main"}`;
 
       if (usedVariants.has(stockKey)) {
         return response.status(400).json({
@@ -209,13 +257,15 @@ export async function createOrderController(request, response) {
       usedVariants.add(stockKey);
 
       const subTotal = price * quantity;
+
       subTotalAmt += subTotal;
 
-      // Database-এর Product Free Delivery যাচাই
+      // Product Free Delivery Check
       if (dbProduct.isFreeDelivery === true) {
         hasFreeDeliveryProduct = true;
       }
 
+      // Save Verified Product Information
       verifiedProducts.push({
         productId: dbProduct._id,
         productTitle: dbProduct.name,
@@ -223,8 +273,14 @@ export async function createOrderController(request, response) {
         price,
         image,
         subTotal,
+
+        // Variant Information
+        variantId: variantStockId,
+        variantValue,
+        selectedOptions: item.selectedOptions || {},
       });
 
+      // Prepare Stock Update
       stockUpdates.push({
         productId: dbProduct._id,
         variantStockId,
@@ -232,7 +288,10 @@ export async function createOrderController(request, response) {
       });
     }
 
-    // Delivery Settings
+    // =================================
+    // DELIVERY SETTINGS
+    // =================================
+
     const settings = await deliverySettingsModel.findOne({
       key: "main",
     });
@@ -292,12 +351,16 @@ export async function createOrderController(request, response) {
       }
     }
 
-    // Normal Delivery Charge
+    // =================================
+    // DELIVERY CHARGE
+    // =================================
+
     const normalDeliveryCharge = Number(address.deliverylocation);
 
     if (
       !isFreeDelivery &&
-      (!Number.isFinite(normalDeliveryCharge) || normalDeliveryCharge < 0)
+      (!Number.isFinite(normalDeliveryCharge) ||
+        normalDeliveryCharge < 0)
     ) {
       return response.status(400).json({
         success: false,
@@ -310,10 +373,12 @@ export async function createOrderController(request, response) {
       ? 0
       : normalDeliveryCharge;
 
-    // Server নিজে Total হিসাব করবে
     const totalAmt = subTotalAmt + deliveryCharge;
 
-    // Stock Update
+    // =================================
+    // STOCK UPDATE
+    // =================================
+
     for (const item of stockUpdates) {
       let updatedProduct;
 
@@ -352,27 +417,53 @@ export async function createOrderController(request, response) {
       }
 
       if (!updatedProduct) {
-        throw new Error("Product stock changed. Please try again.");
+        throw new Error(
+          "Product stock changed. Please try again."
+        );
       }
+
+      // Track Only Successfully Updated Stock
+      completedStockUpdates.push(item);
     }
 
-    // Order Create
+    // =================================
+    // CREATE ORDER
+    // =======
+
+
     let order = new ordermodel({
       userId: new mongoose.Types.ObjectId(userId),
+
       products: verifiedProducts,
+
       paymentId: paymentId || "",
       payment_status: payment_status || "Cash On Delivery",
+
       delivery_address: address._id,
+
       subTotalAmt,
+
       delivery_charge: String(deliveryCharge),
+
+      // Delivery Information
+      delivery_type: isFreeDelivery
+        ? "Free Delivery"
+        : "Regular Delivery",
+
+      isFreeDelivery,
+
       totalAmt,
     });
 
+
     order = await order.save();
 
+
     order.orderId = order._id.toString().slice(-6).toUpperCase();
+
     await order.save();
 
+    // Populate Order Information
     order = await ordermodel
       .findById(order._id)
       .populate("userId", "name mobile email")
@@ -383,6 +474,7 @@ export async function createOrderController(request, response) {
       success: true,
       message: "Order Placed Successfully",
       order,
+
       deliveryInfo: {
         isFreeDelivery,
         freeDeliveryReason,
@@ -391,11 +483,15 @@ export async function createOrderController(request, response) {
         totalAmt,
       },
     });
+
   } catch (error) {
     console.error("Create Order Error:", error);
 
-    // কোনো সমস্যা হলে আগে কমানো Stock ফিরিয়ে দেওয়া
-    for (const previous of [...stockUpdates].reverse()) {
+    // =================================
+    // STOCK ROLLBACK
+    // =================================
+
+    for (const previous of [...completedStockUpdates].reverse()) {
       try {
         if (previous.variantStockId) {
           await productmodel.updateOne(
@@ -420,7 +516,10 @@ export async function createOrderController(request, response) {
           );
         }
       } catch (rollbackError) {
-        console.error("Stock Rollback Error:", rollbackError);
+        console.error(
+          "Stock Rollback Error:",
+          rollbackError
+        );
       }
     }
 
@@ -431,6 +530,7 @@ export async function createOrderController(request, response) {
     });
   }
 }
+
 
 
 
@@ -597,9 +697,6 @@ export async function getAllOrdersForAdminController(request, response) {
 
 
 
-// ------------------------
-// Update Order Status
-// ------------------------
 // Update Order Status
 export async function updateOrderController(request, response) {
   try {

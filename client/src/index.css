@@ -242,3 +242,26 @@ button.btn-org .MuiCircularProgress-root{@apply !text-[#ffffff]}
     overflow: hidden;
   }
 }
+
+
+
+
+/* Disable text selection on the entire website */
+html,
+body,
+#root {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Keep input fields and text areas selectable */
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
