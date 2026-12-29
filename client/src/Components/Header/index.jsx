@@ -128,7 +128,7 @@ const Header = () => {
               <div className="marquee-track flex w-max items-center">
 
                 <span className="whitespace-nowrap px-5 text-[11px] font-medium tracking-wide sm:text-[12px]">
-                  www.inabazarbd.com এ আপনাকে স্বাগতম |
+               ইনা বাজারে আপনাকে স্বাগতম |
                   বাংলাদেশের বিশ্বস্ত অনলাইন শপ |
                   সারা দেশে ক্যাশ অন ডেলিভারি |
                   ৪৮ থেকে ৭২ ঘণ্টার মধ্যে ডেলিভারি |
@@ -137,7 +137,7 @@ const Header = () => {
                 </span>
 
                 <span className="whitespace-nowrap px-5 text-[11px] font-medium tracking-wide sm:text-[12px]">
-                  www.inabazarbd.com এ আপনাকে স্বাগতম |
+                   ইনা বাজারে আপনাকে স্বাগতম |
                   বাংলাদেশের বিশ্বস্ত অনলাইন শপ |
                   সারা দেশে ক্যাশ অন ডেলিভারি |
                   ৪৮ থেকে ৭২ ঘণ্টার মধ্যে ডেলিভারি |
