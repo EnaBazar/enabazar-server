@@ -27,6 +27,8 @@ dayjs.extend(timezone);
 
 const SalesList = () => {
   const [sales, setSales] = useState([]);
+  const [returnedSales, setReturnedSales] = useState([]);
+const [reportSummary, setReportSummary] = useState({});
   const [filter, setFilter] = useState("today");
   const [search, setSearch] = useState("");
   const [selectedSale, setSelectedSale] = useState(null);
@@ -44,11 +46,27 @@ const SalesList = () => {
         url = `/rpt/saleslist?startDate=${startDate}&endDate=${endDate}`;
       }
 
-      const res = await fetchDataFromApi(url);
+const res = await fetchDataFromApi(url);
 
-      if (res?.success) {
-        setSales(Array.isArray(res.data) ? res.data : []);
-      }
+console.log("SALES API URL:", url);
+console.log("SALES API RESPONSE:", res);
+
+if (res?.success === true) {
+  setSales(Array.isArray(res.data) ? res.data : []);
+
+  setReturnedSales(
+    Array.isArray(res.returnedData) ? res.returnedData : []
+  );
+
+  setReportSummary(res.summary || {});
+} else {
+  setSales([]);
+  setReturnedSales([]);
+  setReportSummary({});
+  console.log("Sales API Error:", res);
+}
+
+
     } catch (err) {
       console.log(err);
     } finally {
@@ -82,56 +100,81 @@ const SalesList = () => {
   const money = (amount) =>
     Number(amount || 0).toLocaleString("en-BD");
 
-  const totalOrders = new Set(
-    filteredSales.map((item) => item.orderId)
-  ).size;
+const totalOrders = Number(reportSummary.totalOrders || 0);
 
-  const totalQty = filteredSales.reduce(
-    (sum, item) => sum + Number(item.quantity || 0),
-    0
-  );
+const totalQty = sales.reduce(
+  (sum, item) => sum + Number(item.quantity || 0),
+  0
+);
 
-  const totalSales = filteredSales.reduce(
-    (sum, item) =>
-      sum + Number(item.salePrice || 0) * Number(item.quantity || 0),
-    0
-  );
+const totalSales = Number(reportSummary.grossSales || 0);
+const returnedAmount = Number(reportSummary.returnedSales || 0);
+const netSales = Number(reportSummary.netSales || 0);
 
-  const totalProfit = filteredSales.reduce(
-    (sum, item) => sum + Number(item.profit || 0),
-    0
-  );
+const totalProfit = Number(reportSummary.grossProfit || 0);
+const returnedProfit = Number(reportSummary.returnedProfit || 0);
+const netProfit = Number(reportSummary.netProfit || 0);
 
-  const summaryCards = [
-    {
-      title: "Total Orders",
-      value: totalOrders,
-      icon: <FiShoppingBag />,
-      color: "blue",
-      subtitle: "Unique orders",
-    },
-    {
-      title: "Total Quantity",
-      value: totalQty,
-      icon: <FiPackage />,
-      color: "purple",
-      subtitle: "Products sold",
-    },
-    {
-      title: "Total Sales",
-      value: `৳${money(totalSales)}`,
-      icon: <FiTrendingUp />,
-      color: "indigo",
-      subtitle: "Gross sales",
-    },
-    {
-      title: "Total Profit",
-      value: `৳${money(totalProfit)}`,
-      icon: <FiDollarSign />,
-      color: "green",
-      subtitle: "Total earnings",
-    },
-  ];
+const returnedOrders = Number(reportSummary.returnedOrders || 0);
+
+ const summaryCards = [
+  {
+    title: "Gross Sales",
+    value: `৳${money(totalSales)}`,
+    icon: <FiTrendingUp />,
+    color: "indigo",
+    subtitle: "Total delivered sales",
+  },
+  {
+    title: "Returned Sales",
+    value: `৳${money(returnedAmount)}`,
+    icon: <FiRefreshCw />,
+    color: "purple",
+    subtitle: `${returnedOrders} returned orders`,
+  },
+  {
+    title: "Net Sales",
+    value: `৳${money(netSales)}`,
+    icon: <FiShoppingBag />,
+    color: "blue",
+    subtitle: "After returns",
+  },
+  {
+    title: "Gross Profit",
+    value: `৳${money(totalProfit)}`,
+    icon: <FiDollarSign />,
+    color: "green",
+    subtitle: "Before returns",
+  },
+  {
+    title: "Returned Profit",
+    value: `৳${money(returnedProfit)}`,
+    icon: <FiRefreshCw />,
+    color: "purple",
+    subtitle: "Profit reversed",
+  },
+  {
+    title: "Net Profit",
+    value: `৳${money(netProfit)}`,
+    icon: <FiTrendingUp />,
+    color: "green",
+    subtitle: "After returns",
+  },
+  {
+    title: "Total Orders",
+    value: totalOrders,
+    icon: <FiShoppingBag />,
+    color: "blue",
+    subtitle: "Delivered orders",
+  },
+  {
+    title: "Total Quantity",
+    value: totalQty,
+    icon: <FiPackage />,
+    color: "indigo",
+    subtitle: "Products delivered",
+  },
+];
 
   const clearFilters = () => {
     setFilter("today");
@@ -175,7 +218,7 @@ const SalesList = () => {
       </div>
 
       {/* SUMMARY CARDS */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+   <div className="grid grid-cols-2 xl:grid-cols-4 2xl:grid-cols-4 gap-3">
 
         {summaryCards.map((card, index) => (
           <div
@@ -401,6 +444,11 @@ const SalesList = () => {
         </div>
       )}
 
+
+
+
+
+
       {/* SALES TABLE */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden printable-table">
 
@@ -566,6 +614,95 @@ const SalesList = () => {
         </div>
 
       </div>
+{/* RETURNED ORDERS TABLE */}
+<div className="bg-white border border-red-200 rounded-2xl shadow-sm overflow-hidden">
+
+  <div className="p-4 sm:p-5 border-b border-red-100 flex justify-between items-center">
+    <div>
+      <h2 className="font-bold text-slate-800">
+        Returned Orders
+      </h2>
+      <p className="text-[11px] text-slate-400 mt-1">
+        Showing {returnedSales.length} returned product records
+      </p>
+    </div>
+
+    <span className="text-sm font-bold text-red-600">
+      ৳{money(returnedAmount)}
+    </span>
+  </div>
+
+  <div className="overflow-x-auto">
+    <table className="w-full min-w-[950px] text-xs">
+      <thead className="bg-red-50 text-slate-500">
+        <tr>
+          <th className="px-4 py-4 text-left">Order ID</th>
+          <th className="px-4 py-4 text-left">Return Date</th>
+          <th className="px-4 py-4 text-left">Customer</th>
+          <th className="px-4 py-4 text-left">Product</th>
+          <th className="px-4 py-4 text-center">Qty</th>
+          <th className="px-4 py-4 text-right">Sale Amount</th>
+          <th className="px-4 py-4 text-right">Purchase Amount</th>
+          <th className="px-4 py-4 text-right">Returned Profit</th>
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-slate-100">
+        {returnedSales.length > 0 ? (
+          returnedSales.map((item, index) => (
+            <tr key={item._id || index} className="hover:bg-red-50/50">
+              <td className="px-4 py-4 font-semibold text-red-600">
+                {item.orderId || "-"}
+              </td>
+
+              <td className="px-4 py-4 whitespace-nowrap text-slate-500">
+                {formatBDTime(item.date)}
+              </td>
+
+              <td className="px-4 py-4">
+                <div className="font-medium text-slate-700">
+                  {item.customerName || "-"}
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">
+                  {item.mobile || ""}
+                </div>
+              </td>
+
+              <td className="px-4 py-4 max-w-[230px]">
+                <p className="font-medium text-slate-700 truncate">
+                  {item.productName || "-"}
+                </p>
+              </td>
+
+              <td className="px-4 py-4 text-center">
+                {item.quantity || 0}
+              </td>
+
+              <td className="px-4 py-4 text-right font-semibold">
+                ৳{money(item.saleAmount)}
+              </td>
+
+              <td className="px-4 py-4 text-right text-slate-600">
+                ৳{money(item.purchaseAmount)}
+              </td>
+
+              <td className="px-4 py-4 text-right font-bold text-red-600">
+                ৳{money(item.profit)}
+              </td>
+            </tr>
+          ))
+        ) : (
+          <tr>
+            <td colSpan="8" className="py-12 text-center text-slate-400">
+              No Returned Orders Found
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</div>
+
 
       {/* PRINT STYLE */}
       <style>{`

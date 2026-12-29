@@ -334,7 +334,13 @@ const handleChange = async (event, id) => {
 
 
 
-
+const STATUS_FLOW = {
+  pending: ["confirm"],
+  confirm: ["shipped"],
+  shipped: ["delivered", "return"],
+  delivered: [],
+  return: [],
+};
 
   // ==========================================
   // PRODUCT FETCH
@@ -1643,12 +1649,12 @@ const handleChange = async (event, id) => {
                             onChange={(event) =>
                               handleChange(event, order?._id)
                             }
-                            disabled={
-                              order?.order_status === "delivered" ||
-                              Date.now() -
-                                new Date(order?.createdAt).getTime() <
-                                10 * 60 * 1000
-                            }
+                     disabled={
+  ["delivered", "return"].includes(order?.order_status) ||
+  Date.now() -
+    new Date(order?.createdAt).getTime() <
+    10 * 60 * 1000
+}
                             sx={{
                               fontSize: "11px",
                               borderRadius: "8px",
@@ -1665,10 +1671,16 @@ const handleChange = async (event, id) => {
                               },
                             }}
                           >
-                            <MenuItem value="pending">Pending</MenuItem>
-                            <MenuItem value="confirm">Confirm</MenuItem>
-                            <MenuItem value="shipped">Shipped</MenuItem>
-                            <MenuItem value="delivered">Delivered</MenuItem>
+                 <MenuItem value={order?.order_status || "pending"} disabled>
+  {(order?.order_status || "pending").charAt(0).toUpperCase() +
+    (order?.order_status || "pending").slice(1)}
+</MenuItem>
+
+{(STATUS_FLOW[order?.order_status] || []).map((status) => (
+  <MenuItem key={status} value={status}>
+    {status.charAt(0).toUpperCase() + status.slice(1)}
+  </MenuItem>
+))}
                           </Select>
                         </div>
                       </td>

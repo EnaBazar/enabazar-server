@@ -31,7 +31,11 @@ const orderSchema = new mongoose.Schema(
         price: {
           type: Number,
         },
-
+purchasePrice: {
+  type: Number,
+  default: 0,
+  min: 0,
+},
         image: {
           type: String,
         },
@@ -72,6 +76,17 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: "pending",
     },
+
+    
+deliveredAt: {
+  type: Date,
+  default: null,
+},
+
+returnedAt: {
+  type: Date,
+  default: null,
+},
 
     delivery_address: {
       type: mongoose.Schema.ObjectId,

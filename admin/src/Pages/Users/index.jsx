@@ -1,106 +1,125 @@
-import React, { useContext, useEffect, useState } from 'react'
-import Checkbox from '@mui/material/Checkbox';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TablePagination from '@mui/material/TablePagination';
-import TableRow from '@mui/material/TableRow';
-import { Link } from 'react-router-dom';
-import SearchBox from '../../Components/SearchBox';
-import { MyContext } from '../../App';
-import { MdOutlineMarkEmailRead } from 'react-icons/md';
-import { MdLocalPhone } from 'react-icons/md';
-import { SlCalender } from 'react-icons/sl';
-import { deleteData, fetchDataFromApi } from '../../utils/api';
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
-import { GoTrash } from 'react-icons/go';
 
-const label = { inputProps: { 'aria-label': 'Checkbox demo' } };
-
-const columns = [
-  { id: 'Userimage', label: 'USER IMAGE', minWidth: 80 },
-  { id: 'username', label: 'USER NAME', minWidth: 100 },
-
-  { id: 'userph', label: 'USER PHONE', minWidth: 100 },
-  { id: 'createddate', label: 'CREATE DATE', minWidth: 100 },
-];
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import Checkbox from "@mui/material/Checkbox";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Avatar,
+  Chip,
+  CircularProgress,
+} from "@mui/material";
+import { deleteData, fetchDataFromApi } from "../../utils/api";
+import { MyContext } from "../../App";
+import SearchBox from "../../Components/SearchBox";
+import { MdLocalPhone } from "react-icons/md";
+import { SlCalender } from "react-icons/sl";
+import { GoTrash } from "react-icons/go";
+import { FiUsers, FiUser, FiSearch } from "react-icons/fi";
 
 const Users = () => {
-  const [page, setPage] = React.useState(0);
+  const context = useContext(MyContext);
+
+  const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [userData, setUserData] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const context = useContext(MyContext);
   const [sortedIds, setSortedIds] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Dialog States
   const [openConfirm, setOpenConfirm] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
-  const [deleteMode, setDeleteMode] = useState("single"); // "single" | "multiple"
+  const [deleteMode, setDeleteMode] = useState("single");
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleChangePage = (event, newPage) => {
-    setPage(newPage);
-  };
+  const getUsers = async () => {
+    try {
+      setIsLoading(true);
 
-  const handleChangeRowsPerPage = (event) => {
-    setRowsPerPage(+event.target.value);
-    setPage(0);
+      const res = await fetchDataFromApi("/auth/getAllUser");
+      setUserData(Array.isArray(res?.users) ? res.users : []);
+    } catch (error) {
+      console.error("Get users error:", error);
+      context.openAlertBox("error", "Users load করতে সমস্যা হয়েছে");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
     getUsers();
-  }, [currentPage, searchQuery]);
+  }, []);
 
-  const getUsers = () => {
-    setIsLoading(true);
-    fetchDataFromApi(`/auth/getAllUser`).then((res) => {
-      setUserData(res?.users || []); // always array
-      setIsLoading(false);
-      setCurrentPage(res?.currentPage);
-    });
-  };
+  const filteredUsers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
 
-  const filteredUsers = userData?.filter(users =>
-    users?._id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    users?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    users?.mobile?.toString()?.includes(searchQuery) ||
- 
-    users?.updatedAt?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    if (!query) return userData;
+
+    return userData.filter((user) =>
+      user?._id?.toLowerCase().includes(query) ||
+      user?.name?.toLowerCase().includes(query) ||
+      String(user?.mobile || "").includes(query) ||
+      user?.createdAt?.toLowerCase().includes(query)
+    );
+  }, [userData, searchQuery]);
 
   const handleSelectAll = (e) => {
     const isChecked = e.target.checked;
-    const updatedItems = userData.map((item) => ({
-      ...item,
-      checked: isChecked,
-    }));
 
-    setUserData(updatedItems);
-    if (isChecked) {
-      const ids = updatedItems.map((item) => item._id);
-      setSortedIds(ids);
-    } else {
-      setSortedIds([]);
-    }
-  };
+    const visibleIds = filteredUsers.map((user) => user._id);
 
-  const handleCheckedboxChange = (e, id, index) => {
-    const updatedItems = userData.map((item) =>
-      item._id === id ? { ...item, checked: !item.checked } : item
+    setUserData((prev) =>
+      prev.map((user) =>
+        visibleIds.includes(user._id)
+          ? { ...user, checked: isChecked }
+          : user
+      )
     );
-    setUserData(updatedItems);
 
-    const selectedIds = updatedItems
-      .filter((item) => item.checked)
-      .map((item) => item._id);
-    setSortedIds(selectedIds);
+    setSortedIds((prev) => {
+      if (isChecked) {
+        return [...new Set([...prev, ...visibleIds])];
+      }
+
+      return prev.filter((id) => !visibleIds.includes(id));
+    });
   };
 
-  // Open dialog before delete
+  const handleCheckedboxChange = (id) => {
+    setUserData((prev) =>
+      prev.map((user) =>
+        user._id === id
+          ? { ...user, checked: !user.checked }
+          : user
+      )
+    );
+
+    setSortedIds((prev) => {
+      const user = userData.find((item) => item._id === id);
+
+      return user?.checked
+        ? prev.filter((item) => item !== id)
+        : [...prev, id];
+    });
+  };
+
+  const isAllSelected =
+    filteredUsers.length > 0 &&
+    filteredUsers.every((user) => user.checked);
+
+  const isSomeSelected =
+    filteredUsers.some((user) => user.checked) && !isAllSelected;
+
   const handleOpenConfirm = (id = null, mode = "single") => {
     setDeleteId(id);
     setDeleteMode(mode);
@@ -108,168 +127,386 @@ const Users = () => {
   };
 
   const handleConfirmDelete = async () => {
-    if (deleteMode === "single" && deleteId) {
-      await deleteData(`/auth/${deleteId}`);
-      context.openAlertBox("success", "User Deleted");
-    }
+    try {
+      setIsDeleting(true);
 
-    if (deleteMode === "multiple" && sortedIds.length > 0) {
-      for (let id of sortedIds) {
-        await deleteData(`/auth/${id}`);
+      if (deleteMode === "single" && deleteId) {
+        await deleteData(`/auth/${deleteId}`);
+        setSortedIds((prev) => prev.filter((id) => id !== deleteId));
       }
-      context.openAlertBox("success", "Selected Users deleted");
-      setSortedIds([]);
-    }
 
-    getUsers();
-    setOpenConfirm(false);
+      if (deleteMode === "multiple" && sortedIds.length > 0) {
+        for (const id of sortedIds) {
+          await deleteData(`/auth/${id}`);
+        }
+
+        setSortedIds([]);
+      }
+
+      context.openAlertBox(
+        "success",
+        deleteMode === "multiple"
+          ? "Selected users deleted successfully"
+          : "User deleted successfully"
+      );
+
+      setOpenConfirm(false);
+      await getUsers();
+    } catch (error) {
+      console.error("Delete user error:", error);
+      context.openAlertBox("error", "User delete করতে সমস্যা হয়েছে");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(Number(event.target.value));
+    setPage(0);
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+
+    return new Date(date).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   };
 
   return (
-    <>
-      <div className='card my-5 pt-5 shadow-md sm:rounded-lg bg-white '>
-       <div className="flex flex-col sm:flex-row items-start sm:items-center w-full h-auto sm:h-[60px] px-5 py-3 sm:py-0 justify-between bg-gray-200 gap-3 sm:gap-0">
-  {/* Left Section */}
-  <div className="flex flex-col">
-    <h2 className="text-base sm:text-lg font-semibold">Total Users</h2>
-    <p className="text-[12px] sm:text-sm">
-      There are{' '}
-      <span className="font-bold text-[#ff5252]">{userData?.length}</span>{' '}
-      Users in this page
-    </p>
-  </div>
+    <div className="w-full py-5 px-2 sm:px-4 lg:px-6">
 
-  {/* Right Section */}
-  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-[30%]">
-    {sortedIds.length !== 0 && (
-      <Button
-        variant="contained"
-        size="small"
-        color="error"
-        onClick={() => handleOpenConfirm(null, "multiple")}
-        className="w-full sm:w-auto"
-      >
-        Delete
-      </Button>
-    )}
+      {/* Header */}
+      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+              <FiUsers size={19} />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-800">
+              Users Management
+            </h1>
+          </div>
 
-    <SearchBox
-      searchQuery={searchQuery}
-      setSearchQuery={setSearchQuery}
-      resetPage={(page) => setCurrentPage(page)}
-      className="w-full sm:w-auto"
-    />
-  </div>
-</div>
+          <p className="text-sm text-gray-500">
+            Manage and monitor all registered customers.
+          </p>
+        </div>
 
+        <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <FiUser size={20} />
+          </div>
 
-        <TableContainer sx={{ maxHeight: 440 }}>
-          <Table stickyHeader aria-label="sticky table">
-            <TableHead >
-              <TableRow >
-                <TableCell>
-                  <Checkbox {...label}
-                    size='small'
+          <div>
+            <p className="text-xs text-gray-500">Total Users</p>
+            <h3 className="text-xl font-bold text-gray-800">
+              {userData.length}
+            </h3>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Card */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+        {/* Toolbar */}
+        <div className="p-4 sm:p-5 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+          <div>
+            <h2 className="text-base font-bold text-gray-800">
+              All Customers
+            </h2>
+            <p className="text-xs text-gray-500 mt-1">
+              {filteredUsers.length} users found
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+
+            {sortedIds.length > 0 && (
+              <Button
+                variant="contained"
+                color="error"
+                size="small"
+                startIcon={<GoTrash />}
+                onClick={() => handleOpenConfirm(null, "multiple")}
+                sx={{
+                  borderRadius: "9px",
+                  textTransform: "none",
+                  fontWeight: 600,
+                  boxShadow: "none",
+                  minHeight: "40px",
+                }}
+              >
+                Delete Selected ({sortedIds.length})
+              </Button>
+            )}
+
+            <div className="min-w-[220px]">
+              <SearchBox
+                searchQuery={searchQuery}
+                setSearchQuery={(value) => {
+                  setSearchQuery(value);
+                  setPage(0);
+                }}
+                resetPage={() => setPage(0)}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <TableContainer sx={{ width: "100%", overflowX: "auto" }}>
+          <Table sx={{ minWidth: 750 }}>
+
+            <TableHead>
+              <TableRow sx={{ backgroundColor: "#f8fafc" }}>
+
+                <TableCell sx={{ width: 55 }}>
+                  <Checkbox
+                    size="small"
+                    checked={isAllSelected}
+                    indeterminate={isSomeSelected}
                     onChange={handleSelectAll}
-                    checked={filteredUsers.length > 0 &&
-                      filteredUsers.every(item => item.checked)} />
+                  />
                 </TableCell>
-                {columns.map((column) => (
-                  <TableCell
-                    className='!font-[600] !py-2'
-                    key={column.id}
-                    align={column.align}
-                    style={{ minWidth: column.minWidth }}
-                  >
-                    {column.label}
-                  </TableCell>
-                ))}
+
+                <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>
+                  USER
+                </TableCell>
+
+                <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>
+                  PHONE NUMBER
+                </TableCell>
+
+                <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>
+                  JOINING DATE
+                </TableCell>
+
+                <TableCell
+                  align="center"
+                  sx={{ fontWeight: 700, color: "#64748b" }}
+                >
+                  ACTION
+                </TableCell>
+
               </TableRow>
             </TableHead>
 
             <TableBody>
-              {
-                !isLoading && filteredUsers?.length !== 0 &&
-                filteredUsers?.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)?.reverse()?.map((user, index) => {
-                  return (
-                    <TableRow key={index}>
+
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
+                    <CircularProgress size={30} />
+                    <p className="text-sm text-gray-500 mt-3">
+                      Loading users...
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ) : filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
+                    <div className="flex flex-col items-center gap-2">
+                      <FiSearch size={30} className="text-gray-300" />
+                      <p className="font-semibold text-gray-600">
+                        No users found
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        Try another search keyword.
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredUsers
+                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                  .map((user) => (
+                    <TableRow
+                      key={user._id}
+                      hover
+                      sx={{
+                        "& td": {
+                          borderBottom: "1px solid #f1f5f9",
+                        },
+                        "&:hover": {
+                          backgroundColor: "#fffaf7",
+                        },
+                      }}
+                    >
+
                       <TableCell>
-                        <Checkbox {...label}
-                          size='small'
-                          checked={user.checked === true ? true : false}
-                          onChange={(e) => handleCheckedboxChange(e, user._id, index)} />
+                        <Checkbox
+                          size="small"
+                          checked={user.checked === true}
+                          onChange={() => handleCheckedboxChange(user._id)}
+                        />
                       </TableCell>
 
                       <TableCell>
-                        <div className='flex items-center gap-4 w-[45px] '>
-                          <div className='img w-[45px] h-[45px] rounded-full overflow-hidden group'>
-                            <Link to="/product/45745">
-                             <img
-  src={user?.avatar ? user.avatar : "/user.png"}
-  onError={(e) => { e.target.src = "/user.png"; }}
-  className=" group-hover:scale-105"
-/>
-                            </Link>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            src={user?.avatar || "/user.png"}
+                            imgProps={{
+                              onError: (e) => {
+                                e.currentTarget.src = "/user.png";
+                              },
+                            }}
+                            sx={{
+                              width: 43,
+                              height: 43,
+                              border: "2px solid #f1f5f9",
+                            }}
+                          />
+
+                          <div>
+                            <p className="font-semibold text-gray-800 text-sm">
+                              {user?.name || "Unknown User"}
+                            </p>
+                            <p className="text-xs text-gray-400 mt-1">
+                              ID: {user?._id?.slice(-8)}
+                            </p>
                           </div>
                         </div>
                       </TableCell>
 
-                      <TableCell>{user?.name}</TableCell>
-
                       <TableCell>
-                        <span className='flex items-center gap-2'><MdLocalPhone className='text-[18px]' />{user?.mobile === null ? 'NONE' : user?.mobile}</span>
-                      </TableCell>
-
-                      <TableCell>
-                        <span className='flex items-center gap-2'><SlCalender className='text-[18px]' />{user?.createdAt?.split("T")[0]}</span>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className='flex items-center gap-1'>
-                          <Button
-                            className='!w-[35px] !h-[35px] !bg-[#f1f1f1] !rounded-full !border !min-w-[35px] !border-[rgba(0,0,0,0.1)]'
-                            onClick={() => handleOpenConfirm(user._id, "single")}
-                          >
-                            <GoTrash className='text-red-500' />
-                          </Button>
+                        <div className="flex items-center gap-2 text-gray-600 text-sm">
+                          <MdLocalPhone className="text-orange-500 text-lg" />
+                          {user?.mobile || "N/A"}
                         </div>
                       </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <SlCalender className="text-blue-500" />
+                          <span className="text-sm text-gray-600">
+                            {formatDate(user?.createdAt)}
+                          </span>
+                        </div>
+                      </TableCell>
+
+                      <TableCell align="center">
+                        <Button
+                          onClick={() =>
+                            handleOpenConfirm(user._id, "single")
+                          }
+                          sx={{
+                            minWidth: 36,
+                            width: 36,
+                            height: 36,
+                            borderRadius: "10px",
+                            backgroundColor: "#fff1f2",
+                            color: "#e11d48",
+                            "&:hover": {
+                              backgroundColor: "#ffe4e6",
+                            },
+                          }}
+                        >
+                          <GoTrash size={16} />
+                        </Button>
+                      </TableCell>
+
                     </TableRow>
-                  )
-                })
-              }
+                  ))
+              )}
+
             </TableBody>
           </Table>
         </TableContainer>
 
-        <TablePagination
-          rowsPerPageOptions={[5, 10, 25, 100]}
-          component="div"
-          count={userData ? userData.length : 0}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handleChangePage}
-          onRowsPerPageChange={handleChangeRowsPerPage}
-        />
+        {/* Pagination */}
+        <div className="border-t border-gray-100">
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25, 50, 100]}
+            component="div"
+            count={filteredUsers.length}
+            rowsPerPage={rowsPerPage}
+            page={Math.min(
+              page,
+              Math.max(0, Math.ceil(filteredUsers.length / rowsPerPage) - 1)
+            )}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            sx={{
+              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+                fontSize: "12px",
+                color: "#64748b",
+              },
+            }}
+          />
+        </div>
+
       </div>
 
-      {/* 🔹 Delete Confirmation Dialog */}
+      {/* Delete Confirmation Dialog */}
       <Dialog
         open={openConfirm}
-        onClose={() => setOpenConfirm(false)}
+        onClose={() => !isDeleting && setOpenConfirm(false)}
+        PaperProps={{
+          sx: {
+            borderRadius: "16px",
+            padding: "8px",
+            width: "100%",
+            maxWidth: "400px",
+          },
+        }}
       >
-        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          Confirm Delete
+        </DialogTitle>
+
         <DialogContent>
-          <DialogContentText>
-            আপনি কি নিশ্চিত {deleteMode === "multiple" ? "এই নির্বাচিত ইউজারগুলো" : "এই ইউজার"} ডিলিট করতে চান?
+          <DialogContentText sx={{ fontSize: "14px" }}>
+            আপনি কি নিশ্চিত যে{" "}
+            {deleteMode === "multiple"
+              ? `${sortedIds.length} জন নির্বাচিত ইউজার`
+              : "এই ইউজার"}{" "}
+            ডিলিট করতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।
           </DialogContentText>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenConfirm(false)}>Cancel</Button>
-          <Button onClick={handleConfirmDelete} color="error" variant="contained">Delete</Button>
+
+        <DialogActions sx={{ padding: "12px 20px 16px" }}>
+          <Button
+            onClick={() => setOpenConfirm(false)}
+            disabled={isDeleting}
+            sx={{ textTransform: "none", color: "#64748b" }}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+            disabled={isDeleting}
+            startIcon={
+              isDeleting ? (
+                <CircularProgress size={15} color="inherit" />
+              ) : (
+                <GoTrash />
+              )
+            }
+            sx={{
+              borderRadius: "9px",
+              textTransform: "none",
+              boxShadow: "none",
+            }}
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
+          </Button>
         </DialogActions>
       </Dialog>
-    </>
-  )
-}
+
+    </div>
+  );
+};
+
 export default Users;

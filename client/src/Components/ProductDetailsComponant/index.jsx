@@ -584,7 +584,7 @@ console.log("YOUTUBE VIDEO VALUE:", product?.youtubeVideo);
       {/* PRODUCT HEADING */}
 
       <div className="border-b border-gray-100 !pb-3">
-        <div className="flex flex-wrap items-center gap-1.5 !mb-2">
+        <div className="flex flex-wrap items-center gap-1.5 !mb-2 !mt-3">
           {product?.brand && (
             <span className="text-[9px] font-bold uppercase tracking-wider text-[#FC8934] bg-orange-50 px-2.5 py-1 rounded-full">
               {product.brand}

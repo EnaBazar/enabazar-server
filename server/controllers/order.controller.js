@@ -133,6 +133,7 @@ console.log("============================================");
       let price = Number(dbProduct.price);
       let stock = Number(dbProduct.countInStock);
       let image = dbProduct.images?.[0] || "";
+let purchasePrice = Number(dbProduct.purchasePrice || 0);
 
       let variantStockId = null;
       let variantValue = "";
@@ -180,7 +181,7 @@ console.log("============================================");
         price = Number(variant.price);
         stock = Number(variant.stock);
         image = variant.images?.[0] || image;
-
+purchasePrice = Number(variant.purchasePrice || 0);
         variantStockId = variant._id.toString();
 
         variantValue =
@@ -265,20 +266,23 @@ console.log("============================================");
         hasFreeDeliveryProduct = true;
       }
 
-      // Save Verified Product Information
-      verifiedProducts.push({
-        productId: dbProduct._id,
-        productTitle: dbProduct.name,
-        quantity,
-        price,
-        image,
-        subTotal,
+verifiedProducts.push({
+  productId: dbProduct._id,
+  productTitle: dbProduct.name,
+  quantity,
+  price,
 
-        // Variant Information
-        variantId: variantStockId,
-        variantValue,
-        selectedOptions: item.selectedOptions || {},
-      });
+  // Purchase Price Snapshot
+  purchasePrice,
+
+  image,
+  subTotal,
+
+  // Variant Information
+  variantId: variantStockId,
+  variantValue,
+  selectedOptions: item.selectedOptions || {},
+});
 
       // Prepare Stock Update
       stockUpdates.push({
@@ -697,130 +701,217 @@ export async function getAllOrdersForAdminController(request, response) {
 
 
 
-// Update Order Status
+
 export async function updateOrderController(request, response) {
+  const session = await mongoose.startSession();
+
   try {
     const { id, order_status } = request.body;
 
-    // আগের order data নাও
-    const existingOrder = await ordermodel.findById(id)
-      .populate("userId", "name mobile returnCount isBlocked")
-      .populate("products.productId");
-
-    if (!existingOrder) {
-      return response.status(404).json({
+    if (!id || !order_status) {
+      return response.status(400).json({
         error: true,
         success: false,
-        message: "Order not found",
+        message: "Order ID and status are required",
       });
     }
 
-    const user = existingOrder.userId;
+    let updatedOrder;
 
-    // ✅ BLOCKED USER CONFIRM BLOCK
-    if (order_status === "confirm" && user.isBlocked) {
-      return response.status(403).json({
-        error: true,
-        success: false,
-        message: "আপনি 3 বার return করেছেন, তাই নতুন order confirm করা যাবে না।",
-      });
-    }
+    await session.withTransaction(async () => {
+      const existingOrder = await ordermodel
+        .findById(id)
+        .session(session);
 
-    // ===== RETURN হলে STOCK UPDATE & RETURN COUNT =====
-    if (order_status === "return") {
-      // Stock update
-      for (let item of existingOrder.products) {
-        if (item.productId) {
-          await productmodel.findByIdAndUpdate(
-            item.productId._id,
-            { $inc: { countInStock: item.quantity } }
-          );
+      if (!existingOrder) {
+        throw new Error("ORDER_NOT_FOUND");
+      }
+
+      const user = await usermodel
+        .findById(existingOrder.userId)
+        .session(session);
+
+      if (!user) {
+        throw new Error("USER_NOT_FOUND");
+      }
+
+      const previousStatus = existingOrder.order_status;
+
+      // Validate status flow
+      const STATUS_FLOW = {
+        pending: ["confirm"],
+        confirm: ["shipped"],
+        shipped: ["delivered", "return"],
+        delivered: [],
+        return: [],
+      };
+
+      if (!STATUS_FLOW[previousStatus]?.includes(order_status)) {
+        throw new Error("INVALID_STATUS_CHANGE");
+      }
+
+      // Blocked user confirmation check
+      if (order_status === "confirm" && user.isBlocked) {
+        throw new Error("USER_BLOCKED");
+      }
+
+      // Return processing
+      if (order_status === "return") {
+        for (const item of existingOrder.products) {
+          if (item.variantId) {
+            const result = await productmodel.updateOne(
+              {
+                _id: item.productId,
+                "variants._id": item.variantId,
+              },
+              {
+                $inc: {
+                  "variants.$.stock": item.quantity,
+                },
+              },
+              { session }
+            );
+
+            if (result.matchedCount !== 1) {
+              throw new Error("VARIANT_NOT_FOUND");
+            }
+          } else {
+            const result = await productmodel.updateOne(
+              { _id: item.productId },
+              {
+                $inc: {
+                  countInStock: item.quantity,
+                },
+              },
+              { session }
+            );
+
+            if (result.matchedCount !== 1) {
+              throw new Error("PRODUCT_NOT_FOUND");
+            }
+          }
         }
+
+        user.returnCount = (user.returnCount || 0) + 1;
+
+        if (user.returnCount >= 3) {
+          user.isBlocked = true;
+        }
+
+        await user.save({ session });
+
+        existingOrder.returnedAt = new Date();
       }
 
-      // User returnCount increase
-      user.returnCount = (user.returnCount || 0) + 1;
-
-      // Auto block if returnCount >= 3
-      if (user.returnCount >= 3) {
-        user.isBlocked = true;
+      // Delivery date
+      if (order_status === "delivered" && !existingOrder.deliveredAt) {
+        existingOrder.deliveredAt = new Date();
       }
 
-      await user.save();
-    }
+      existingOrder.order_status = order_status;
 
-    // ===== UPDATE ORDER =====
-    const updatedOrder = await ordermodel
-      .findByIdAndUpdate(
-        id,
-        { order_status: order_status },
-        { new: true }
-      )
+      await existingOrder.save({ session });
+
+      updatedOrder = existingOrder;
+    });
+
+    // Transaction completed successfully
+    const finalOrder = await ordermodel
+      .findById(id)
       .populate("userId", "name mobile returnCount isBlocked")
       .populate("products.productId");
 
-    const mobile = updatedOrder?.userId?.mobile;
-    const name = updatedOrder?.userId?.name;
+    if (!finalOrder) {
+      throw new Error("ORDER_NOT_FOUND_AFTER_UPDATE");
+    }
 
-    // Product List
+    const mobile = finalOrder.userId?.mobile;
+    const name = finalOrder.userId?.name;
+
     let productList = "";
-    updatedOrder.products.forEach((item, i) => {
+
+    finalOrder.products.forEach((item, i) => {
       if (item.productId) {
         productList += `${i + 1}. ${item.productTitle} x${item.quantity}\n`;
       }
     });
 
-    // ===== SMS MESSAGE =====
     let message = "";
 
     if (order_status === "confirm") {
       message = `হ্যালো ${name}
-অর্ডার নং: ${updatedOrder._id}
+অর্ডার নং: ${finalOrder._id}
 ${productList}
 আপনার অর্ডার Confirm হয়েছে`;
     }
 
     if (order_status === "shipped") {
       message = `হ্যালো ${name}
-অর্ডার নং: ${updatedOrder._id}
+অর্ডার নং: ${finalOrder._id}
 ${productList}
 আপনার অর্ডারটি কুরিয়ারে পাঠানো হয়েছে`;
     }
 
     if (order_status === "delivered") {
       message = `হ্যালো ${name}
-অর্ডার নং: ${updatedOrder._id}
+অর্ডার নং: ${finalOrder._id}
 ${productList}
 আপনার অর্ডার Delivered হয়েছে`;
     }
 
     if (order_status === "return") {
       message = `হ্যালো ${name}
-অর্ডার নং: ${updatedOrder._id}
+অর্ডার নং: ${finalOrder._id}
 ${productList}
-আপনি অর্ডারটি Return করেছেন। 
+আপনি অর্ডারটি Return করেছেন।
 যদি যথাযথ কারণ থাকে, আগামীতে মানসম্মত পণ্য প্রাধান্য দেওয়া হবে। ধন্যবাদ।`;
     }
 
-    if (message) {
-      await sendSMSorder(mobile, message);
+    if (message && mobile) {
+      try {
+        await sendSMSorder(mobile, message);
+      } catch (smsError) {
+        console.error("Order SMS Error:", smsError);
+      }
     }
 
     return response.status(200).json({
       error: false,
       success: true,
       message: "Order updated successfully",
-      data: updatedOrder,
+      data: finalOrder,
     });
 
   } catch (error) {
-    return response.status(500).json({
-      message: error.message || error,
+    console.error("Update Order Error:", error);
+
+    const errorMessages = {
+      ORDER_NOT_FOUND: [404, "Order not found"],
+      USER_NOT_FOUND: [404, "Order user not found"],
+      INVALID_STATUS_CHANGE: [400, "Invalid order status change"],
+      USER_BLOCKED: [
+        403,
+        "আপনি 3 বার return করেছেন, তাই নতুন order confirm করা যাবে না।",
+      ],
+      PRODUCT_NOT_FOUND: [400, "Product not found during stock restore"],
+      VARIANT_NOT_FOUND: [400, "Product variant not found during stock restore"],
+    };
+
+    const errorInfo = errorMessages[error.message];
+
+    return response.status(errorInfo?.[0] || 500).json({
+      message: errorInfo?.[1] || error.message || "Internal server error",
       error: true,
       success: false,
     });
+
+  } finally {
+    await session.endSession();
   }
 }
+
+
+
 // TOtal Sales Status
 // ------------------------
 export async function totalSalesController(request, response) {

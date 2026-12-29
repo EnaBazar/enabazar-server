@@ -1,3 +1,4 @@
+
 import React, { useContext, useEffect, useState } from "react";
 import { MyContext } from "../../App";
 
@@ -11,8 +12,18 @@ import {
   RadioGroup,
   TextField,
 } from "@mui/material";
-import { PhoneInput } from "react-international-phone";
-import "react-international-phone/style.css";
+
+import {
+  FaMapMarkerAlt,
+  FaHome,
+  FaBriefcase,
+  FaMapPin,
+  FaRoad,
+  FaCity,
+  FaLocationArrow,
+  FaSave,
+} from "react-icons/fa";
+
 import { fetchDataFromApi, postData, editData } from "../../utils/api";
 import { bdLocations } from "../../data/bdLocations";
 
@@ -22,7 +33,7 @@ const AddAddress = () => {
   const [formFields, setFormFields] = useState({
     address_line: "",
     city: "",
-    upazila:"",
+    upazila: "",
     state: "",
     userId: context?.userData?._id || "",
     addressType: "",
@@ -30,20 +41,13 @@ const AddAddress = () => {
     landmark: "",
   });
 
-  const [phone, setPhone] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const isEdit = context?.addressMode === "edit";
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormFields((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleChangeAddressType = (e) => {
-    setFormFields((prev) => ({ ...prev, addressType: e.target.value }));
-  };
-
-  const handleChangeDeliveryLocation = (e) => {
-    setFormFields((prev) => ({ ...prev, deliverylocation: e.target.value }));
   };
 
   const validateForm = () => {
@@ -57,43 +61,62 @@ const AddAddress = () => {
       deliverylocation,
     } = formFields;
 
-    if (!address_line) return "Please enter your Address Line";
-    if (!city) return "Please enter your City";
-        if (!upazila) return "Please enter your Upzila";
-    if (!state) return "Please enter your State";
- 
-    if (!landmark) return "Please enter your Landmark";
-    if (!addressType) return "Please select Address Type";
-    if (!deliverylocation) return "Please select Delivery Location";
+    if (!address_line.trim()) return "আপনার বাড়ি/বাসা/অফিসের নাম লিখুন";
+    if (!state.trim()) return "রাস্তার নাম লিখুন";
+    if (!city) return "জেলা নির্বাচন করুন";
+    if (!upazila) return "উপজেলা নির্বাচন করুন";
+    if (!landmark.trim()) return "কাছের পরিচিত জায়গার নাম লিখুন";
+    if (!addressType) return "ঠিকানার ধরন নির্বাচন করুন";
+    if (!deliverylocation) return "Delivery Location নির্বাচন করুন";
 
     return null;
   };
 
   useEffect(() => {
-    if (context?.addressMode === "edit" && context?.addressId) {
+    if (isEdit && context?.addressId) {
       fetchDataFromApi(`/address/selectAddress/${context.addressId}`).then(
         (res) => {
           const addr = res?.address || {};
+
           setFormFields({
             address_line: addr.address_line || "",
             city: addr.city || "",
             upazila: addr.upazila || "",
             state: addr.state || "",
-            userId: addr.userId || "",
+            userId: addr.userId || context?.userData?._id || "",
             addressType: addr.addressType || "",
             deliverylocation: addr.deliverylocation || "",
             landmark: addr.landmark || "",
           });
-          setPhone(addr.mobile || "");
         }
       );
     }
   }, [context?.addressMode, context?.addressId]);
 
-  const handleSubmit = (e) => {
+  const resetForm = () => {
+    setFormFields({
+      address_line: "",
+      city: "",
+      upazila: "",
+      state: "",
+      userId: context?.userData?._id || "",
+      addressType: "",
+      deliverylocation: "",
+      landmark: "",
+    });
+
+    context?.getUserDeatils();
+
+    setTimeout(() => {
+      context?.setOpenAddressPanel(false);
+    }, 500);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const errorMsg = validateForm();
+
     if (errorMsg) {
       context.openAlertBox("error", errorMsg);
       return;
@@ -101,187 +124,313 @@ const AddAddress = () => {
 
     setIsLoading(true);
 
-    if (context?.addressMode === "add") {
-      postData(`/address/add`, formFields, { withCredentials: true }).then(
-        (res) => {
-          if (!res?.error) {
-            context.openAlertBox("success", "Address Added Successfully");
-            resetForm();
-          } else {
-            context.openAlertBox("error", res?.message);
-          }
-          setIsLoading(false);
-        }
-      );
-    }
+    try {
+      let res;
 
-    if (context?.addressMode === "edit") {
-      editData(`/address/${context?.addressId}`, formFields, {
-        withCredentials: true,
-      }).then((res) => {
-        if (!res?.error) {
-          context.openAlertBox("success", "Address Updated Successfully");
-          resetForm();
+      if (isEdit) {
+        res = await editData(
+          `/address/${context?.addressId}`,
+          formFields,
+          { withCredentials: true }
+        );
+      } else {
+        res = await postData(
+          "/address/add",
+          formFields,
+          { withCredentials: true }
+        );
+      }
+
+      if (!res?.error) {
+        context.openAlertBox(
+          "success",
+          isEdit
+            ? "Address Updated Successfully"
+            : "Address Added Successfully"
+        );
+
+        if (isEdit) {
           context?.setAddressMode("add");
-        } else {
-          context.openAlertBox("error", res?.message);
         }
-        setIsLoading(false);
-      });
+
+        resetForm();
+      } else {
+        context.openAlertBox("error", res?.message || "Something went wrong");
+      }
+    } catch (error) {
+      context.openAlertBox("error", "Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const resetForm = () => {
-    setFormFields({
-      address_line: "",
-      city: "",
-      upazila:"",
-      state: "",
-      pincode: "",
-      country: "",
-      mobile: "",
-      userId: context?.userData?._id || "",
-      addressType: "",
-      deliverylocation: "",
-      landmark: "",
-    });
-    setPhone("");
-    context?.getUserDeatils();
-    setTimeout(() => context?.setOpenAddressPanel(false), 500);
+  const inputStyle = {
+    "& .MuiOutlinedInput-root": {
+      borderRadius: "10px",
+      backgroundColor: "#fafafa",
+      fontSize: "13px",
+      "& fieldset": {
+        borderColor: "#e5e7eb",
+      },
+      "&:hover fieldset": {
+        borderColor: "#FC8934",
+      },
+      "&.Mui-focused fieldset": {
+        borderColor: "#FC8934",
+      },
+    },
+    "& .MuiInputLabel-root": {
+      fontSize: "12px",
+    },
   };
 
   return (
-    
-<form
-  className="flex flex-col h-screen 
-  lg:h-[80vh] p-4 bg-white rounded-xl shadow-md"
-  onSubmit={handleSubmit}
->
-  <br/>
-  {/* Scrollable Input Section */}
-  <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2 pt-2">
-  <TextField
-  className="w-full"
-  label="আপনার বাড়ি/বাসা/অফিসের নাম"
-  size="small"
-  name="address_line"
-  value={formFields.address_line}
-  disabled={isLoading}
-  onChange={handleChange}
-  InputLabelProps={{
-    style: { fontSize: '12px' }  // Label size small
-  }}
-/>
-
-    <TextField
-      className="w-full"
-      label="রাস্তা"
-      size="small"
-      name="state"
-      value={formFields.state}
-      disabled={isLoading}
-      onChange={handleChange}
-        InputLabelProps={{
-    style: { fontSize: '12px' }  // Label size small
-  }}
-    />
-<Autocomplete
-  options={Object.keys(bdLocations)}
-  value={formFields.city}
-  onChange={(event, newValue) => {
-    setFormFields((prev) => ({
-      ...prev,
-      city: newValue || "",
-      upazila: ""
-    }));
-  }}
-  renderInput={(params) => (
-    <TextField
-      {...params}
-      label="জেলা নির্বাচন করুন"
-      size="small"
-             InputLabelProps={{
-    style: { fontSize: '12px' }  // Label size small
-  }}
-    />
-  )}
-/>
-<Autocomplete
-  options={formFields.city ? bdLocations[formFields.city] : []}
-  value={formFields.upazila}
-  onChange={(event, newValue) => {
-    setFormFields((prev) => ({
-      ...prev,
-      upazila: newValue || ""
-    }));
-  }}
-  renderInput={(params) => (
-    <TextField
-      {...params}
-      label="উপজেলা নির্বাচন করুন"
-      size="small"
-             InputLabelProps={{
-    style: { fontSize: '12px' }  // Label size small
-  }}
-    />
-  )}
-/>
-
-    <TextField
-      className="w-full"
-      label="কাছের খুব পরিচিত একটা জায়গার নাম"
-      size="small"
-      name="landmark"
-      value={formFields.landmark}
-      disabled={isLoading}
-      onChange={handleChange}
-        InputLabelProps={{
-    style: { fontSize: '12px' }  // Label size small
-  }}
-    />
-
-    {/* Address Type & Delivery Location */}
-    <div className="flex flex-col gap-3 mt-4">
-      <h2 className="text-sm font-medium text-gray-700">ঠিকানা ধরন</h2>
-      <FormControl>
-        <RadioGroup row value={formFields.addressType}
-         onChange={handleChangeAddressType}>
-          <FormControlLabel value="Home" control={<Radio />} label="বাড়ি" />
-          <FormControlLabel value="Work" control={<Radio />} label="অফিস" />
-        </RadioGroup>
-      </FormControl>
-
-      <h2 className="text-sm font-medium text-gray-700 mt-2">Delivery Location</h2>
-      <FormControl>
-        <RadioGroup
-          row
-          value={formFields.deliverylocation}
-          onChange={handleChangeDeliveryLocation}
-        >
-          <FormControlLabel value="70" control={<Radio />} label="ফেনি সদর" />
-          <FormControlLabel value="100" control={<Radio />} label="ফেনি সদরের বাহিরে" />
-          <FormControlLabel value="130" control={<Radio />} label="বাংলাদেশের অন্য়ান্য় শহর" />
-        </RadioGroup>
-      </FormControl>
-    </div>
-  </div>
-
-  {/* Sticky Save Button */}
-  <div className="mt-4 sticky bottom-0 left-0 
-  right-0 bg-white p-3 border-t border-gray-200 z-20">
-    <Button
-      type="submit"
-      disabled={isLoading}
-      className="btn-org btn-lg w-full flex 
-      items-center justify-center gap-3"
+    <form
+      onSubmit={handleSubmit}
+      className="relative mx-auto flex h-screen w-full max-w-[430px] flex-col overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-xl lg:h-[80vh]"
     >
-      {isLoading ? <CircularProgress size={20} color="inherit" /> : "Save Address"}
-    </Button>
-  </div>
-</form>
+      {/* Header */}
+      <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#FC8934] to-[#ED7420] px-5 py-4 text-white">
+        <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10" />
+        <div className="absolute -bottom-12 left-10 h-24 w-24 rounded-full bg-white/10" />
 
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">
+            <FaMapMarkerAlt className="text-xl" />
+          </div>
 
+          <div>
+            <h2 className="text-base font-bold">
+              {isEdit ? "ঠিকানা পরিবর্তন করুন" : "নতুন ঠিকানা যোগ করুন"}
+            </h2>
+            <p className="mt-0.5 text-[11px] text-white/85">
+              আপনার সঠিক Delivery Address দিন
+            </p>
+          </div>
+        </div>
+      </div>
 
+      {/* Form Body */}
+      <div className="flex-1 space-y-3 overflow-y-auto bg-white px-5 py-5">
+
+        {/* Address */}
+        <div className="flex items-center gap-2">
+          <FaHome className="text-sm text-[#FC8934]" />
+          <span className="text-xs font-bold text-gray-700">
+            ঠিকানার বিস্তারিত
+          </span>
+        </div>
+
+        <TextField
+          fullWidth
+          size="small"
+          label="আপনার বাড়ি/বাসা/অফিসের নাম"
+          name="address_line"
+          value={formFields.address_line}
+          disabled={isLoading}
+          onChange={handleChange}
+          sx={inputStyle}
+        />
+
+        <TextField
+          fullWidth
+          size="small"
+          label="রাস্তা"
+          name="state"
+          value={formFields.state}
+          disabled={isLoading}
+          onChange={handleChange}
+          sx={inputStyle}
+        />
+
+        {/* District */}
+        <Autocomplete
+          fullWidth
+          options={Object.keys(bdLocations)}
+          value={formFields.city}
+          disabled={isLoading}
+          onChange={(event, newValue) => {
+            setFormFields((prev) => ({
+              ...prev,
+              city: newValue || "",
+              upazila: "",
+            }));
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="জেলা নির্বাচন করুন"
+              size="small"
+              sx={inputStyle}
+            />
+          )}
+        />
+
+        {/* Upazila */}
+        <Autocomplete
+          fullWidth
+          options={formFields.city ? bdLocations[formFields.city] : []}
+          value={formFields.upazila}
+          disabled={!formFields.city || isLoading}
+          onChange={(event, newValue) => {
+            setFormFields((prev) => ({
+              ...prev,
+              upazila: newValue || "",
+            }));
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="উপজেলা নির্বাচন করুন"
+              size="small"
+              sx={inputStyle}
+            />
+          )}
+        />
+
+        <TextField
+          fullWidth
+          size="small"
+          label="কাছের পরিচিত জায়গার নাম"
+          name="landmark"
+          value={formFields.landmark}
+          disabled={isLoading}
+          onChange={handleChange}
+          sx={inputStyle}
+        />
+
+        {/* Address Type */}
+        <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <FaHome className="text-sm text-[#FC8934]" />
+            <span className="text-xs font-bold text-gray-700">
+              ঠিকানার ধরন
+            </span>
+          </div>
+
+          <FormControl disabled={isLoading}>
+            <RadioGroup
+              row
+              value={formFields.addressType}
+              onChange={(e) =>
+                setFormFields((prev) => ({
+                  ...prev,
+                  addressType: e.target.value,
+                }))
+              }
+            >
+              <FormControlLabel
+                value="Home"
+                control={
+                  <Radio
+                    size="small"
+                    sx={{ color: "#FC8934", "&.Mui-checked": { color: "#FC8934" } }}
+                  />
+                }
+                label={<span className="text-xs">বাড়ি</span>}
+              />
+
+              <FormControlLabel
+                value="Work"
+                control={
+                  <Radio
+                    size="small"
+                    sx={{ color: "#FC8934", "&.Mui-checked": { color: "#FC8934" } }}
+                  />
+                }
+                label={<span className="text-xs">অফিস</span>}
+              />
+            </RadioGroup>
+          </FormControl>
+        </div>
+
+        {/* Delivery Location */}
+        <div className="rounded-xl border border-orange-100 bg-orange-50/50 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <FaLocationArrow className="text-sm text-[#FC8934]" />
+            <span className="text-xs font-bold text-gray-700">
+              Delivery Location
+            </span>
+          </div>
+
+          <FormControl disabled={isLoading}>
+            <RadioGroup
+              value={formFields.deliverylocation}
+              onChange={(e) =>
+                setFormFields((prev) => ({
+                  ...prev,
+                  deliverylocation: e.target.value,
+                }))
+              }
+            >
+              <FormControlLabel
+                value="70"
+                control={
+                  <Radio
+                    size="small"
+                    sx={{ color: "#FC8934", "&.Mui-checked": { color: "#FC8934" } }}
+                  />
+                }
+                label={<span className="text-xs">ফেনী সদর — ৳৭০</span>}
+              />
+
+              <FormControlLabel
+                value="100"
+                control={
+                  <Radio
+                    size="small"
+                    sx={{ color: "#FC8934", "&.Mui-checked": { color: "#FC8934" } }}
+                  />
+                }
+                label={<span className="text-xs">ফেনী সদরের বাহিরে — ৳১০০</span>}
+              />
+
+              <FormControlLabel
+                value="130"
+                control={
+                  <Radio
+                    size="small"
+                    sx={{ color: "#FC8934", "&.Mui-checked": { color: "#FC8934" } }}
+                  />
+                }
+                label={<span className="text-xs">বাংলাদেশের অন্যান্য শহর — ৳১৩০</span>}
+              />
+            </RadioGroup>
+          </FormControl>
+        </div>
+      </div>
+
+      {/* Footer Button */}
+      <div className="shrink-0 border-t border-gray-100 bg-white p-4">
+        <Button
+          type="submit"
+          fullWidth
+          disabled={isLoading}
+          variant="contained"
+          sx={{
+            minHeight: "42px",
+            borderRadius: "10px",
+            background: "linear-gradient(90deg, #FC8934, #ED7420)",
+            fontSize: "13px",
+            fontWeight: 700,
+            textTransform: "none",
+            boxShadow: "0 4px 12px rgba(252,137,52,0.2)",
+            "&:hover": {
+              background: "linear-gradient(90deg, #ED7420, #FC8934)",
+            },
+          }}
+        >
+          {isLoading ? (
+            <CircularProgress size={20} sx={{ color: "white" }} />
+          ) : (
+            <span className="flex items-center justify-center gap-2">
+              <FaSave />
+              {isEdit ? "Update Address" : "Save Address"}
+            </span>
+          )}
+        </Button>
+      </div>
+    </form>
   );
 };
 

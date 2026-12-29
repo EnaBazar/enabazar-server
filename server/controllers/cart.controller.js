@@ -125,7 +125,6 @@ if (!product) {
   }
 }
 
-
 // Get Cart Items
 export async function getCartItemController(request, response) {
   try {
@@ -175,7 +174,6 @@ export async function getCartItemController(request, response) {
     });
   }
 }
-
 
 // Update Cart Item
 export async function UpadteCartItemController(request, response) {

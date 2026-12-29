@@ -2,5 +2,10 @@
 import { createSale, getSales } from "../controllers/saleController.js";
 
 const router = express.Router();
+
 router.route("/").post(createSale).get(getSales);
+
+// Sales list API
+router.get("/saleslist", getSales);
+
 export default router;

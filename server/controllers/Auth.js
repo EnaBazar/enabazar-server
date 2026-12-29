@@ -2,6 +2,7 @@ import { SendVerficationCode, WelcomeEmail } from "../middleware/Email.js"
 import usermodel from "../models/User.js"
 import jwt from 'jsonwebtoken';
 import bcryptjs from 'bcryptjs'
+import { randomBytes } from "crypto";
 import generatedAccessToken from "../utils/generatedAccessToken.js";
 import generatedRefreshToken from "../utils/generatedRefreshToken.js";
 import { v2 as cloudinary } from 'cloudinary';
@@ -192,6 +193,15 @@ export async function verifyMobileOtp(req, res) {
         message: "Invalid OTP",
       });
     }
+
+if (user.isBlocked || user.status !== "Active") {
+  return res.status(403).json({
+    error: true,
+    success: false,
+    message: "আপনার অ্যাকাউন্টটি বর্তমানে চালু নেই",
+  });
+}
+
 
     // ✅ Verify success
     user.verify_mobile = true;
@@ -507,79 +517,140 @@ export async function authWithGoogle(request,response){
     }
 }
 
-//login user
 export async function loginUserController(request, response) {
-   try {
-      const { mobile, name } = request.body;
+  try {
+    const { mobile, name } = request.body;
 
-      // 1️⃣ Find user
-      const user = await usermodel.findOne({ mobile, name });
+    if (!mobile || !name) {
+      return response.status(400).json({
+        error: true,
+        success: false,
+        message: "নাম ও মোবাইল নাম্বার দিন",
+      });
+    }
 
-      if (!user) {
-         return response.status(400).json({
-            message: "আপনার রেজিট্রেশন করা নাই",
-            error: true,
-            success: false
-         });
+    // Bangladesh mobile validation
+    if (!/^01[3-9]\d{8}$/.test(mobile)) {
+      return response.status(400).json({
+        error: true,
+        success: false,
+        message: "সঠিক মোবাইল নাম্বার দিন",
+      });
+    }
+
+    // Mobile দিয়ে User খুঁজবে
+    let user = await usermodel.findOne({ mobile });
+
+    // আগে Account থাকলে
+    if (user) {
+
+      if (user.isBlocked) {
+        return response.status(403).json({
+          error: true,
+          success: false,
+          message: "আপনার Account Block করা হয়েছে",
+        });
       }
 
-      // 2️⃣ Check account status
       if (user.status !== "Active") {
-         return response.status(400).json({
-            message: "Connect to admin",
-            error: true,
-            success: false
-         });
+        return response.status(403).json({
+          error: true,
+          success: false,
+          message: "আপনাকে প্রবেশের জন্য Admin-এর অনুমতি নিতে হবে",
+        });
       }
 
-      // 3️⃣ ✅ Mobile verification check
+      // আগে OTP Verify না হয়ে থাকলে আবার OTP পাঠাবে
       if (!user.verify_mobile) {
-         return response.status(403).json({
-            message: "আপনার মোবাইল নাম্বারটা রেজিট্রেশন করা নাই",
-            error: true,
-            success: false,
-            verifyRequired: true   // 👉 frontend বুঝতে পারবে
-         });
+        const otp = Math.floor(
+          100000 + Math.random() * 900000
+        ).toString();
+
+        user.name = name.trim();
+        user.otp = otp;
+        user.otpExpires = Date.now() + 5 * 60 * 1000;
+
+        await user.save();
+        await sendSMS(mobile, otp);
+
+        return response.json({
+          error: false,
+          success: true,
+          requiresOtp: true,
+          message: "আপনার মোবাইলে OTP পাঠানো হয়েছে",
+        });
       }
 
-      // 4️⃣ Generate tokens
+      // আগে Verify হয়ে থাকলে সরাসরি Login
       const accesstoken = await generatedAccessToken(user._id);
       const refreshtoken = await generatedRefreshToken(user._id);
 
-      // 5️⃣ Update last login
-      await usermodel.findByIdAndUpdate(user._id, {
-         last_login_date: new Date()
-      });
+      user.last_login_date = new Date();
+      await user.save();
 
-      // 6️⃣ Cookie settings
       const cookiesOption = {
-         httpOnly: true,
-         secure: true,
-         sameSite: "none"
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
       };
 
       response.cookie("accessToken", accesstoken, cookiesOption);
       response.cookie("refreshToken", refreshtoken, cookiesOption);
 
-      // 7️⃣ Success response
       return response.json({
-         message: "Login Successfully",
-         error: false,
-         success: true,
-         data: {
-            accesstoken,
-            refreshtoken
-         }
+        error: false,
+        success: true,
+        message: "Login Successfully",
+        data: {
+          accesstoken,
+          refreshtoken,
+        },
       });
+    }
 
-   } catch (error) {
-      return response.status(500).json({
-         message: error.message || error,
-         error: true,
-         success: false
-      });
-   }
+    // Account না থাকলে নতুন Account তৈরি করবে
+    const otp = Math.floor(
+      100000 + Math.random() * 900000
+    ).toString();
+
+    // Schema-তে password required, তাই random password hash করে রাখছি
+    const randomPassword = randomBytes(32).toString("hex");
+    const salt = await bcryptjs.genSalt(10);
+    const hashPassword = await bcryptjs.hash(randomPassword, salt);
+
+    user = new usermodel({
+      name: name.trim(),
+      mobile,
+      password: hashPassword,
+      otp,
+      otpExpires: Date.now() + 5 * 60 * 1000,
+      verify_mobile: false,
+      status: "Active",
+    });
+
+    await user.save();
+
+    await sendSMS(mobile, otp);
+
+    return response.json({
+      error: false,
+      success: true,
+      requiresOtp: true,
+      message: "নতুন Account তৈরি হয়েছে। আপনার মোবাইলে OTP পাঠানো হয়েছে",
+    });
+
+  } catch (error) {
+    console.error("Login Error:", error);
+
+    return response.status(500).json({
+      error: true,
+      success: false,
+      message: error.message || "Server error",
+    });
+  }
 }
+
+
 
 //loginPanel user
 export async function loginPanelUserController(request, response) {

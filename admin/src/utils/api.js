@@ -31,26 +31,34 @@ export const postData = async (url, formData) => {
 }
 
 
-// Post data with server
-export const fetchDataFromApi = async (url, options = {}) => {
+export const fetchDataFromApi = async (url) => {
   try {
-    const token = localStorage.getItem("accesstoken");
-    const { method = "GET", body } = options;
+    const fullUrl = apiUrl + url;
 
-    const response = await fetch(import.meta.env.VITE_API_URL + url, {
-      method,
+    console.log("API BASE URL:", apiUrl);
+    console.log("FULL API URL:", fullUrl);
+
+    const response = await axios.get(fullUrl, {
       headers: {
-        "Authorization": `Bearer ${token}`,
+        Authorization: `Bearer ${localStorage.getItem("accesstoken")}`,
         "Content-Type": "application/json",
       },
-      body: body ? JSON.stringify(body) : undefined,
     });
 
-    const data = await response.json();
-    return data;
+    return response.data;
+
   } catch (error) {
-    console.error(error);
-    return { error: true, message: error.message };
+    console.log("API REQUEST ERROR:", error);
+    console.log("API ERROR STATUS:", error.response?.status);
+    console.log("API ERROR URL:", error.config?.url);
+    console.log("API ERROR RESPONSE:", error.response?.data);
+
+    return {
+      error: true,
+      message: error.message,
+      status: error.response?.status,
+      data: error.response?.data,
+    };
   }
 };
 

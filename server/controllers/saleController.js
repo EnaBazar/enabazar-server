@@ -17,7 +17,7 @@ export const createSale = async (req, res) => {
     const totalAmount = Number(kg) * Number(rate);
     const dueAmount = totalAmount - Number(receivedAmount);
     const sale = await Sale.create({ mokam, lotNo, kg, rate, totalAmount, receivedAmount, dueAmount, date, note });
-
+console.log("NEW SALE CREATED:", sale);
     lot.soldKg += Number(kg);
     lot.salesAmount += totalAmount;
     await lot.save();

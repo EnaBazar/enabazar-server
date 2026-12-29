@@ -225,7 +225,7 @@ const Sidebar = (props) => {
           </div>
 
           <div>
-            <h3 className="text-base font-bold text-gray-900">
+            <h3 className="text-base font-bold text-gray-900 !mb-3">
               Filters
             </h3>
             <p className="text-xs text-gray-400">
@@ -254,7 +254,7 @@ const Sidebar = (props) => {
           }
           className="flex w-full items-center justify-between"
         >
-          <span className="text-sm font-bold text-gray-800">
+          <span className="text-sm font-bold text-gray-800 !mb-3">
             Categories
             {filters.catId.length > 0 && (
               <span className="ml-2 rounded-full bg-orange-50 px-2 py-0.5 text-xs text-[#FC8934]">
@@ -316,7 +316,7 @@ const Sidebar = (props) => {
           onClick={() => setIsOpenPriceFilter(!isOpenPriceFilter)}
           className="flex w-full items-center justify-between"
         >
-          <span className="text-sm font-bold text-gray-800">
+          <span className="text-sm font-bold text-gray-800 !mb-3">
             Price Range
           </span>
 
@@ -336,7 +336,7 @@ const Sidebar = (props) => {
               min={100}
               max={60000}
               step={100}
-              className="sidebarPriceSlider"
+              className="sidebarPriceSlider !mb-3"
             />
 
             <div className="mt-5 flex items-center justify-between gap-2">

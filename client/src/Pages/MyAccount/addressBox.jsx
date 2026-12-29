@@ -1,97 +1,185 @@
-import React, { useContext, useState } from 'react'
-import Select from '@mui/material/Select';
-import {FaRegTrashAlt} from 'react-icons/fa';
-import IconButton from '@mui/material/IconButton';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import {HiOutlineDotsVertical} from "react-icons/hi";
-import { MyContext } from '../../App';
 
+import React, { useContext, useState } from "react";
+import { FaHome, FaBriefcase, FaMapMarkerAlt } from "react-icons/fa";
+import { HiOutlineDotsVertical } from "react-icons/hi";
+import { FaRegEdit, FaRegTrashAlt } from "react-icons/fa";
+
+import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ListItemIcon from "@mui/material/ListItemIcon";
+
+import { MyContext } from "../../App";
 
 const ITEM_HEIGHT = 48;
-const AddressBox =(props) => {
-const [anchorEl, setAnchorEl] = useState(null);
-      const context = useContext(MyContext)
+
+const AddressBox = (props) => {
+  const [anchorEl, setAnchorEl] = useState(null);
+  const context = useContext(MyContext);
+
   const open = Boolean(anchorEl);
+  const address = props?.address;
+
   const handleClick = (event) => {
     setAnchorEl(event.currentTarget);
   };
+
   const handleClose = () => {
     setAnchorEl(null);
   };
 
-
-const removeAddress=(id)=>{
+  const removeAddress = (id) => {
     setAnchorEl(null);
-    props.removeAddress(id)
-}
+    props.removeAddress(id);
+  };
 
-const editeAddress=(id)=>{
+  const editAddress = (id) => {
+    setAnchorEl(null);
+    context?.setAddressMode("edit");
+    context?.setAddressId(id);
+    context?.setOpenAddressPanel(true);
+  };
 
-setAnchorEl(null);
- context.setAddressMode("edit");
- context?.setOpenAddressPanel(true)
- context?.setAddressId(id);
+  const isHome = address?.addressType === "Home";
 
-}
-    return(
-<div className="group relative shadow-md border border-[rgba(0,0,0,0.1)] w-full bg-[#1b1a1a2d] p-4 sm:p-5 rounded-md cursor-pointer">
+  return (
+    <div className="group relative w-full overflow-hidden rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition duration-200 hover:border-orange-200 hover:shadow-md sm:p-5">
 
-  {/* Address Type */}
-  <span className="inline-block !pl-2 pr-2 bg-sky-600 text-[13px] sm:text-[15px] text-white font-[500] rounded-sm">
-    {props?.address?.addressType}
-  </span>
+      {/* Left Accent */}
+      <div className="absolute bottom-0 left-0 top-0 w-1 bg-gradient-to-b from-[#FC8934] to-[#ED7420]" />
 
-  {/* Name & Mobile */}
-  <h4 className="pt-2 text-[13px] sm:text-[15px] flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-    <span>{context?.userData?.name}</span>
-    <span>{context?.userData?.mobile}</span>
-  </h4>
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
 
-  {/* Full Address */}
-  <span className="pt-1 text-[12px] sm:text-[14px] block w-full sm:w-[90%] break-words">
-    {props?.address?.address_line},{props?.address?.upazila}, {props?.address?.city}
-  </span>
+        <div className="flex min-w-0 items-center gap-3">
 
-  {/* Action Menu */}
-  <div className="absolute top-2 sm:top-[20px] right-2 sm:right-[20px]">
-    <IconButton
-      aria-label="more"
-      id="long-button"
-      aria-controls={open ? 'long-menu' : undefined}
-      aria-expanded={open ? 'true' : undefined}
-      aria-haspopup="true"
-      onClick={handleClick}
-      size="small"
-    >
-      <HiOutlineDotsVertical className="text-[18px] sm:text-[22px]" />
-    </IconButton>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#FC8934]">
+            {isHome ? (
+              <FaHome className="text-lg" />
+            ) : (
+              <FaBriefcase className="text-lg" />
+            )}
+          </div>
 
-    <Menu
-      id="long-menu"
-      anchorEl={anchorEl}
-      open={open}
-      onClose={handleClose}
-      slotProps={{
-        paper: {
-          style: {
-            maxHeight: ITEM_HEIGHT * 4.5,
-            width: '20ch',
-          },
-        },
-        list: {
-          'aria-labelledby': 'long-button',
-        },
-      }}
-    >
-      <MenuItem onClick={() => editeAddress(props?.address?._id)}>Edit</MenuItem>
-      <MenuItem onClick={() => removeAddress(props?.address?._id)}>Delete</MenuItem>
-    </Menu>
-  </div>
+          <div className="min-w-0">
+            <span className="block text-sm font-bold text-gray-800">
+              {isHome ? "বাড়ির ঠিকানা" : "অফিসের ঠিকানা"}
+            </span>
 
-</div>
+            <span className="mt-1 inline-flex rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-[#ED7420]">
+              {address?.addressType || "Address"}
+            </span>
+          </div>
+        </div>
 
-    )
-}
+        {/* Action Menu */}
+        <div className="shrink-0">
+          <IconButton
+            aria-label="Address options"
+            aria-controls={open ? "address-menu" : undefined}
+            aria-expanded={open ? "true" : undefined}
+            aria-haspopup="true"
+            onClick={handleClick}
+            size="small"
+            sx={{
+              color: "#6b7280",
+              backgroundColor: "#f9fafb",
+              "&:hover": {
+                backgroundColor: "#fff1e6",
+                color: "#FC8934",
+              },
+            }}
+          >
+            <HiOutlineDotsVertical className="text-xl" />
+          </IconButton>
+
+          <Menu
+            id="address-menu"
+            anchorEl={anchorEl}
+            open={open}
+            onClose={handleClose}
+            slotProps={{
+              paper: {
+                sx: {
+                  width: "155px",
+                  borderRadius: "10px",
+                  boxShadow: "0 5px 20px rgba(0,0,0,0.10)",
+                },
+              },
+            }}
+          >
+            <MenuItem
+              onClick={() => editAddress(address?._id)}
+              sx={{ fontSize: "13px", py: 1.2 }}
+            >
+              <ListItemIcon>
+                <FaRegEdit className="text-[#FC8934]" />
+              </ListItemIcon>
+              Edit Address
+            </MenuItem>
+
+            <MenuItem
+              onClick={() => removeAddress(address?._id)}
+              sx={{ fontSize: "13px", py: 1.2, color: "#dc2626" }}
+            >
+              <ListItemIcon>
+                <FaRegTrashAlt className="text-red-500" />
+              </ListItemIcon>
+              Delete
+            </MenuItem>
+          </Menu>
+        </div>
+      </div>
+
+      {/* Customer Information */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-100 pb-3">
+
+        <span className="text-xs font-semibold text-gray-800">
+          {context?.userData?.name}
+        </span>
+
+        <span className="text-xs text-gray-500">
+          {context?.userData?.mobile}
+        </span>
+
+      </div>
+
+      {/* Address Details */}
+      <div className="mt-3 flex items-start gap-2">
+
+        <FaMapMarkerAlt className="mt-1 shrink-0 text-sm text-[#FC8934]" />
+
+        <div className="min-w-0">
+          <p className="break-words text-xs leading-6 text-gray-600 sm:text-[13px]">
+            {address?.address_line}
+            {address?.state ? `, ${address.state}` : ""}
+            {address?.upazila ? `, ${address.upazila}` : ""}
+            {address?.city ? `, ${address.city}` : ""}
+          </p>
+
+          {address?.landmark && (
+            <p className="mt-1 text-[11px] text-gray-400">
+              কাছের পরিচিত জায়গা: {address.landmark}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Delivery Location */}
+      {address?.deliverylocation && (
+        <div className="mt-3 flex items-center justify-between rounded-lg bg-orange-50/70 px-3 py-2">
+          <span className="text-[11px] font-medium text-gray-600">
+            Delivery Charge
+          </span>
+
+          <span className="text-xs font-bold text-[#ED7420]">
+            ৳{address.deliverylocation}
+          </span>
+        </div>
+      )}
+
+    </div>
+  );
+};
 
 export default AddressBox;
