@@ -214,7 +214,7 @@ const AddAddress = () => {
       <div className="flex-1 space-y-3 overflow-y-auto bg-white px-5 py-5">
 
         {/* Address */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 !mb-4">
           <FaHome className="text-sm text-[#FC8934]" />
           <span className="text-xs font-bold text-gray-700">
             ঠিকানার বিস্তারিত
@@ -222,6 +222,7 @@ const AddAddress = () => {
         </div>
 
         <TextField
+        className="!mb-4"
           fullWidth
           size="small"
           label="আপনার বাড়ি/বাসা/অফিসের নাম"
@@ -234,6 +235,7 @@ const AddAddress = () => {
 
         <TextField
           fullWidth
+          className="!mb-4"
           size="small"
           label="রাস্তা"
           name="state"
@@ -246,6 +248,7 @@ const AddAddress = () => {
         {/* District */}
         <Autocomplete
           fullWidth
+          className="!mb-4"
           options={Object.keys(bdLocations)}
           value={formFields.city}
           disabled={isLoading}
@@ -269,6 +272,7 @@ const AddAddress = () => {
         {/* Upazila */}
         <Autocomplete
           fullWidth
+          className="!mb-4"
           options={formFields.city ? bdLocations[formFields.city] : []}
           value={formFields.upazila}
           disabled={!formFields.city || isLoading}
@@ -290,6 +294,7 @@ const AddAddress = () => {
 
         <TextField
           fullWidth
+          className="!mb-4"
           size="small"
           label="কাছের পরিচিত জায়গার নাম"
           name="landmark"
@@ -300,8 +305,8 @@ const AddAddress = () => {
         />
 
         {/* Address Type */}
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
-          <div className="mb-2 flex items-center gap-2">
+        <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 !mb-2">
+          <div className="!mb-4 flex items-center gap-2">
             <FaHome className="text-sm text-[#FC8934]" />
             <span className="text-xs font-bold text-gray-700">
               ঠিকানার ধরন

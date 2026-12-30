@@ -204,7 +204,7 @@ const Header = () => {
     onClick={() => context?.setOpenLoginPanel(true)}
     className="py-1 text-[11px] font-semibold text-gray-700 hover:text-[#FC8934] sm:px-3 sm:text-[14px]"
   >
-    Login | Register
+    Login
   </button>
 
 

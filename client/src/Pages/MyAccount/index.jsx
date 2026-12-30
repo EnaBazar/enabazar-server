@@ -209,7 +209,7 @@ const MyAccount = () => {
 
                 {/* Full Name */}
                 <div>
-                  <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
+                  <label className="!mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
                     <FaUser className="text-[#FC8934]" />
                     Full Name
                   </label>
@@ -230,12 +230,13 @@ const MyAccount = () => {
 
                 {/* Mobile Number */}
                 <div>
-                  <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
+                  <label className="!mb-2 flex items-center gap-2 text-xs font-semibold text-gray-700">
                     <FaPhoneAlt className="text-[#FC8934]" />
                     Mobile Number
                   </label>
 
                   <TextField
+                  className="!mb-2"
                     fullWidth
                     placeholder="01XXXXXXXXX"
                     size="small"
