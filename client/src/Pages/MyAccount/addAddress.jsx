@@ -204,7 +204,7 @@ const AddAddress = () => {
               {isEdit ? "ঠিকানা পরিবর্তন করুন" : "নতুন ঠিকানা যোগ করুন"}
             </h2>
             <p className="mt-0.5 text-[11px] text-white/85">
-              আপনার সঠিক Delivery Address দিন
+              আপনার সঠিক * Delivery Address * দিন
             </p>
           </div>
         </div>

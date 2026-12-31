@@ -7,6 +7,12 @@ import fs from "fs";
 import productRamsmodel from "../models/productRAMS.js";
 import productSizesmodel from "../models/productSize.js";
 import productWeightmodel from "../models/productWieght.js";
+import {
+  getAllProductImageUrls,
+  deleteUnusedProductImages,
+} from "../utils/productImageManager.js";
+
+
 
 // ======================================================
 // CLOUDINARY CONFIGURATION
@@ -547,9 +553,14 @@ export async function createProduct(request, response) {
 
     const firstVariant = variants[0];
 
-    const product = new productmodel({
-      name: body.name,
-      description: body.description,
+const product = new productmodel({
+  name: body.name,
+  description: body.description,
+
+  // SEO Fields
+  seoTitle: String(body.seoTitle ?? "").trim(),
+  metaDescription: String(body.metaDescription ?? "").trim(),
+  seoKeywords: String(body.seoKeywords ?? "").trim(),
 
       images: parseArray(body.images),
       bannerimages: parseArray(body.bannerimages),
@@ -1103,50 +1114,7 @@ export async function getAllProductsFeatures(request, response) {
 // DELETE MULTIPLE PRODUCTS
 // ======================================================
 
-export async function deletemultipleProducts(request, response) {
-  try {
-    const { ids } = request.body;
 
-    if (!validateIds(ids)) {
-      return response.status(400).json({
-        error: true,
-        success: false,
-        message: "Please provide valid product IDs",
-      });
-    }
-
-    const products = await productmodel.find({
-      _id: { $in: ids },
-    });
-
-    if (!products.length) {
-      return response.status(404).json({
-        error: true,
-        success: false,
-        message: "No products found",
-      });
-    }
-
-    const images = products.flatMap(getProductImages);
-
-    // Database deletion
-    const deleteResult = await productmodel.deleteMany({
-      _id: { $in: products.map((product) => product._id) },
-    });
-
-    // Cloudinary cleanup
-    await deleteCloudinaryImages(images);
-
-    return response.status(200).json({
-      error: false,
-      success: true,
-      message: "Products deleted successfully",
-      deletedCount: deleteResult.deletedCount,
-    });
-  } catch (error) {
-    return sendError(response, error);
-  }
-}
 
 // ======================================================
 // GET SINGLE PRODUCT
@@ -1292,12 +1260,27 @@ export async function UpadteProduct(request, response) {
 
     const firstVariant = variants[0];
 
-    const updateData = {
-      name: body.name ?? existingProduct.name,
+const updateData = {
+  name: body.name ?? existingProduct.name,
 
-      description:
-        body.description ?? existingProduct.description,
+  description:
+    body.description ?? existingProduct.description,
 
+  // SEO Fields
+  seoTitle:
+    body.seoTitle !== undefined
+      ? String(body.seoTitle).trim()
+      : existingProduct.seoTitle || "",
+
+  metaDescription:
+    body.metaDescription !== undefined
+      ? String(body.metaDescription).trim()
+      : existingProduct.metaDescription || "",
+
+  seoKeywords:
+    body.seoKeywords !== undefined
+      ? String(body.seoKeywords).trim()
+      : existingProduct.seoKeywords || "",
       images:
         body.images !== undefined
           ? parseArray(body.images)
@@ -1410,21 +1393,59 @@ isFreeDelivery:
       variants,
     };
 
-    const updatedProduct = await productmodel.findByIdAndUpdate(
-      productId,
-      { $set: updateData },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
 
-    return response.status(200).json({
-      success: true,
-      error: false,
-      message: "Product updated successfully",
-      product: updatedProduct,
-    });
+    const oldImageUrls = getAllProductImageUrls(existingProduct);
+   const updatedProduct = await productmodel.findByIdAndUpdate(
+  productId,
+  { $set: updateData },
+  {
+    new: true,
+    runValidators: true,
+  }
+);
+
+if (!updatedProduct) {
+  return response.status(404).json({
+    message: "Product not found",
+    success: false,
+    error: true,
+  });
+}
+
+// Update-এর পর নতুন ছবির তালিকা
+const newImageUrls = getAllProductImageUrls(updatedProduct);
+
+const newImageSet = new Set(newImageUrls);
+
+// আগের তালিকায় ছিল, নতুন তালিকায় নেই
+const removedImageUrls = oldImageUrls.filter(
+  (url) => !newImageSet.has(url)
+);
+
+// অন্য Product-এ ব্যবহার না থাকলে Cloudinary থেকে Delete
+let cleanupResult = {
+  deleted: 0,
+  skipped: 0,
+  failed: 0,
+};
+
+try {
+  cleanupResult = await deleteUnusedProductImages(
+    removedImageUrls,
+    [updatedProduct._id]
+  );
+} catch (cleanupError) {
+  console.error("Product image cleanup error:", cleanupError);
+}
+
+return response.status(200).json({
+  message: "Product updated successfully",
+  success: true,
+  error: false,
+  product: updatedProduct,
+  imageCleanup: cleanupResult,
+});
+
   } catch (error) {
     return sendError(response, error, 400);
   }
@@ -1436,39 +1457,56 @@ isFreeDelivery:
 
 export async function DeleteProducts(request, response) {
   try {
-    const productId = request.params.id;
+    const { id } = request.params;
 
-    if (!isValidId(productId)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return response.status(400).json({
         message: "Invalid product ID",
-        error: true,
         success: false,
+        error: true,
       });
     }
 
-    const product = await productmodel.findById(productId);
+    const product = await productmodel.findById(id);
 
     if (!product) {
       return response.status(404).json({
         message: "Product not found",
-        error: true,
         success: false,
+        error: true,
       });
     }
 
-    const images = getProductImages(product);
+    const imageUrls = getAllProductImageUrls(product);
 
-    await productmodel.findByIdAndDelete(productId);
+    // প্রথমে MongoDB থেকে Product Delete
+    await productmodel.findByIdAndDelete(id);
 
-    await deleteCloudinaryImages(images);
+    // এরপর অন্য Product-এ ব্যবহৃত নয় এমন ছবি Delete
+    let imageCleanup = {
+      deleted: 0,
+      skipped: 0,
+      failed: 0,
+    };
+
+    try {
+      imageCleanup = await deleteUnusedProductImages(imageUrls);
+    } catch (cleanupError) {
+      console.error("Product delete image cleanup:", cleanupError);
+    }
 
     return response.status(200).json({
       message: "Product deleted successfully",
-      error: false,
       success: true,
+      error: false,
+      imageCleanup,
     });
   } catch (error) {
-    return sendError(response, error);
+    return response.status(500).json({
+      message: error.message || "Product delete failed",
+      success: false,
+      error: true,
+    });
   }
 }
 
@@ -1533,15 +1571,21 @@ export async function DeleteProductsRams(request, response) {
   }
 }
 
+// ======================================================
+// DELETE MULTIPLE RAMS
+// ======================================================
+
 export async function deletemultipleProductsRams(request, response) {
   try {
-    const { ids } = request.body;
+    const ids = Array.isArray(request.body)
+      ? request.body
+      : request.body?.ids;
 
     if (!validateIds(ids)) {
       return response.status(400).json({
         error: true,
         success: false,
-        message: "Please provide valid RAM IDs",
+        message: "ভুল RAM ID দেওয়া হয়েছে",
       });
     }
 
@@ -1549,22 +1593,82 @@ export async function deletemultipleProductsRams(request, response) {
       _id: { $in: ids },
     });
 
-    if (!result.deletedCount) {
-      return response.status(404).json({
-        error: true,
-        success: false,
-        message: "No Product RAM found to delete",
-      });
-    }
-
     return response.status(200).json({
       error: false,
       success: true,
       deletedCount: result.deletedCount,
-      message: "Product RAM deleted successfully",
+      message: "RAM গুলো সফলভাবে ডিলিট হয়েছে",
     });
   } catch (error) {
     return sendError(response, error);
+  }
+}
+
+export async function deletemultipleProducts(request, response) {
+  try {
+    const ids = request.body.ids || request.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return response.status(400).json({
+        message: "Please provide product IDs",
+        success: false,
+        error: true,
+      });
+    }
+
+    const validIds = ids.filter((id) =>
+      mongoose.Types.ObjectId.isValid(id)
+    );
+
+    if (!validIds.length) {
+      return response.status(400).json({
+        message: "No valid product IDs found",
+        success: false,
+        error: true,
+      });
+    }
+
+    const products = await productmodel.find({
+      _id: { $in: validIds },
+    });
+
+    const imageUrls = [
+      ...new Set(
+        products.flatMap((product) =>
+          getAllProductImageUrls(product)
+        )
+      ),
+    ];
+
+    const deletedProducts = await productmodel.deleteMany({
+      _id: { $in: products.map((product) => product._id) },
+    });
+
+    let imageCleanup = {
+      deleted: 0,
+      skipped: 0,
+      failed: 0,
+    };
+
+    try {
+      imageCleanup = await deleteUnusedProductImages(imageUrls);
+    } catch (cleanupError) {
+      console.error("Multiple product image cleanup:", cleanupError);
+    }
+
+    return response.status(200).json({
+      message: "Products deleted successfully",
+      success: true,
+      error: false,
+      deletedCount: deletedProducts.deletedCount,
+      imageCleanup,
+    });
+  } catch (error) {
+    return response.status(500).json({
+      message: error.message || "Multiple product delete failed",
+      success: false,
+      error: true,
+    });
   }
 }
 

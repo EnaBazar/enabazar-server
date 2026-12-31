@@ -93,7 +93,17 @@ const Home = () => {
       try {
 
         const res = await fetchDataFromApi(url);
-
+if (url === "/product/getAllProduct") {
+  console.log("HOME PRODUCT API:", res);
+  console.log("HOME BANNER PRODUCTS:",
+    (res?.products || []).map((item) => ({
+      name: item.name,
+      isDisplayOnHomeBanner: item.isDisplayOnHomeBanner,
+      bannerimages: item.bannerimages,
+      image: item.image,
+    }))
+  );
+}
         if (!active) return;
 
         setter(

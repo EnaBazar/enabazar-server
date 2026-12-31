@@ -28,11 +28,9 @@ import {
 import { MyContext } from "../../App";
 
 import {
-  deleteImages,
   fetchDataFromApi,
   editData,
 } from "../../utils/api";
-
 import {
   useNavigate,
   useParams,
@@ -52,6 +50,10 @@ const ATTRIBUTE_ORDER = ["color", "weight", "size", "ram"];
 const initialFields = {
   name: "",
   description: "",
+    // SEO Fields
+  seoTitle: "",
+  metaDescription: "",
+  seoKeywords: "",
   images: [],
   brand: "",
   purchasePrice: "",
@@ -151,6 +153,7 @@ const productId =
   const [html, setHtml] = useState("");
 
   const [previews, setPreviews] = useState([]);
+
   const [bannerpreviews, setBannerPreviews] = useState([]);
 
   const [productCat, setProductCat] = useState("");
@@ -555,6 +558,9 @@ const productId =
 
           name: product.name || "",
           description: product.description || "",
+          seoTitle: product.seoTitle || "",
+metaDescription: product.metaDescription || "",
+seoKeywords: product.seoKeywords || "",
           images: mainImages,
           bannerimages: bannerImages,
 
@@ -797,39 +803,29 @@ const productId =
     );
   };
 
-  // Remove Combination Image
-  const removeVariantImage = async (
-    rowIndex,
-    image,
-    imageIndex
-  ) => {
-    try {
-      await deleteImages(
-        `/category/deleteImage?img=${encodeURIComponent(image)}`
-      );
+// Track Images Removed From UI
 
-      setVariantRows((previous) =>
-        previous.map((item, index) =>
-          index === rowIndex
-            ? {
-                ...item,
-                images: item.images.filter(
-                  (_, i) => i !== imageIndex
-                ),
-              }
-            : item
-        )
-      );
-    } catch (error) {
-      console.error(error);
 
-      context.openAlertBox(
-        "error",
-        "Variant Image মুছতে সমস্যা হয়েছে"
-      );
-    }
-  };
+// Remove Combination Image
 
+const removeVariantImage = (
+  rowIndex,
+  image,
+  imageIndex
+) => {
+  setVariantRows((previous) =>
+    previous.map((item, index) =>
+      index === rowIndex
+        ? {
+            ...item,
+            images: (item.images || []).filter(
+              (_, i) => i !== imageIndex
+            ),
+          }
+        : item
+    )
+  );
+};
   // Rating
   const onChangeRating = (event, value) => {
     setFormFields((prev) => ({
@@ -900,59 +896,33 @@ const productId =
     });
   };
 
-  // Remove Main Image
-  const removeImg = async (image, index) => {
-    try {
-      await deleteImages(
-        `/category/deleteImage?img=${encodeURIComponent(image)}`
-      );
+// Remove Main Image
+const removeImg = (image, index) => {
+  const updated = previews.filter(
+    (_, i) => i !== index
+  );
 
-      const updated = previews.filter(
-        (_, i) => i !== index
-      );
+  setPreviews(updated);
 
-      setPreviews(updated);
+  setFormFields((previous) => ({
+    ...previous,
+    images: updated,
+  }));
+};
 
-      setFormFields((previous) => ({
-        ...previous,
-        images: updated,
-      }));
-    } catch (error) {
-      console.error(error);
+// Remove Banner Image
+const removeBannerImg = (image, index) => {
+  const updated = bannerpreviews.filter(
+    (_, i) => i !== index
+  );
 
-      context.openAlertBox(
-        "error",
-        "ছবি মুছতে সমস্যা হয়েছে"
-      );
-    }
-  };
+  setBannerPreviews(updated);
 
-  // Remove Banner Image
-  const removeBannerImg = async (image, index) => {
-    try {
-      await deleteImages(
-        `/category/deleteImage?img=${encodeURIComponent(image)}`
-      );
-
-      const updated = bannerpreviews.filter(
-        (_, i) => i !== index
-      );
-
-      setBannerPreviews(updated);
-
-      setFormFields((previous) => ({
-        ...previous,
-        bannerimages: updated,
-      }));
-    } catch (error) {
-      console.error(error);
-
-      context.openAlertBox(
-        "error",
-        "Banner ছবি মুছতে সমস্যা হয়েছে"
-      );
-    }
-  };
+  setFormFields((previous) => ({
+    ...previous,
+    bannerimages: updated,
+  }));
+};
 
   // Discount Calculation
   const calculateDiscount = (oldPrice, price) => {
@@ -989,28 +959,95 @@ const productId =
   };
 
   // Update Product
-  const handleSubmit = async (e) => {
-    e.preventDefault();
 
-    if (!productId) {
+const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!productId) {
+    context.openAlertBox("error", "Product ID পাওয়া যায়নি");
+    return;
+  }
+
+  if (isLoading || isFetching) return;
+
+  const requiredFields = [
+    ["name", "Product Name দিন"],
+    ["description", "Description দিন"],
+    ["catId", "Category নির্বাচন করুন"],
+    ["brand", "Brand Name দিন"],
+    ["rating", "Rating নির্বাচন করুন"],
+  ];
+
+  for (const [field, message] of requiredFields) {
+    if (
+      formFields[field] === "" ||
+      formFields[field] === null ||
+      formFields[field] === undefined
+    ) {
+      context.openAlertBox("error", message);
+      return;
+    }
+  }
+
+  if (!previews.length) {
+    context.openAlertBox("error", "Main Product Image Upload করুন");
+    return;
+  }
+
+  // Variant Validation
+  if (enabledVariants.length && !combinations.length) {
+    context.openAlertBox(
+      "error",
+      "প্রতিটি নির্বাচিত Variant-এর Option নির্বাচন করুন"
+    );
+    return;
+  }
+
+  if (enabledVariants.length) {
+    if (variantRows.length !== combinations.length) {
       context.openAlertBox(
         "error",
-        "Product ID পাওয়া যায়নি"
+        "Variant Combination তৈরি হয়নি। আবার Option নির্বাচন করুন।"
       );
       return;
     }
 
-    if (isLoading || isFetching) return;
+    const incomplete = variantRows.some(
+      (item) =>
+        item.purchasePrice === "" ||
+        item.price === "" ||
+        item.oldPrice === "" ||
+        item.stock === ""
+    );
 
-    const requiredFields = [
-      ["name", "Product Name দিন"],
-      ["description", "Description দিন"],
-      ["catId", "Category নির্বাচন করুন"],
-      ["brand", "Brand Name দিন"],
-      ["rating", "Rating নির্বাচন করুন"],
+    if (incomplete) {
+      context.openAlertBox(
+        "error",
+        "প্রতিটি Combination-এর Purchase Price, Selling Price, Old Price ও Stock দিন"
+      );
+      return;
+    }
+
+    const missingImage = variantRows.some(
+      (item) => !item.images || item.images.length === 0
+    );
+
+    if (missingImage) {
+      context.openAlertBox(
+        "error",
+        "প্রতিটি Variant Combination-এর কমপক্ষে একটি Image Upload করুন"
+      );
+      return;
+    }
+  } else {
+    const normalRequired = [
+      ["purchasePrice", "Purchase Price দিন"],
+      ["price", "Selling Price দিন"],
+      ["oldPrice", "Old Price দিন"],
+      ["countInStock", "Stock Quantity দিন"],
     ];
 
-    for (const [field, message] of requiredFields) {
+    for (const [field, message] of normalRequired) {
       if (
         formFields[field] === "" ||
         formFields[field] === null ||
@@ -1020,339 +1057,241 @@ const productId =
         return;
       }
     }
+  }
 
-    if (!previews.length) {
-      context.openAlertBox(
-        "error",
-        "Main Product Image Upload করুন"
-      );
-      return;
-    }
+  // Normal Product Pricing
+  const normalPrice = {
+    purchasePrice: Number(formFields.purchasePrice),
+    price: Number(formFields.price),
+    oldPrice: Number(formFields.oldPrice),
+    stock: Number(formFields.countInStock),
 
-    // Variant Validation
+    discount:
+      formFields.discount !== ""
+        ? Number(formFields.discount)
+        : calculateDiscount(
+            formFields.oldPrice,
+            formFields.price
+          ),
+  };
+
+  // Variant Payload
+  const variants = enabledVariants.length
+    ? variantRows.map((item) => {
+        const purchasePrice = Number(item.purchasePrice);
+        const price = Number(item.price);
+        const oldPrice = Number(item.oldPrice);
+        const stock = Number(item.stock);
+
+        return {
+          attributes: item.attributes.map((attribute) => ({
+            name: attribute.name,
+            value: attribute.value,
+
+            ...(attribute.name === "color"
+              ? { hex: attribute.hex || "" }
+              : {}),
+          })),
+
+          purchasePrice,
+          price,
+          oldPrice,
+
+          discount:
+            item.discount !== ""
+              ? Number(item.discount)
+              : calculateDiscount(oldPrice, price),
+
+          stock,
+          images: [...(item.images || [])],
+          isActive: item.isActive ?? true,
+
+          ...(item.sku ? { sku: item.sku } : {}),
+        };
+      })
+    : [];
+
+  // Number Validation
+  const pricingList = enabledVariants.length
+    ? variants
+    : [normalPrice];
+
+  const invalidPrice = pricingList.some((item) => {
+    const stockValue = item.stock ?? item.countInStock;
+
+    return (
+      !Number.isFinite(item.purchasePrice) ||
+      !Number.isFinite(item.price) ||
+      !Number.isFinite(item.oldPrice) ||
+      !Number.isFinite(item.discount) ||
+      !Number.isFinite(stockValue) ||
+      item.purchasePrice < 0 ||
+      item.price <= 0 ||
+      item.oldPrice < 0 ||
+      item.discount < 0 ||
+      item.discount > 100 ||
+      stockValue < 0
+    );
+  });
+
+  if (invalidPrice) {
+    context.openAlertBox(
+      "error",
+      "Price, Discount ও Stock সঠিকভাবে দিন"
+    );
+    return;
+  }
+
+  // Duplicate Combination Check
+  if (enabledVariants.length) {
+    const combinationKeys = variants.map((item) =>
+      getCombinationKey(item.attributes)
+    );
+
     if (
-      enabledVariants.length &&
-      !combinations.length
+      new Set(combinationKeys).size !== combinationKeys.length
     ) {
       context.openAlertBox(
         "error",
-        "প্রতিটি নির্বাচিত Variant-এর Option নির্বাচন করুন"
+        "Duplicate Variant Combination পাওয়া গেছে"
       );
       return;
     }
-
-    if (enabledVariants.length) {
-      if (variantRows.length !== combinations.length) {
-        context.openAlertBox(
-          "error",
-          "Variant Combination তৈরি হয়নি। আবার Option নির্বাচন করুন।"
-        );
-        return;
-      }
-
-      const incomplete = variantRows.some(
-        (item) =>
-          item.purchasePrice === "" ||
-          item.price === "" ||
-          item.oldPrice === "" ||
-          item.stock === ""
-      );
-
-      if (incomplete) {
-        context.openAlertBox(
-          "error",
-          "প্রতিটি Combination-এর Purchase Price, Selling Price, Old Price ও Stock দিন"
-        );
-        return;
-      }
-
-      const missingImage = variantRows.some(
-        (item) => !item.images || item.images.length === 0
-      );
-
-      if (missingImage) {
-        context.openAlertBox(
-          "error",
-          "প্রতিটি Variant Combination-এর কমপক্ষে একটি Image Upload করুন"
-        );
-        return;
-      }
-    } else {
-      const normalRequired = [
-        ["purchasePrice", "Purchase Price দিন"],
-        ["price", "Selling Price দিন"],
-        ["oldPrice", "Old Price দিন"],
-        ["countInStock", "Stock Quantity দিন"],
-      ];
-
-      for (const [field, message] of normalRequired) {
-        if (
-          formFields[field] === "" ||
-          formFields[field] === null ||
-          formFields[field] === undefined
-        ) {
-          context.openAlertBox("error", message);
-          return;
-        }
-      }
-    }
-
-    // Normal Product Pricing
-    const normalPrice = {
-      purchasePrice: Number(formFields.purchasePrice),
-      price: Number(formFields.price),
-      oldPrice: Number(formFields.oldPrice),
-      stock: Number(formFields.countInStock),
-
-      discount:
-        formFields.discount !== ""
-          ? Number(formFields.discount)
-          : calculateDiscount(
-              formFields.oldPrice,
-              formFields.price
-            ),
-    };
-
-    // Variant Payload
-    // Variant বন্ধ থাকলে পুরোনো Variant পাঠানো হবে না।
-    const variants = enabledVariants.length
-      ? variantRows.map((item) => {
-          const purchasePrice = Number(item.purchasePrice);
-          const price = Number(item.price);
-          const oldPrice = Number(item.oldPrice);
-          const stock = Number(item.stock);
-
-          return {
-            attributes: item.attributes.map((attribute) => ({
-              name: attribute.name,
-              value: attribute.value,
-
-              ...(attribute.name === "color"
-                ? { hex: attribute.hex || "" }
-                : {}),
-            })),
-
-            purchasePrice,
-            price,
-            oldPrice,
-
-            discount:
-              item.discount !== ""
-                ? Number(item.discount)
-                : calculateDiscount(oldPrice, price),
-
-            stock,
-            images: [...(item.images || [])],
-            isActive: item.isActive ?? true,
-
-            ...(item.sku ? { sku: item.sku } : {}),
-          };
-        })
-      : [];
-
-    // Number Validation
-    const pricingList = enabledVariants.length
-      ? variants
-      : [normalPrice];
-
-    const invalidPrice = pricingList.some((item) => {
-      const stockValue = item.stock ?? item.countInStock;
-
-      return (
-        !Number.isFinite(item.purchasePrice) ||
-        !Number.isFinite(item.price) ||
-        !Number.isFinite(item.oldPrice) ||
-        !Number.isFinite(item.discount) ||
-        !Number.isFinite(stockValue) ||
-        item.purchasePrice < 0 ||
-        item.price <= 0 ||
-        item.oldPrice < 0 ||
-        item.discount < 0 ||
-        item.discount > 100 ||
-        stockValue < 0
-      );
-    });
-
-    if (invalidPrice) {
-      context.openAlertBox(
-        "error",
-        "Price, Discount ও Stock সঠিকভাবে দিন"
-      );
-      return;
-    }
-
-    // Duplicate Combination Check
-    if (enabledVariants.length) {
-      const combinationKeys = variants.map((item) =>
-        getCombinationKey(item.attributes)
-      );
-
-      if (
-        new Set(combinationKeys).size !==
-        combinationKeys.length
-      ) {
-        context.openAlertBox(
-          "error",
-          "Duplicate Variant Combination পাওয়া গেছে"
-        );
-        return;
-      }
-    }
-
-    // Default Price
-    const firstVariant = variants[0];
-
-    const defaultPricing = enabledVariants.length
-      ? {
-          purchasePrice: firstVariant.purchasePrice,
-          price: firstVariant.price,
-          oldPrice: firstVariant.oldPrice,
-          discount: firstVariant.discount,
-          countInStock: firstVariant.stock,
-        }
-      : {
-          purchasePrice: normalPrice.purchasePrice,
-          price: normalPrice.price,
-          oldPrice: normalPrice.oldPrice,
-          discount: normalPrice.discount,
-          countInStock: normalPrice.stock,
-        };
-
-    // Legacy Compatibility
-    const selectedWeight =
-      enabledVariants.includes("weight")
-        ? selectedOptions.weight
-        : [];
-
-    const selectedSize =
-      enabledVariants.includes("size")
-        ? selectedOptions.size
-        : [];
-
-    const selectedRam =
-      enabledVariants.includes("ram")
-        ? selectedOptions.ram
-        : [];
-
-    const legacyVariantType =
-      enabledVariants.length === 1 &&
-      ["weight", "size", "ram"].includes(
-        enabledVariants[0]
-      )
-        ? enabledVariants[0]
-        : "";
-
-    const legacySelectedValues = legacyVariantType
-      ? selectedOptions[legacyVariantType]
-      : [];
-
-    const variantPrices = legacySelectedValues.map((value) => {
-      const matching = variants.find((item) =>
-        item.attributes.some(
-          (attribute) =>
-            attribute.name === legacyVariantType &&
-            attribute.value === value
-        )
-      );
-
-      return {
-        value,
-        price: matching?.price ?? 0,
-      };
-    });
-
-    // Final Update Payload
-    const productPayload = {
-      ...formFields,
-
-      images: [...previews],
-      bannerimages: [...bannerpreviews],
-
-      ...defaultPricing,
-
-      enabledVariants: [...enabledVariants],
-      variantOptions: getVariantOptionsPayload(),
-      variants,
-
-      variantType: legacyVariantType,
-      variantPrices,
-
-      productRam: selectedRam,
-      size: selectedSize,
-      productWeight: selectedWeight,
-
-      colors: (selectedOptions.color || []).map((item) => ({
-        name: item.value,
-        hex: item.hex || "",
-      })),
-    };
-
-    try {
-      setIsLoading(true);
-
-      console.log(
-        "UPDATE PRODUCT PAYLOAD:",
-        productPayload
-      );
-
-const response = await editData(
-  `/product/updateProduct/${productId}`,
-  productPayload
-);
-
-// Axios response হলে data নেবে,
-// আর সরাসরি data এলে সেটাই ব্যবহার করবে।
-const res = response?.data || response;
-
-console.log("UPDATED PRODUCT:", response);
-if (
-  res?.success === true ||
-  res?.error === false
-) {
-  context.openAlertBox(
-    "success",
-    res?.message || "Product Updated Successfully"
-  );
-
-  context.setIsOpenFullScreenPanel({
-    open: false,
-  });
-
-  navigate("/products");
-} else {
-  context.openAlertBox(
-    "error",
-    res?.message || "Product Update Failed"
-  );
-}
-    } catch (error) {
-      console.error("Product Update Error:", error);
-
-      setIsLoading(false);
-
-      context.openAlertBox(
-        "error",
-        error?.message ||
-          "Product Update করতে সমস্যা হয়েছে"
-      );
-    }
-  };
-
-  // Loading Screen
-  if (isFetching) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <CircularProgress sx={{ color: "#FC8934" }} />
-
-        <p className="text-sm text-slate-500">
-          Product Information Loading...
-        </p>
-      </div>
-    );
   }
 
-  return (
-    <section className="min-h-screen bg-slate-50 p-3 sm:p-5 lg:p-7">
+  // Default Price
+  const firstVariant = variants[0];
+
+  const defaultPricing = enabledVariants.length
+    ? {
+        purchasePrice: firstVariant.purchasePrice,
+        price: firstVariant.price,
+        oldPrice: firstVariant.oldPrice,
+        discount: firstVariant.discount,
+        countInStock: firstVariant.stock,
+      }
+    : {
+        purchasePrice: normalPrice.purchasePrice,
+        price: normalPrice.price,
+        oldPrice: normalPrice.oldPrice,
+        discount: normalPrice.discount,
+        countInStock: normalPrice.stock,
+      };
+
+  // Legacy Compatibility
+  const selectedWeight = enabledVariants.includes("weight")
+    ? selectedOptions.weight
+    : [];
+
+  const selectedSize = enabledVariants.includes("size")
+    ? selectedOptions.size
+    : [];
+
+  const selectedRam = enabledVariants.includes("ram")
+    ? selectedOptions.ram
+    : [];
+
+  const legacyVariantType =
+    enabledVariants.length === 1 &&
+    ["weight", "size", "ram"].includes(enabledVariants[0])
+      ? enabledVariants[0]
+      : "";
+
+  const legacySelectedValues = legacyVariantType
+    ? selectedOptions[legacyVariantType]
+    : [];
+
+  const variantPrices = legacySelectedValues.map((value) => {
+    const matching = variants.find((item) =>
+      item.attributes.some(
+        (attribute) =>
+          attribute.name === legacyVariantType &&
+          attribute.value === value
+      )
+    );
+
+    return {
+      value,
+      price: matching?.price ?? 0,
+    };
+  });
+
+  // Final Update Payload
+  const productPayload = {
+    ...formFields,
+
+    images: [...previews],
+    bannerimages: [...bannerpreviews],
+
+    ...defaultPricing,
+
+    enabledVariants: [...enabledVariants],
+    variantOptions: getVariantOptionsPayload(),
+    variants,
+
+    variantType: legacyVariantType,
+    variantPrices,
+
+    productRam: selectedRam,
+    size: selectedSize,
+    productWeight: selectedWeight,
+
+    colors: (selectedOptions.color || []).map((item) => ({
+      name: item.value,
+      hex: item.hex || "",
+    })),
+  };
+try {
+  setIsLoading(true);
+
+  console.log("UPDATE PRODUCT PAYLOAD:", productPayload);
+
+  // প্রথমে MongoDB-তে Product Update
+  const response = await editData(
+    `/product/updateProduct/${productId}`,
+    productPayload
+  );
+
+  const res = response?.data || response;
+
+  console.log("UPDATED PRODUCT:", response);
+
+  if (res?.success === true || res?.error === false) {
+    context.openAlertBox(
+      "success",
+      res?.message || "Product Updated Successfully"
+    );
+
+    // Backend নিজেই পুরোনো অব্যবহৃত Image Cloudinary থেকে Delete করবে
+
+    context.setIsOpenFullScreenPanel({
+      open: false,
+    });
+
+    navigate("/products");
+  } else {
+    context.openAlertBox(
+      "error",
+      res?.message || "Product Update Failed"
+    );
+  }
+} catch (error) {
+  console.error("Product Update Error:", error);
+
+  context.openAlertBox(
+    "error",
+    error?.response?.data?.message ||
+      error?.message ||
+      "Product Update করতে সমস্যা হয়েছে"
+  );
+} finally {
+  setIsLoading(false);
+}
+
+}; // handleSubmit function শেষ
+
+return (
+  <section className="min-h-screen bg-slate-50 p-3 sm:p-5 lg:p-7">
       <form
         onSubmit={handleSubmit}
         className="max-w-[1500px] mx-auto"
@@ -1409,6 +1348,109 @@ if (
                 />
               </div>
             </Paper>
+
+{/* SEO SETTINGS */}
+<Paper
+  elevation={0}
+  className="!rounded-xl !border !border-blue-200 !p-4 sm:!p-6"
+>
+  <SectionHeading
+    icon={FaTag}
+    title="SEO Settings"
+    subtitle="Google Search-এর জন্য Product SEO তথ্য"
+  />
+
+  <div className="space-y-5">
+
+    {/* SEO Title */}
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <label className={labelClass}>
+          SEO Title
+        </label>
+
+        <span
+          className={`text-xs ${
+            (formFields.seoTitle || "").length >= 60
+              ? "text-orange-600"
+              : "text-slate-400"
+          }`}
+        >
+          {(formFields.seoTitle || "").length}/60
+        </span>
+      </div>
+
+      <input
+        name="seoTitle"
+        value={formFields.seoTitle || ""}
+        onChange={onChangeInput}
+        maxLength={60}
+        className={fieldClass}
+        placeholder="যেমন: খাঁটি হলুদ গুঁড়া ৫০০ গ্রাম | InaBazar"
+      />
+
+      <p className="text-xs text-slate-500 mt-1">
+        Product-এর জন্য সংক্ষিপ্ত ও প্রাসঙ্গিক SEO Title লিখুন।
+      </p>
+    </div>
+
+    {/* Meta Description */}
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <label className={labelClass}>
+          Meta Description
+        </label>
+
+        <span
+          className={`text-xs ${
+            (formFields.metaDescription || "").length >= 160
+              ? "text-orange-600"
+              : "text-slate-400"
+          }`}
+        >
+          {(formFields.metaDescription || "").length}/160
+        </span>
+      </div>
+
+      <textarea
+        name="metaDescription"
+        value={formFields.metaDescription || ""}
+        onChange={onChangeInput}
+        maxLength={160}
+        rows={4}
+        className="w-full border border-slate-200 rounded-lg p-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 bg-white resize-y"
+        placeholder="পণ্যের সংক্ষিপ্ত ও আকর্ষণীয় বিবরণ লিখুন..."
+      />
+
+      <p className="text-xs text-slate-500 mt-1">
+        Google Search-এর জন্য পণ্যের গুরুত্বপূর্ণ তথ্য সংক্ষেপে লিখুন।
+      </p>
+    </div>
+
+    {/* SEO Keywords */}
+    <div>
+      <label className={labelClass}>
+        SEO Keywords
+      </label>
+
+      <textarea
+        name="seoKeywords"
+        value={formFields.seoKeywords || ""}
+        onChange={onChangeInput}
+        rows={3}
+        className="w-full border border-slate-200 rounded-lg p-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 bg-white resize-y"
+        placeholder="Turmeric Powder 500g, Holuder Gura, Pure Turmeric Powder Bangladesh"
+      />
+
+      <p className="text-xs text-slate-500 mt-1">
+        একাধিক Keyword কমা (,) দিয়ে আলাদা করুন।
+        অপ্রাসঙ্গিক Keyword ব্যবহার করবেন না।
+      </p>
+    </div>
+
+  </div>
+</Paper>
+
 
             {/* Category */}
             <Paper

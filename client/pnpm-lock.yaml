@@ -29,6 +29,9 @@ importers:
       axios:
         specifier: ^1.13.2
         version: 1.21.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      bd-divisions-to-unions:
+        specifier: ^1.0.4
+        version: 1.0.4
       cloudinary:
         specifier: ^2.9.0
         version: 2.11.0
@@ -1178,6 +1181,10 @@ packages:
     resolution: {integrity: sha512-GNk8KX52CHqeNKGk8+7tZnQab/2k1t/BgrUHPKNdijzpEhF1saPQZHVKb6m5loSAxB39gyrTYw34Qf9CQ3u1qQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
+
+  bd-divisions-to-unions@1.0.4:
+    resolution: {integrity: sha512-xXLshiLdvKP0Ye1jn28x1N6SKpG/wvbljzqzj1/m6gzm7A/XawfOk9Q3VUKOewLbTzR4xPBeXbRpzEKDfSlk4A==}
+    engines: {node: '>=12.0.0'}
 
   brace-expansion@1.1.21:
     resolution: {integrity: sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==}
@@ -3213,6 +3220,8 @@ snapshots:
   balanced-match@1.0.2: {}
 
   baseline-browser-mapping@2.11.35: {}
+
+  bd-divisions-to-unions@1.0.4: {}
 
   brace-expansion@1.1.21:
     dependencies:

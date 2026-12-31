@@ -128,6 +128,9 @@ const AddProduct = () => {
   const [formFields, setFormFields] = useState({
     name: "",
     description: "",
+    seoTitle: "",
+    metaDescription: "",
+    seoKeywords: "",
     images: [],
     brand: "",
     purchasePrice: "",
@@ -998,6 +1001,76 @@ console.log("PRODUCT RESPONSE:", res);
                     },
                   }}
                 />
+              </div>
+            </Paper>
+
+            {/* SEO Settings */}
+            <Paper
+              elevation={0}
+              className="!rounded-xl !border !border-blue-200 !p-4 sm:!p-6"
+            >
+              <SectionHeading
+                icon={FaTag}
+                title="SEO Settings"
+                subtitle="Google Search-এর জন্য Product SEO তথ্য"
+              />
+
+              <div className="space-y-4">
+                <div>
+                  <label className={labelClass}>
+                    SEO Title
+                    <span className="ml-2 text-xs font-normal text-slate-400">
+                      ({formFields.seoTitle.length}/60)
+                    </span>
+                  </label>
+                  <input
+                    name="seoTitle"
+                    value={formFields.seoTitle}
+                    onChange={onChangeInput}
+                    maxLength={60}
+                    className={fieldClass}
+                    placeholder="যেমন: খাঁটি হলুদ গুঁড়া ৫০০ গ্রাম | InaBazar"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    সংক্ষিপ্ত ও পণ্যের সঙ্গে প্রাসঙ্গিক শিরোনাম লিখুন।
+                  </p>
+                </div>
+
+                <div>
+                  <label className={labelClass}>
+                    Meta Description
+                    <span className="ml-2 text-xs font-normal text-slate-400">
+                      ({formFields.metaDescription.length}/160)
+                    </span>
+                  </label>
+                  <textarea
+                    name="metaDescription"
+                    value={formFields.metaDescription}
+                    onChange={onChangeInput}
+                    maxLength={160}
+                    rows={3}
+                    className="w-full border border-slate-200 rounded-lg p-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 bg-white resize-y"
+                    placeholder="পণ্যের সংক্ষিপ্ত ও আকর্ষণীয় বিবরণ লিখুন..."
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    Google Search-এ দেখানোর উপযোগী সংক্ষিপ্ত বিবরণ লিখুন।
+                  </p>
+                </div>
+
+                <div>
+                  <label className={labelClass}>SEO Keywords</label>
+                  <textarea
+                    name="seoKeywords"
+                    value={formFields.seoKeywords}
+                    onChange={onChangeInput}
+                    rows={3}
+                    className="w-full border border-slate-200 rounded-lg p-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 bg-white resize-y"
+                    placeholder="Turmeric Powder 500g, Holuder Gura, খাঁটি হলুদের গুঁড়া"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    প্রতিটি Keyword কমা (,) দিয়ে আলাদা করুন। অপ্রাসঙ্গিক Keyword দেবেন না।
+                  </p>
+                </div>
               </div>
             </Paper>
 

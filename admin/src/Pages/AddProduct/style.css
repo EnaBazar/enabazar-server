@@ -1,0 +1,28 @@
+.product-description-editor {
+  min-height: 250px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.product-description-editor h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 15px 0;
+}
+
+.product-description-editor h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 12px 0;
+}
+
+.product-description-editor ul,
+.product-description-editor ol {
+  padding-left: 28px;
+  margin: 10px 0;
+}
+
+.product-description-editor li {
+  margin-bottom: 6px;
+}

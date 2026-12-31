@@ -8,6 +8,14 @@ import ProductDetailsComponant from "../../Components/ProductDetailsComponant";
 import { fetchDataFromApi } from "../../utils/api";
 import CircularProgress from "@mui/material/CircularProgress";
 import { Reviews } from "./addReviews";
+const getPlainText = (html = "") => {
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  return (div.textContent || div.innerText || "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
 
 const ProductDetails = () => {
   const [activeTab, setActiveTab] = useState(0);
@@ -170,6 +178,266 @@ const ProductDetails = () => {
       isMounted = false;
     };
   }, [id]);
+
+
+// PRODUCT SEO
+useEffect(() => {
+  if (!productData) return;
+
+  const productName = productData.name || "InaBazar Product";
+
+  const seoTitle =
+    productData.seoTitle?.trim() || productName;
+
+  const seoDescription =
+    productData.metaDescription?.trim() ||
+    getPlainText(productData.description || "").slice(0, 160) ||
+    productName;
+
+  const seoKeywords = productData.seoKeywords?.trim() || "";
+
+const productUrl = `https://inabazar.com/Product/${encodeURIComponent(id)}`;
+
+  const productImage = [
+    ...(productData.images || []),
+    ...(productData.variants || []).flatMap(
+      (variant) => variant?.images || []
+    ),
+  ].find(
+    (image) =>
+      typeof image === "string" &&
+      /^https?:\/\//i.test(image)
+  );
+
+  const previousTitle = document.title;
+  document.title = seoTitle;
+
+  // Save previous meta values for cleanup
+  const changedElements = [];
+
+  const setMeta = (selector, attribute, value, content) => {
+    let element = document.head.querySelector(selector);
+    const existed = Boolean(element);
+
+    if (!element) {
+      element = document.createElement("meta");
+      element.setAttribute(attribute, value);
+      document.head.appendChild(element);
+    }
+
+    changedElements.push({
+      element,
+      existed,
+      previousContent: element.getAttribute("content"),
+    });
+
+    element.setAttribute("content", content);
+  };
+
+  const setCanonical = (url) => {
+    let element = document.head.querySelector(
+      'link[rel="canonical"]'
+    );
+
+    const existed = Boolean(element);
+
+    if (!element) {
+      element = document.createElement("link");
+      element.setAttribute("rel", "canonical");
+      document.head.appendChild(element);
+    }
+
+    changedElements.push({
+      element,
+      existed,
+      previousHref: element.getAttribute("href"),
+      isCanonical: true,
+    });
+
+    element.setAttribute("href", url);
+  };
+
+  // Basic SEO
+  setMeta(
+    'meta[name="description"]',
+    "name",
+    "description",
+    seoDescription
+  );
+
+  if (seoKeywords) {
+    setMeta(
+      'meta[name="keywords"]',
+      "name",
+      "keywords",
+      seoKeywords
+    );
+  }
+
+  // Open Graph SEO
+  setMeta(
+    'meta[property="og:type"]',
+    "property",
+    "og:type",
+    "product"
+  );
+
+  setMeta(
+    'meta[property="og:title"]',
+    "property",
+    "og:title",
+    seoTitle
+  );
+
+  setMeta(
+    'meta[property="og:description"]',
+    "property",
+    "og:description",
+    seoDescription
+  );
+
+  setMeta(
+    'meta[property="og:url"]',
+    "property",
+    "og:url",
+    productUrl
+  );
+
+  if (productImage) {
+    setMeta(
+      'meta[property="og:image"]',
+      "property",
+      "og:image",
+      productImage
+    );
+  }
+
+  // Twitter SEO
+  setMeta(
+    'meta[name="twitter:card"]',
+    "name",
+    "twitter:card",
+    "summary_large_image"
+  );
+
+  setMeta(
+    'meta[name="twitter:title"]',
+    "name",
+    "twitter:title",
+    seoTitle
+  );
+
+  setMeta(
+    'meta[name="twitter:description"]',
+    "name",
+    "twitter:description",
+    seoDescription
+  );
+
+  if (productImage) {
+    setMeta(
+      'meta[name="twitter:image"]',
+      "name",
+      "twitter:image",
+      productImage
+    );
+  }
+
+  // Canonical URL
+  setCanonical(productUrl);
+
+  // Product JSON-LD Structured Data
+  const productSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: productName,
+    description: seoDescription,
+    url: productUrl,
+    ...(productImage ? { image: productImage } : {}),
+    ...(productData.brand
+      ? {
+          brand: {
+            "@type": "Brand",
+        name:
+  typeof productData.brand === "string"
+    ? productData.brand.trim()
+    : productData.brand?.name?.trim() || "InaBazar",
+          },
+        }
+      : {
+          brand: {
+            "@type": "Brand",
+            name: "InaBazar",
+          },
+        }),
+  };
+
+  const productPrice = Number(productData.price);
+
+  if (Number.isFinite(productPrice) && productPrice > 0) {
+    productSchema.offers = {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: "BDT",
+      price: productPrice,
+...(Number.isFinite(Number(productData.countInStock))
+  ? {
+      availability:
+        Number(productData.countInStock) > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+    }
+  : {}),
+      seller: {
+        "@type": "Organization",
+        name: "InaBazar",
+      },
+    };
+  }
+
+  const oldSchema = document.getElementById("product-jsonld");
+  const previousSchema = oldSchema?.textContent;
+
+  const schemaScript =
+    oldSchema || document.createElement("script");
+
+  schemaScript.id = "product-jsonld";
+  schemaScript.type = "application/ld+json";
+  schemaScript.textContent = JSON.stringify(productSchema);
+
+  if (!oldSchema) {
+    document.head.appendChild(schemaScript);
+  }
+
+  // Cleanup when leaving product page
+  return () => {
+    document.title = previousTitle;
+
+    changedElements.forEach((item) => {
+      if (item.existed) {
+        if (item.isCanonical) {
+          if (item.previousHref === null) {
+            item.element.removeAttribute("href");
+          } else {
+            item.element.setAttribute("href", item.previousHref);
+          }
+        } else if (item.previousContent === null) {
+          item.element.removeAttribute("content");
+        } else {
+          item.element.setAttribute("content", item.previousContent);
+        }
+      } else {
+        item.element.remove();
+      }
+    });
+
+    if (oldSchema) {
+      schemaScript.textContent = previousSchema;
+    } else {
+      schemaScript.remove();
+    }
+  };
+}, [productData, id]);
 
   // GO TO REVIEWS
   const gotoreviews = () => {

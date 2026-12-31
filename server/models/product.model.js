@@ -111,6 +111,24 @@ const productSchema = new mongoose.Schema(
       required: true,
     },
 
+seoTitle: {
+  type: String,
+  trim: true,
+  default: "",
+},
+
+metaDescription: {
+  type: String,
+  trim: true,
+  default: "",
+},
+
+seoKeywords: {
+  type: String,
+  trim: true,
+  default: "",
+},
+
     images: {
       type: [String],
       default: [],

@@ -1,85 +1,281 @@
-import express from 'express';
-import upload from '../middleware/multer.js';
-import auth from '../middleware/auth.js';
-import { createProduct, createProductRams, createProductSize, deletemultipleProducts, deletemultipleProductsRams, deletemultipleProductsSize, DeleteProducts, DeleteProductsRams, DeleteProductsSize, getAllProducts, getAllProductsByCatId, getAllProductsByName,
-         getAllProductsByPrice, getAllProductsByRating, getAllProductsBySubCatId, 
-         getAllProductsBySubCatName, getAllProductsByThirdCatId, getAllProductsByThirdCatName,
-          getAllProductsCount, getAllProductsFeatures, getProducts, getProductsRams, getProductsRamsById, getProductsSize,
-         getProductsSizeById, UpadteProduct, UpadteProductRams, UpadteProductSize, uploadImages, 
-         createProductWieght,
-         UpadteProductWieght,
-         DeleteProductsWieght,
-         deletemultipleProductsWieght,
-         getProductsWieght,
-         getProductsWieghtById,
-         uploadBannerImages,
-         
-         filters,
-         sortBy,
-      
-         searchProductController} from '../controllers/product.controller.js';
-import {removeimageFromCloudinary} from '../controllers/category.controller.js'
-import productmodel from '../models/product.model.js';
 
+import express from "express";
+import upload from "../middleware/multer.js";
+import auth from "../middleware/auth.js";
 
+import {
+  createProduct,
+  createProductRams,
+  createProductSize,
+  createProductWieght,
 
-const productRoutes=express.Router()
+  deletemultipleProducts,
+  deletemultipleProductsRams,
+  deletemultipleProductsSize,
+  deletemultipleProductsWieght,
 
-productRoutes.post('/uploadimages',auth,upload.array('images'),uploadImages);
-productRoutes.post('/uploadBannerimages',auth,upload.array('bannerimages'),uploadBannerImages);
-productRoutes.post('/create',auth,createProduct);
-productRoutes.get('/getAllProduct',getAllProducts);
-productRoutes.get('/getAllProductByCatId/:id',getAllProductsByCatId);
+  DeleteProducts,
+  DeleteProductsRams,
+  DeleteProductsSize,
+  DeleteProductsWieght,
 
-productRoutes.get('/getAllProductByCatName',getAllProductsByName);
-productRoutes.get('/getAllProductBySubCatId/:id',getAllProductsBySubCatId);
-productRoutes.get('/getAllProductBySubCatName',getAllProductsBySubCatName);
-productRoutes.get('/getAllProductByThirdCatId/:id',getAllProductsByThirdCatId);
-productRoutes.get('/getAllProductByThirdCatName',getAllProductsByThirdCatName);
-productRoutes.get('/getAllProductByPrice',getAllProductsByPrice);
-productRoutes.get('/getAllProductByRating',getAllProductsByRating);
-productRoutes.get('/getAllProductCount', getAllProductsCount);
-productRoutes.get('/getAllProductFeatured', getAllProductsFeatures);
-productRoutes.delete('/:id',DeleteProducts);
-productRoutes.delete('/deleteMultiple',deletemultipleProducts);
-productRoutes.get('/:id',getProducts);
-productRoutes.delete('/deleteImage',auth,removeimageFromCloudinary);
-productRoutes.put('/updateProduct/:id',auth,UpadteProduct);
+  getAllProducts,
+  getAllProductsByCatId,
+  getAllProductsByName,
+  getAllProductsByPrice,
+  getAllProductsByRating,
+  getAllProductsBySubCatId,
+  getAllProductsBySubCatName,
+  getAllProductsByThirdCatId,
+  getAllProductsByThirdCatName,
+  getAllProductsCount,
+  getAllProductsFeatures,
 
+  getProducts,
+  getProductsRams,
+  getProductsRamsById,
+  getProductsSize,
+  getProductsSizeById,
+  getProductsWieght,
+  getProductsWieghtById,
 
+  UpadteProduct,
+  UpadteProductRams,
+  UpadteProductSize,
+  UpadteProductWieght,
 
-productRoutes.post('/productRAMS/create',auth,createProductRams);
-productRoutes.put('/productRAMS/updateProductRams/:id',auth,UpadteProductRams);
-productRoutes.delete('/productRAMS/:id',DeleteProductsRams);
-productRoutes.delete('/productRAMS/deleteMultipleRams',deletemultipleProductsRams);
-productRoutes.get('/productRAMS/get',getProductsRams);
-productRoutes.get('/productRAMS/:id',getProductsRamsById);
+  uploadImages,
+  uploadBannerImages,
 
+  filters,
+  sortBy,
+  searchProductController,
+} from "../controllers/product.controller.js";
 
+const productRoutes = express.Router();
 
+// ========================================
+// PRODUCT IMAGE UPLOAD
+// ========================================
 
-productRoutes.post('/productSize/create',auth,createProductSize);
-productRoutes.put('/productSize/updateProductSize/:id',auth,UpadteProductSize);
-productRoutes.delete('/productSize/:id',DeleteProductsSize);
-productRoutes.delete('/productSize/deleteMultipleSize',deletemultipleProductsSize);
-productRoutes.get('/productSize/get',getProductsSize);
-productRoutes.get('/productSize/:id',getProductsSizeById);
+productRoutes.post(
+  "/uploadimages",
+  auth,
+  upload.array("images"),
+  uploadImages
+);
 
+productRoutes.post(
+  "/uploadBannerimages",
+  auth,
+  upload.array("bannerimages"),
+  uploadBannerImages
+);
 
-productRoutes.post('/productWieght/create',auth,createProductWieght);
-productRoutes.put('/productWieght/updateProductWieght/:id',auth,UpadteProductWieght);
-productRoutes.delete('/productWieght/:id',DeleteProductsWieght);
-productRoutes.delete('/productWieght/deleteMultipleWieght',deletemultipleProductsWieght);
-productRoutes.get('/productWieght/get',getProductsWieght);
-productRoutes.get('/productWieght/:id',getProductsWieghtById);
+// ========================================
+// PRODUCT CREATE / UPDATE
+// ========================================
 
+productRoutes.post("/create", auth, createProduct);
 
-productRoutes.post('/filters',filters);
-productRoutes.post('/sortBy',sortBy);
+productRoutes.put(
+  "/updateProduct/:id",
+  auth,
+  UpadteProduct
+);
 
-productRoutes.get('/search/get',searchProductController);
+// ========================================
+// PRODUCT MULTIPLE DELETE
+// Static route must come before /:id
+// ========================================
 
+productRoutes.delete(
+  "/deleteMultiple",
+  auth,
+  deletemultipleProducts
+);
 
+// ========================================
+// PRODUCT DELETE
+// ========================================
 
+productRoutes.delete(
+  "/:id",
+  auth,
+  DeleteProducts
+);
 
-export default  productRoutes;
+// ========================================
+// PRODUCT GET
+// ========================================
+
+productRoutes.get("/getAllProduct", getAllProducts);
+
+productRoutes.get(
+  "/getAllProductByCatId/:id",
+  getAllProductsByCatId
+);
+
+productRoutes.get(
+  "/getAllProductByCatName",
+  getAllProductsByName
+);
+
+productRoutes.get(
+  "/getAllProductBySubCatId/:id",
+  getAllProductsBySubCatId
+);
+
+productRoutes.get(
+  "/getAllProductBySubCatName",
+  getAllProductsBySubCatName
+);
+
+productRoutes.get(
+  "/getAllProductByThirdCatId/:id",
+  getAllProductsByThirdCatId
+);
+
+productRoutes.get(
+  "/getAllProductByThirdCatName",
+  getAllProductsByThirdCatName
+);
+
+productRoutes.get(
+  "/getAllProductByPrice",
+  getAllProductsByPrice
+);
+
+productRoutes.get(
+  "/getAllProductByRating",
+  getAllProductsByRating
+);
+
+productRoutes.get(
+  "/getAllProductCount",
+  getAllProductsCount
+);
+
+productRoutes.get(
+  "/getAllProductFeatured",
+  getAllProductsFeatures
+);
+
+productRoutes.get("/search/get", searchProductController);
+
+productRoutes.get("/:id", getProducts);
+
+// ========================================
+// RAMS
+// ========================================
+
+productRoutes.post(
+  "/productRAMS/create",
+  auth,
+  createProductRams
+);
+
+productRoutes.put(
+  "/productRAMS/updateProductRams/:id",
+  auth,
+  UpadteProductRams
+);
+
+productRoutes.delete(
+  "/productRAMS/deleteMultipleRams",
+  auth,
+  deletemultipleProductsRams
+);
+
+productRoutes.delete(
+  "/productRAMS/:id",
+  auth,
+  DeleteProductsRams
+);
+
+productRoutes.get("/productRAMS/get", getProductsRams);
+
+productRoutes.get(
+  "/productRAMS/:id",
+  getProductsRamsById
+);
+
+// ========================================
+// SIZE
+// ========================================
+
+productRoutes.post(
+  "/productSize/create",
+  auth,
+  createProductSize
+);
+
+productRoutes.put(
+  "/productSize/updateProductSize/:id",
+  auth,
+  UpadteProductSize
+);
+
+productRoutes.delete(
+  "/productSize/deleteMultipleSize",
+  auth,
+  deletemultipleProductsSize
+);
+
+productRoutes.delete(
+  "/productSize/:id",
+  auth,
+  DeleteProductsSize
+);
+
+productRoutes.get("/productSize/get", getProductsSize);
+
+productRoutes.get(
+  "/productSize/:id",
+  getProductsSizeById
+);
+
+// ========================================
+// WEIGHT
+// ========================================
+
+productRoutes.post(
+  "/productWieght/create",
+  auth,
+  createProductWieght
+);
+
+productRoutes.put(
+  "/productWieght/updateProductWieght/:id",
+  auth,
+  UpadteProductWieght
+);
+
+productRoutes.delete(
+  "/productWieght/deleteMultipleWieght",
+  auth,
+  deletemultipleProductsWieght
+);
+
+productRoutes.delete(
+  "/productWieght/:id",
+  auth,
+  DeleteProductsWieght
+);
+
+productRoutes.get("/productWieght/get", getProductsWieght);
+
+productRoutes.get(
+  "/productWieght/:id",
+  getProductsWieghtById
+);
+
+// ========================================
+// FILTER / SORT
+// ========================================
+
+productRoutes.post("/filters", filters);
+
+productRoutes.post("/sortBy", sortBy);
+
+export default productRoutes;

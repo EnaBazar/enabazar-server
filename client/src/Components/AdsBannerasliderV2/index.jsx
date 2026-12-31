@@ -1,58 +1,106 @@
+
+import React, { useContext, useMemo } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
+
+import {
+  Navigation,
+  Pagination,
+  Autoplay,
+  A11y,
+} from "swiper/modules";
+
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
-import { Navigation, Pagination, Autoplay } from "swiper/modules";
-import { useContext } from "react";
+
 import { MyContext } from "../../App";
 import BannerBoxV4 from "../BannarBoxV4";
 
 const AdsBannerSliderV2 = ({ data = [] }) => {
   const context = useContext(MyContext);
 
+  const banners = useMemo(() => {
+    if (!Array.isArray(data)) return [];
+
+    return data.filter(
+      (item) => item?.images?.[0] || item?.image
+    );
+  }, [data]);
+
+  const isDesktop = (context?.windowWidth || 0) >= 992;
+
+  if (!banners.length) return null;
+
   return (
-    <div className="py-5 w-full">
-  <Swiper
-  loop={true}
-  autoHeight={true}
-  autoplay={{ delay: 2500, disableOnInteraction: false }}
-
-  /* 🔥 MOBILE SCROLL FIX */
-  touchStartPreventDefault={true}
-  touchMoveStopPropagation={true}
-  simulateTouch={true}
-  resistanceRatio={0}
-  grabCursor={true}
-
-  breakpoints={{
-    0: { slidesPerView: 1, spaceBetween: 5 },
-    480: { slidesPerView: 1, spaceBetween: 5 },
-    768: { slidesPerView: 2, spaceBetween: 15 },
-    1024: { slidesPerView: 3, spaceBetween: 20 },
-    1280: { slidesPerView: 3, spaceBetween: 20 },
-  }}
-  navigation={context?.windowWidth < 992 ? false : true}
-  pagination={{ clickable: true }}
-  modules={[Navigation, Pagination, Autoplay]}
-  className="mySwiper smlBtn"
->
-
-        {data.length > 0 ? (
-          data.map((item, index) => (
+    <section className="ib-ads-slider-section w-full">
+      <div className="ib-ads-slider-container">
+        <Swiper
+          loop={banners.length > 1}
+          speed={650}
+          slidesPerView={1}
+          spaceBetween={12}
+          watchOverflow
+          grabCursor
+          centeredSlides={false}
+          autoplay={
+            banners.length > 1
+              ? {
+                  delay: 3500,
+                  disableOnInteraction: false,
+                  pauseOnMouseEnter: true,
+                }
+              : false
+          }
+          breakpoints={{
+            480: {
+              slidesPerView: 1,
+              spaceBetween: 12,
+            },
+            768: {
+              slidesPerView: 2,
+              spaceBetween: 16,
+            },
+            1024: {
+              slidesPerView: 3,
+              spaceBetween: 20,
+            },
+          }}
+          navigation={
+            isDesktop && banners.length > 1
+          }
+          pagination={
+            banners.length > 1
+              ? {
+                  clickable: true,
+                  dynamicBullets: true,
+                }
+              : false
+          }
+          modules={[
+            Navigation,
+            Pagination,
+            Autoplay,
+            A11y,
+          ]}
+          className="ib-ads-swiper"
+        >
+          {banners.map((item, index) => (
             <SwiperSlide
               key={item?._id || index}
-              className="flex justify-center items-stretch"
+              className="ib-ads-slide"
             >
-              {/* Full height banner */}
-              <BannerBoxV4 
-              info={item?.alignInfo} image={item?.images?.[0]} item={item} />
+              <div className="ib-ads-card">
+                <BannerBoxV4
+                  info={item?.alignInfo}
+                  image={item?.images?.[0] || item?.image}
+                  item={item}
+                />
+              </div>
             </SwiperSlide>
-          ))
-        ) : (
-          <p className="text-center py-5">No banners available</p>
-        )}
-      </Swiper>
-    </div>
+          ))}
+        </Swiper>
+      </div>
+    </section>
   );
 };
 
